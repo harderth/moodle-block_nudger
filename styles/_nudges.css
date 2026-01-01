@@ -776,6 +776,7 @@
 }
 
 /* Accessibility: Reduced Motion */
+/* stylelint-disable time-min-milliseconds, declaration-no-important */
 @media (prefers-reduced-motion: reduce) {
     .block_nudger *,
     .block_nudger *::before,
@@ -785,3 +786,4 @@
         transition-duration: 0.01ms !important;
     }
 }
+/* stylelint-enable time-min-milliseconds, declaration-no-important */

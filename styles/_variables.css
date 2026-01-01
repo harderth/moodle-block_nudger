@@ -1,0 +1,62 @@
+/**
+ * block_nudger - CSS Variables (Design Tokens)
+ *
+ * Schlanke Variablen-Sammlung: Nur das Nötigste.
+ * Alle Variablen sind scoped zu .block_nudger (Moodle Frankenstyle).
+ * Prefix: --bn- (block nudger)
+ */
+
+.block_nudger {
+    /* ===================
+       COLORS
+       =================== */
+
+    /* Primary */
+    --bn-primary: #0052CC;
+    --bn-primary-hover: #003D99;
+    --bn-primary-light: #E6F0FF;
+
+    /* Semantic Colors */
+    --bn-orange: #FF8C00;
+    --bn-orange-light: #FFF4E6;
+    --bn-green: #4CAF50;
+    --bn-green-light: #E8F5E9;
+    --bn-red: #FF6B6B;
+    --bn-red-light: #FFEBEE;
+    --bn-red-dark: #D32F2F;
+    --bn-teal: #009688;
+    --bn-teal-light: #E0F2F1;
+
+    /* Grays (nur 3 Stufen) */
+    --bn-gray-light: #F5F5F5;
+    --bn-gray: #E5E7EB;
+    --bn-gray-dark: #6F7986;
+
+    /* Base */
+    --bn-white: #FFFFFF;
+    --bn-black: #000000;
+
+    /* ===================
+       TYPOGRAPHY
+       =================== */
+
+    --bn-font-sm: 0.75rem;    /* 12px */
+    --bn-font-base: 1rem;     /* 16px */
+    --bn-font-lg: 1.125rem;   /* 18px */
+    --bn-font-xl: 1.5rem;     /* 24px */
+
+    /* ===================
+       SPACING
+       =================== */
+
+    --bn-space-sm: 0.5rem;    /* 8px */
+    --bn-space-md: 1rem;      /* 16px */
+    --bn-space-lg: 1.5rem;    /* 24px */
+
+    /* ===================
+       BORDERS
+       =================== */
+
+    --bn-radius: 0.5rem;      /* 8px */
+    --bn-radius-full: 9999px;
+}

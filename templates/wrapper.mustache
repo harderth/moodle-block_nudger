@@ -1,0 +1,69 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template plugintype_pluginname/template_name
+
+    Template purpose and description.
+
+    Classes required for JS:
+    * none
+
+    Data attributes required for JS:
+    * none
+
+    Context variables required for this template:
+    * none
+
+    Example context (json):
+    {
+    "uniqid": 1
+    }
+}}
+
+<div class="block_nudger_wrapper">
+    <div id="block_nudger_wrapper_header" class="block_nudger_wrapper_header">
+        <div id="block_nudger_header_heading" class="block_nudger_wrapper_header_heading">
+            <h3>Deine Hinweise</h3>
+            <div id="block_nudger_header_clickables" class="block_nudger_wrapper_header_actions">
+                <a id="block_nudger_wrapper_info_button" class="block_nudger_btn block_nudger_btn--icon">
+                    <i class="fa fa-circle-info"></i>
+                </a>
+                <a id="block_nudger_wrapper_cog_button" class="block_nudger_btn block_nudger_btn--icon">
+                    <i class="fa fa-gear"></i>
+                </a>
+            </div>
+        </div>
+        <div id="block_nudger_header_navbuttons" class="block_nudger_wrapper_tabs">
+            <button id="block_nudger_active_nudges-{{uniqid}}" data-nudgecount="0" class="block_nudger_wrapper_tab block_nudger_wrapper_tab--active">
+                Aktuell (0)
+            </button>
+            <button id="block_nudger_history" class="block_nudger_wrapper_tab">
+                Historie
+            </button>
+        </div>
+    </div>
+    <div class="block_nudger_wrapper_content">
+        <div id="block_nudger_nudgearea" class="block_nudger_nudgearea">
+        </div>
+    </div>
+</div>
+
+{{#js}}
+    require(['block_nudger/wrapper'], function(module) {
+    module.init("{{uniqid}}");
+    });
+{{/js}}

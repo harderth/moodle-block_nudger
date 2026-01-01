@@ -1,0 +1,85 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace block_nudger\external;
+defined('MOODLE_INTERNAL') || die();
+
+use block_nudger\event\nudge_dismissed;
+use block_nudger\nudge\nudge;
+use context_course;
+use external_api;
+use external_function_parameters;
+use external_value;
+
+global $CFG;
+require_once($CFG->libdir . '/externallib.php');
+
+/**
+ * Webservice for dismissing a nudge (moving it to history).
+ *
+ * @package     block_nudger
+ * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class dismiss_nudge extends external_api {
+    /**
+     * Describes the parameters.
+     * Only param is the id of the nudge to be dismissed.
+     *
+     * @return external_function_parameters
+     */
+    public static function execute_parameters(): external_function_parameters {
+        return new external_function_parameters([
+                'nudgeid' => new external_value(
+                    PARAM_INT,
+                    'Id of the nudge dismissed',
+                    VALUE_REQUIRED
+                ),
+        ]);
+    }
+
+    /**
+     * Execute the service,
+     * setting the nudge status to dismissed.
+     *
+     * @param int $nudgeid
+     * @return string $result
+     */
+    public static function execute(int $nudgeid): string {
+        global $COURSE, $DB;
+        self::validate_parameters(self::execute_parameters(), [
+                'nudgeid' => $nudgeid,
+        ]);
+
+        // Security checks.
+        $context = context_course::instance($COURSE->id);
+        self::validate_context($context);
+        require_capability('block/nudger:editnudge', $context);
+        $DB->update_record('block_nudger_nudges', ['id' => $nudgeid, 'state' => nudge::STATE_INACTIVE, 'timemodified' => time()]);
+        nudge_dismissed::create_from_nudge($nudgeid)->trigger();
+        return true;
+    }
+
+    /**
+     * Describes the return structure of the service.
+     * Bool indicating success.
+     *
+     * @return external_value jsonobj
+     */
+    public static function execute_returns(): external_value {
+        return new external_value(PARAM_BOOL);
+    }
+}

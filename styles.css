@@ -29,6 +29,7 @@
 
     /* Grays (nur 3 Stufen) */
     --bn-gray-light: #f5f5f5;
+    --bn-gray-lighter: #f3f4f6;
     --bn-gray: #e0e0e0;
     --bn-gray-dark: #616161;
 
@@ -236,7 +237,7 @@
 }
 
 .block_nudger_box_icon {
-    font-size: 1.5rem;
+    font-size: 1rem;
     line-height: 1;
     margin-bottom: var(--bn-space-sm);
 }
@@ -283,12 +284,18 @@
     gap: var(--bn-space-sm);
 }
 
+.block_nudger_listitem_container {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bn-space-sm);
+}
+
 .block_nudger_listitem {
     display: flex;
     align-items: center;
     gap: var(--bn-space-md);
-    padding: var(--bn-space-md);
-    background: var(--bn-white);
+    padding: var(--bn-space-md, 16px);
+    background: var(--bn-gray-lighter);
     border: 1px solid var(--bn-gray);
     border-radius: var(--bn-radius);
 }
@@ -305,7 +312,7 @@
 }
 
 .block_nudger_listitem_title {
-    font-size: var(--bn-font-base);
+    font-size: var(--bn-font-sm);
     font-weight: 500;
     color: var(--bn-black);
 }

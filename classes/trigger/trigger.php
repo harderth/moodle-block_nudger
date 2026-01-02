@@ -27,6 +27,13 @@ use ReflectionClass;
  */
 abstract class trigger {
     /**
+     * Course ID related to this trigger, when available.
+     *
+     * @var int|null
+     */
+    protected ?int $courseid = null;
+
+    /**
      * Automagically returns the type (class) of the triggertype it's called on.
      * Used by triggers to insert their type in to nudges, so a nudge knows why it was triggered.
      *
@@ -34,6 +41,15 @@ abstract class trigger {
      */
     public static function get_triggertype(): string {
         return (new ReflectionClass(static::class))->getShortName();
+    }
+
+    /**
+     * Returns the course id associated with the trigger, if any.
+     *
+     * @return int|null
+     */
+    public function get_courseid(): ?int {
+        return $this->courseid;
     }
 
     /**

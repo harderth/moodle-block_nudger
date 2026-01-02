@@ -26,6 +26,6 @@ defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_nudger';
 $plugin->release = '0.0.1';
-$plugin->version = 2025121600;
+$plugin->version = 2025121601;
 $plugin->requires = 2022112800;
 $plugin->maturity = MATURITY_ALPHA;

@@ -58,7 +58,9 @@ class block_nudger extends block_base {
             // Render the wrapper template (where nudges will be inserted later).
             // The template includes JavaScript to add interaction and load nudges.
             // Should the template need data, add it to $context.
-            $context = [];
+            $context = [
+                'uniqid' => uniqid(),
+            ];
             $this->content->text = $OUTPUT->render_from_template('block_nudger/wrapper', $context);
         }
         return $this->content;

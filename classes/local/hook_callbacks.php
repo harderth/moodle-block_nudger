@@ -34,6 +34,9 @@ class hook_callbacks {
      * @param after_login_completed $event
      */
     public static function user_loggedin(after_login_completed $event): void {
+        // Legacy hook kept for reference; login has no reliable courseid context.
+        return;
+
         if (during_initial_install()) {
             return;
         }

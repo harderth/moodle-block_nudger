@@ -31,6 +31,12 @@ use stdClass;
  */
 abstract class nudge {
     /**
+     * Course id the nudge belongs to (null when not course-specific).
+     *
+     * @var int|null
+     */
+    protected ?int $courseid = null;
+    /**
      * Describes a possible nudge state. New nudges usually are created in this state.
      */
     final public const STATE_ACTIVE = 1;

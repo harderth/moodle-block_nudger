@@ -47,6 +47,8 @@ class read_nudge extends external_api {
                 'limit' => $limit,
         ]);
 
+        // NOTE: Nudges are now created with a courseid via course_viewed events.
+        
         // Security checks.
         $context = context_course::instance($COURSE->id);
         self::validate_context($context);

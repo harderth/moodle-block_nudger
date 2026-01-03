@@ -36,7 +36,6 @@ class old_login extends trigger {
      *
      * @var bool
      */
-    private const DEBUG_MODE = true;  // TODO: Set to false for production!
 
     /**
      * The DateInterval used for checks (e.g, "3 days")).

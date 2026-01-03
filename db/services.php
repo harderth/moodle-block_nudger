@@ -39,4 +39,11 @@ $functions = [
                 'ajax' => true,
                 'loginrequired' => true,
         ],
+        'block_nudger_get_welcome_back_detail' => [
+                'classname' => 'block_nudger\external\get_welcome_back_detail',
+                'description' => 'Gets detail items for welcome_back nudge (materials, forum, announcements).',
+                'type' => 'read',
+                'ajax' => true,
+                'loginrequired' => true,
+        ],
 ];

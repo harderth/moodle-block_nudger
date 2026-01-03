@@ -14,99 +14,64 @@
     You should have received a copy of the GNU General Public License
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 }}
-{{!
-    @template block_nudger/nudge_welcome_back
 
-    Welcome back nudge showing summary of new content after user absence.
-
-    Classes required for JS:
-    * none
-
-    Data attributes required for JS:
-    * data-nudgeid: Unique nudge identifier
-    * data-nudger-type: Type marker for JavaScript handling
-
-    Context variables required for this template:
-    * uniqid: Unique identifier for this nudge instance
-    * nudgetype: Type identifier (always "welcome_back")
-    * userfullname: User's full name
-    * nudgeid: Database ID of the nudge
-    * triggerdate: Time since trigger (e.g., "13 Minuten")
-    * absence_days: Number of days since last visit
-    * recommendation: Object with icon, label, text for highlighted action
-    * list_items: Array of items (materials, forum posts, announcements)
-
-    Example context (json):
-    {
-        "uniqid": 1,
-        "nudgetype": "welcome_back",
-        "userfullname": "Max Mustermann",
-        "nudgeid": 42,
-        "triggerdate": "13 Minuten",
-        "absence_days": 4,
-        "recommendation": {
-            "icon": "🔥",
-            "label": "EMPFEHLUNG",
-            "text": "Übungsblatt einreichen - Abgabe in 1 Tag"
-        },
-        "list_items": [
-            {
-                "icon": "📄",
-                "title": "Neue Materialien",
-                "subtitle": "Zur Übersicht",
-                "counter": 5,
-                "url": "#materials"
-            }
-        ]
-    }
-}}
 <div id="block_nudger_welcome_back-{{uniqid}}" class="block_nudger_nudge block_nudger_nudge--welcome_back" data-nudger-type="nudge" data-nudgeid="{{nudgeid}}">
-    {{>block_nudger/nudge_header}}
+    {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
-        <!-- Absence Info Section -->
-        <div class="block_nudger_nudge_absence">
-            Seit Ihrem letzten Besuch vor:
-            <span class="block_nudger_nudge_absence_days">{{absence_days}} Tagen</span>
-        </div>
-
-        <!-- Recommended Action (Highlight Box) -->
-        {{#recommendation}}
-        <div class="block_nudger_nudge_recommendation">
-            {{>block_nudger/highlight_box}}
-        </div>
-        {{/recommendation}}
-
-        <!-- TODO: Replace hardcoded list items with dynamic data from PHP context
-             Solution: Generate list_items array in welcome_back.php get_t_data() with counts from database:
-             - New materials count: SELECT COUNT(*) FROM mdl_resource WHERE course_id = ? AND time_created > ?
-             - Forum posts count: SELECT COUNT(*) FROM mdl_forum_posts WHERE discussion_id IN (SELECT id FROM mdl_forum_discussions WHERE forum_id IN (SELECT id FROM mdl_forum WHERE course_id = ?))
-             - Announcements count: SELECT COUNT(*) FROM mdl_course_modules WHERE module = (SELECT id FROM mdl_modules WHERE name = 'label') AND course_id = ?
-        -->
-
-        <!-- List Items Section -->
-        <div class="block_nudger_listitem_container">
-            {{#list_items}}
-            <div class="block_nudger_listitem">
-                <div class="block_nudger_listitem_icon">{{icon}}</div>
-                <div class="block_nudger_listitem_content">
-                    <div class="block_nudger_listitem_title">{{title}}</div>
-                    <div class="block_nudger_listitem_subtitle">{{subtitle}}</div>
-                </div>
-                <div class="block_nudger_listitem_meta">
-                    <span class="block_nudger_listitem_counter">{{counter}}</span>
-                    <a href="{{url}}" class="block_nudger_listitem_chevron">
-                        <i class="fa fa-chevron-right"></i>
-                    </a>
-                </div>
+        {{! Summary View }}
+        <div id="block_nudger_summary-{{uniqid}}" class="block_nudger_view">
+            {{! Absence Info Section }}
+            <div class="block_nudger_nudge_absence">
+                Seit Ihrem letzten Besuch vor:
+                <span class="block_nudger_nudge_absence_days">{{absence_days}} Tagen</span>
             </div>
-            {{/list_items}}
+
+            {{! Recommended Action (Highlight Box) }}
+            {{#recommendation}}
+            <div class="block_nudger_nudge_recommendation">
+                {{>block_nudger/components/highlight_box}}
+            </div>
+            {{/recommendation}}
+
+            {{! List Items Section }}
+            <div class="block_nudger_listitem_container">
+                {{#list_items}}
+                <div class="block_nudger_listitem block_nudger_listitem--clickable" data-type="{{type}}">
+                    <div class="block_nudger_listitem_icon">{{icon}}</div>
+                    <div class="block_nudger_listitem_content">
+                        <div class="block_nudger_listitem_title">{{title}}</div>
+                        <div class="block_nudger_listitem_subtitle">{{subtitle}}</div>
+                    </div>
+                    <div class="block_nudger_listitem_meta">
+                        <span class="block_nudger_listitem_counter">{{counter}}</span>
+                        <span class="block_nudger_listitem_chevron">
+                            <i class="fa fa-chevron-right"></i>
+                        </span>
+                    </div>
+                </div>
+                {{/list_items}}
+            </div>
+        </div>
+
+        {{! Detail View (hidden by default) }}
+        <div id="block_nudger_detail-{{uniqid}}" class="block_nudger_view block_nudger_detail" style="display: none;">
+            <button id="block_nudger_back-{{uniqid}}" class="block_nudger_back_button">
+                <i class="fa fa-arrow-left"></i>
+                {{#str}}welcome_back_detail_back, block_nudger{{/str}}
+            </button>
+            <h4 id="block_nudger_detail_title-{{uniqid}}" class="block_nudger_detail_title"></h4>
+            <div id="block_nudger_detail_items-{{uniqid}}" class="block_nudger_list"></div>
+            <div id="block_nudger_detail_empty-{{uniqid}}" class="block_nudger_wrapper_empty" style="display: none;">
+                <div class="block_nudger_wrapper_empty_icon">📭</div>
+                <p id="block_nudger_detail_empty_text-{{uniqid}}"></p>
+            </div>
         </div>
     </div>
 
 </div>
-<!--{{#js}}-->
-<!--    require(['block_nudger/nudge/welcome_back'], function(module) {-->
-<!--    module.init("{{uniqid}}");-->
-<!--    });-->
-<!--{{/js}}-->
+{{#js}}
+    require(['block_nudger/nudge/welcome_back'], function(module) {
+    module.init("{{uniqid}}", {{nudgeid}});
+    });
+{{/js}}

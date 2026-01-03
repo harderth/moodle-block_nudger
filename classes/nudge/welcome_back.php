@@ -209,6 +209,7 @@ class welcome_back extends nudge
             ]);
         }
 
+        // TODO: Nachprüfen, ob auch die richtigen Foreneinträge etc. aus der Datenbank gezogen werden. 
         $sql = "SELECT COUNT(DISTINCT fp.id)
                 FROM {forum_posts} fp
                 JOIN {forum_discussions} fd ON fp.discussion = fd.id
@@ -229,6 +230,241 @@ class welcome_back extends nudge
     }
 
     /**
+     * Get list of materials in a course.
+     * DEBUG mode: Returns ALL resources. Production: Only new since last access.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return array Array of material objects
+     */
+    private static function get_materials_list(int $userid, int $courseid): array
+    {
+        global $DB, $OUTPUT;
+
+        $basequery = "SELECT cm.id as cmid, r.id, r.name, r.timemodified
+                      FROM {course_modules} cm
+                      JOIN {resource} r ON cm.instance = r.id
+                      JOIN {modules} m ON cm.module = m.id
+                      WHERE cm.course = :courseid
+                        AND m.name = 'resource'
+                        AND cm.visible = 1";
+
+        if (!self::DEBUG_RELAXED_COUNTS) {
+            $basequery .= " AND EXISTS (
+                            SELECT 1 FROM {user_lastaccess} ula
+                            WHERE ula.courseid = cm.course
+                              AND ula.userid = :userid
+                              AND r.timemodified > ula.timeaccess
+                          )";
+            $params = ['courseid' => $courseid, 'userid' => $userid];
+        } else {
+            $params = ['courseid' => $courseid];
+        }
+
+        $basequery .= " ORDER BY r.timemodified DESC";
+        $records = $DB->get_records_sql($basequery, $params);
+
+        $materials = [];
+        foreach ($records as $record) {
+            $materials[] = (object)[
+                'id' => $record->id,
+                'name' => $record->name,
+                'timemodified_formatted' => userdate($record->timemodified,
+                    get_string('strftimedatetime', 'langconfig')),
+                'iconurl' => $OUTPUT->image_url('f/unknown')->out(false),
+                'url' => (new \moodle_url('/mod/resource/view.php',
+                    ['id' => $record->cmid]))->out(false)
+            ];
+        }
+
+        return $materials;
+    }
+
+    /**
+     * Get list of forum posts in a course.
+     * DEBUG mode: Returns ALL posts. Production: Only new since last access (excluding own).
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return array Array of forum post objects
+     */
+    private static function get_forum_posts_list(int $userid, int $courseid): array
+    {
+        global $DB, $PAGE;
+
+        $basequery = "SELECT fp.id, fp.subject, fp.message, fp.created,
+                             fp.userid as authorid, fd.id as discussionid,
+                             u.firstname, u.lastname, u.picture, u.email
+                      FROM {forum_posts} fp
+                      JOIN {forum_discussions} fd ON fp.discussion = fd.id
+                      JOIN {forum} f ON fd.forum = f.id
+                      JOIN {user} u ON fp.userid = u.id
+                      WHERE f.course = :courseid";
+
+        if (!self::DEBUG_RELAXED_COUNTS) {
+            $basequery .= " AND EXISTS (
+                            SELECT 1 FROM {user_lastaccess} ula
+                            WHERE ula.courseid = f.course
+                              AND ula.userid = :userid
+                              AND fp.created > ula.timeaccess
+                          )
+                          AND fp.userid != :userid2";
+            $params = ['courseid' => $courseid, 'userid' => $userid, 'userid2' => $userid];
+        } else {
+            $params = ['courseid' => $courseid];
+        }
+
+        $basequery .= " ORDER BY fp.created DESC";
+        $records = $DB->get_records_sql($basequery, $params);
+
+        $posts = [];
+        foreach ($records as $record) {
+            $user = (object)[
+                'id' => $record->authorid,
+                'firstname' => $record->firstname,
+                'lastname' => $record->lastname,
+                'picture' => $record->picture,
+                'email' => $record->email
+            ];
+
+            $userpicture = new \user_picture($user);
+            $userpicture->size = 40;
+
+            $messagepreview = strip_tags($record->message);
+            if (strlen($messagepreview) > 150) {
+                $messagepreview = substr($messagepreview, 0, 150) . '...';
+            }
+
+            $posts[] = (object)[
+                'id' => $record->id,
+                'subject' => $record->subject,
+                'message' => $messagepreview,
+                'created_formatted' => userdate($record->created,
+                    get_string('strftimedatetime', 'langconfig')),
+                'author' => fullname($user),
+                'authorpicture' => $userpicture->get_url($PAGE)->out(false),
+                'url' => (new \moodle_url('/mod/forum/discuss.php',
+                    ['d' => $record->discussionid, '#' => 'p' . $record->id]))->out(false)
+            ];
+        }
+
+        return $posts;
+    }
+
+    /**
+     * Get detail context for the welcome_back detail view.
+     * Public API method used by the webservice.
+     *
+     * @param stdClass $nudgerecord The nudge database record
+     * @param string $type The type of items (materials, forum, announcements)
+     * @return array Context array with type flags, items, and hasitems
+     */
+    public static function get_detail_context(stdClass $nudgerecord, string $type): array {
+        global $USER;
+
+        $userid = $USER->id;
+        $courseid = (int)$nudgerecord->courseid;
+
+        // Get items based on type.
+        switch ($type) {
+            case 'materials':
+                $items = self::get_materials_list($userid, $courseid);
+                $title = get_string('welcome_back_detail_title_materials', 'block_nudger');
+                $emptystring = get_string('welcome_back_detail_empty_materials', 'block_nudger');
+                break;
+            case 'forum':
+                $items = self::get_forum_posts_list($userid, $courseid);
+                $title = get_string('welcome_back_detail_title_forum', 'block_nudger');
+                $emptystring = get_string('welcome_back_detail_empty_forum', 'block_nudger');
+                break;
+            case 'announcements':
+                $items = self::get_announcements_list($userid, $courseid);
+                $title = get_string('welcome_back_detail_title_announcements', 'block_nudger');
+                $emptystring = get_string('welcome_back_detail_empty_announcements', 'block_nudger');
+                break;
+            default:
+                $items = [];
+                $title = '';
+                $emptystring = '';
+        }
+
+        return [
+            'type' => [
+                'materials' => ($type === 'materials'),
+                'forum' => ($type === 'forum'),
+                'announcements' => ($type === 'announcements'),
+            ],
+            'title' => $title,
+            'items' => array_values($items),
+            'hasitems' => !empty($items),
+            'emptystring' => $emptystring,
+        ];
+    }
+
+    /**
+     * Get list of announcements (news forum posts) in a course.
+     * DEBUG mode: Returns ALL announcements. Production: Only new since last access.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return array Array of announcement objects
+     */
+    private static function get_announcements_list(int $userid, int $courseid): array
+    {
+        global $DB;
+
+        $basequery = "SELECT fp.id, fp.subject, fp.message, fp.created,
+                             fd.id as discussionid, u.firstname, u.lastname
+                      FROM {forum_posts} fp
+                      JOIN {forum_discussions} fd ON fp.discussion = fd.id
+                      JOIN {forum} f ON fd.forum = f.id
+                      JOIN {user} u ON fp.userid = u.id
+                      WHERE f.course = :courseid
+                        AND f.type = 'news'";
+
+        if (!self::DEBUG_RELAXED_COUNTS) {
+            $basequery .= " AND EXISTS (
+                            SELECT 1 FROM {user_lastaccess} ula
+                            WHERE ula.courseid = f.course
+                              AND ula.userid = :userid
+                              AND fp.created > ula.timeaccess
+                          )";
+            $params = ['courseid' => $courseid, 'userid' => $userid];
+        } else {
+            $params = ['courseid' => $courseid];
+        }
+
+        $basequery .= " ORDER BY fp.created DESC";
+        $records = $DB->get_records_sql($basequery, $params);
+
+        $announcements = [];
+        foreach ($records as $record) {
+            $messagepreview = strip_tags($record->message);
+            if (strlen($messagepreview) > 200) {
+                $messagepreview = substr($messagepreview, 0, 200) . '...';
+            }
+
+            $user = (object)[
+                'firstname' => $record->firstname,
+                'lastname' => $record->lastname
+            ];
+
+            $announcements[] = (object)[
+                'id' => $record->id,
+                'subject' => $record->subject,
+                'message' => $messagepreview,
+                'created_formatted' => userdate($record->created,
+                    get_string('strftimedatetime', 'langconfig')),
+                'author' => fullname($user),
+                'url' => (new \moodle_url('/mod/forum/discuss.php',
+                    ['d' => $record->discussionid, '#' => 'p' . $record->id]))->out(false)
+            ];
+        }
+
+        return $announcements;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Provides data for rendering a welcome_back nudge.
@@ -239,6 +475,7 @@ class welcome_back extends nudge
     protected static function get_t_data(stdClass $nudgerecord): array
     {
         global $USER;
+        error_log('[block_nudger][welcome_back] test log: nudgeid=' . ($nudgerecord->id ?? 'n/a') . ', userid=' . ($nudgerecord->userid ?? 'n/a'));
         $nudgecontext = [];
         $nudgecontext["nudgeid"] = $nudgerecord->id;
         $nudgecontext["userid"] = $nudgerecord->userid;
@@ -283,11 +520,9 @@ class welcome_back extends nudge
         if ($courseid > 0) {
             $materialscount = self::calculate_new_materials_count($nudgerecord->userid, $courseid);
             $forumpostscount = self::calculate_new_forum_posts_count($nudgerecord->userid, $courseid);
-            $courseurl = (new \moodle_url('/course/view.php', ['id' => $courseid]))->out(false);
         } else {
             $materialscount = 0;
             $forumpostscount = 0;
-            $courseurl = '';
         }
 
         $nudgecontext["list_items"] = [
@@ -296,14 +531,14 @@ class welcome_back extends nudge
                 "title" => "Neue Materialien",
                 "subtitle" => "Zur Übersicht",
                 "counter" => $materialscount,
-                "url" => $courseurl
+                "type" => "materials"
             ],
             [
                 "icon" => "💬",
                 "title" => "Forenbeiträge",
                 "subtitle" => "Zum Forum",
                 "counter" => $forumpostscount,
-                "url" => $courseurl
+                "type" => "forum"
             ]
         ];
 

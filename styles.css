@@ -584,7 +584,7 @@
    =================== */
 
 .block_nudger_nudge--welcome_back .block_nudger_nudge_absence {
-    font-size: var(--bn-font-lg);
+    font-size: var(--bn-font-base);
     color: var(--bn-gray-dark);
     margin-bottom: var(--bn-space-md);
 }
@@ -856,3 +856,106 @@
     }
 }
 /* stylelint-enable time-min-milliseconds, declaration-no-important */
+
+/* ===================
+   DETAIL PAGE
+   =================== */
+
+.block_nudger_detail_page {
+    max-width: 800px;
+    margin: 0 auto;
+    padding: var(--bn-space-lg);
+}
+
+.block_nudger_detail_header h2 {
+    font-size: var(--bn-font-xl);
+    font-weight: 700;
+    margin: 0 0 var(--bn-space-sm) 0;
+}
+
+.block_nudger_detail_course {
+    color: var(--bn-gray-dark);
+    margin: 0;
+}
+
+.block_nudger_detail_actions {
+    margin-bottom: var(--bn-space-lg);
+}
+
+.block_nudger_listitem--clickable {
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: background 150ms ease;
+}
+
+.block_nudger_listitem--clickable:hover {
+    background: var(--bn-white);
+    border-color: var(--bn-primary);
+}
+
+.block_nudger_listitem_preview {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+    margin-top: 8px;
+    line-height: 1.4;
+}
+
+.block_nudger_avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: var(--bn-radius-full);
+}
+
+/* ===================
+   INLINE DETAIL VIEW
+   =================== */
+
+.block_nudger_view {
+    /* Container for summary/detail views */
+}
+
+.block_nudger_detail {
+    padding: var(--bn-space-sm) 0;
+}
+
+.block_nudger_back_button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--bn-space-sm);
+    padding: var(--bn-space-sm) var(--bn-space-md);
+    margin-bottom: var(--bn-space-md);
+    background: transparent;
+    border: 1px solid var(--bn-gray-light);
+    border-radius: var(--bn-radius);
+    color: var(--bn-gray-dark);
+    font-size: var(--bn-font-sm);
+    cursor: pointer;
+    transition: all 150ms ease;
+}
+
+.block_nudger_back_button:hover {
+    background: var(--bn-gray-lighter);
+    border-color: var(--bn-gray);
+    color: var(--bn-black);
+}
+
+.block_nudger_detail_title {
+    font-size: var(--bn-font-lg);
+    font-weight: 600;
+    margin: 0 0 var(--bn-space-md) 0;
+    color: var(--bn-black);
+}
+
+.block_nudger_detail .block_nudger_list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--bn-space-sm);
+}
+
+.block_nudger_detail .block_nudger_listitem {
+    padding: var(--bn-space-md);
+    background: var(--bn-white);
+    border: 1px solid var(--bn-gray-light);
+    border-radius: var(--bn-radius);
+}

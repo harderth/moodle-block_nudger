@@ -23,3 +23,13 @@ export const dismissNudge = (nudgeId) => makeCalls([{
 export const getNudges = (limit) => makeCalls([{
     methodname: 'block_nudger_read_nudge', args: {limit: limit},
 }])[0];
+
+/**
+ * Calls the server to get welcome_back detail items.
+ * @param {int} nudgeid The ID of the nudge.
+ * @param {string} type The type of items (materials, forum, announcements).
+ * @returns {Promise}
+ */
+export const getWelcomeBackDetail = (nudgeid, type) => makeCalls([{
+    methodname: 'block_nudger_get_welcome_back_detail', args: {nudgeid: nudgeid, type: type},
+}])[0];

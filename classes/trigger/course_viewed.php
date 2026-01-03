@@ -29,13 +29,6 @@ use block_nudger\nudge\welcome_back;
  */
 class course_viewed extends trigger {
     /**
-     * Debug mode - bypasses all checks except basic id validation.
-     * Set to true for quick testing, then back to false.
-     *
-     * @var bool
-     */
-    private const DEBUG_MODE = true;
-    /**
      * User who viewed the course.
      *
      * @var int
@@ -54,9 +47,18 @@ class course_viewed extends trigger {
     }
 
     /**
+     * Minimum days of inactivity required to trigger welcome_back nudge.
+     */
+    private const INACTIVITY_DAYS = 3;
+
+    /**
      * {@inheritDoc}
      *
-     * For now: only ensure we don't create duplicates and respect weekly limits.
+     * Checks all conditions for welcome_back nudge:
+     * 1. Valid course and user IDs
+     * 2. User was inactive in this course for >3 days
+     * 3. No active welcome_back nudge exists for this user/course
+     * 4. Weekly limit not exceeded
      *
      * @return bool
      */
@@ -67,11 +69,19 @@ class course_viewed extends trigger {
             return false;
         }
 
-        if (self::DEBUG_MODE) {
-            return true;
+        // Check if user was inactive for more than 3 days.
+        if (!$this->is_user_inactive()) {
+            return false;
         }
 
-        $exists = $DB->record_exists('block_nudger_nudges', [
+        // Check if an active nudge already exists for this user/course.
+        // Note: nudgetype is a TEXT field, so we must use sql_compare_text().
+        $sql = "SELECT id FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+        $exists = $DB->record_exists_sql($sql, [
             'userid' => $this->userid,
             'courseid' => $this->courseid,
             'nudgetype' => 'welcome_back',
@@ -81,7 +91,34 @@ class course_viewed extends trigger {
             return false;
         }
 
+        // Check weekly limit.
         return !welcome_back::is_cancelled();
+    }
+
+    /**
+     * Check if user has been inactive in this course for more than INACTIVITY_DAYS.
+     *
+     * @return bool True if user was inactive long enough to trigger nudge.
+     */
+    private function is_user_inactive(): bool {
+        global $DB;
+
+        // Get user's last access to this course.
+        $lastaccess = $DB->get_field('user_lastaccess', 'timeaccess', [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+        ]);
+
+        // If user has never accessed this course, don't trigger (they're new, not returning).
+        if (!$lastaccess) {
+            return false;
+        }
+
+        // Calculate days since last access.
+        $now = time();
+        $daysinactive = ($now - $lastaccess) / DAYSECS;
+
+        return $daysinactive > self::INACTIVITY_DAYS;
     }
 
     /**

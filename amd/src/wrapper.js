@@ -12,7 +12,7 @@ import {getNudges} from "./repository";
 export let wrapperid;
 
 /**
- * Entrypoint into JavaScript, called by wrapper.mustache.
+ * Entrypoint into JavaScript, called by components/wrapper.mustache.
  * @param {string} uniqid
  */
 export async function init(uniqid) {

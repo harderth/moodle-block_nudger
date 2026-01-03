@@ -1,0 +1,88 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/welcome_back_detail_item
+
+    Single item for inline detail view (materials, forum posts, announcements).
+
+    Context variables:
+    * type - Object with boolean flags (materials, forum, announcements)
+    * For materials:
+      * name - Resource name
+      * timemodified_formatted - Formatted date
+      * iconurl - Icon URL
+      * url - Link to resource
+    * For forum/announcements:
+      * subject - Post subject
+      * author - Author name
+      * created_formatted - Formatted date
+      * message - Message preview
+      * authorpicture - Author avatar URL (forum only)
+      * url - Link to discussion
+}}
+
+{{! Materials }}
+{{#type.materials}}
+<a href="{{url}}" class="block_nudger_listitem block_nudger_listitem--clickable" target="_blank">
+    <div class="block_nudger_listitem_icon">
+        <img src="{{iconurl}}" alt="" width="32" height="32">
+    </div>
+    <div class="block_nudger_listitem_content">
+        <div class="block_nudger_listitem_title">{{name}}</div>
+        <div class="block_nudger_listitem_subtitle">{{timemodified_formatted}}</div>
+    </div>
+    <div class="block_nudger_listitem_meta">
+        <i class="fa fa-chevron-right"></i>
+    </div>
+</a>
+{{/type.materials}}
+
+{{! Forum Posts }}
+{{#type.forum}}
+<a href="{{url}}" class="block_nudger_listitem block_nudger_listitem--clickable" target="_blank">
+    <div class="block_nudger_listitem_icon">
+        <img src="{{authorpicture}}" alt="{{author}}" class="block_nudger_avatar">
+    </div>
+    <div class="block_nudger_listitem_content">
+        <div class="block_nudger_listitem_title">{{subject}}</div>
+        <div class="block_nudger_listitem_subtitle">{{author}} · {{created_formatted}}</div>
+        {{#message}}
+        <div class="block_nudger_listitem_preview">{{message}}</div>
+        {{/message}}
+    </div>
+    <div class="block_nudger_listitem_meta">
+        <i class="fa fa-chevron-right"></i>
+    </div>
+</a>
+{{/type.forum}}
+
+{{! Announcements }}
+{{#type.announcements}}
+<a href="{{url}}" class="block_nudger_listitem block_nudger_listitem--clickable" target="_blank">
+    <div class="block_nudger_listitem_icon">📢</div>
+    <div class="block_nudger_listitem_content">
+        <div class="block_nudger_listitem_title">{{subject}}</div>
+        <div class="block_nudger_listitem_subtitle">{{author}} · {{created_formatted}}</div>
+        {{#message}}
+        <div class="block_nudger_listitem_preview">{{message}}</div>
+        {{/message}}
+    </div>
+    <div class="block_nudger_listitem_meta">
+        <i class="fa fa-chevron-right"></i>
+    </div>
+</a>
+{{/type.announcements}}

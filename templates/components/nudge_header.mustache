@@ -26,21 +26,28 @@
     * none
 
     Context variables required for this template:
-    * none
+    * nudgetype - The type of nudge (e.g., welcome_back, next_steps)
+    * uniqid - Unique identifier for this nudge instance
+    * triggerdate - Human readable time since trigger
+    * nudgeid - The nudge ID from database
+    * title - The title to display (dynamic per nudge type)
+    * icon - Optional icon to display (defaults to wave emoji)
 
     Example context (json):
     {
         "nudgetype" : "welcome_back",
         "uniqid" : 1,
         "triggerdate" : "15 Minutes",
-        "nudgeid" : 1
+        "nudgeid" : 1,
+        "title" : "Willkommen zurueck, Max Mustermann!",
+        "icon" : ""
     }
 }}
 <div id="block_nudger_nudge_{{nudgetype}}_header-{{uniqid}}" class="block_nudger_nudge_header">
-    <div class="block_nudger_nudge_icon">👋</div>
+    <div class="block_nudger_nudge_icon">{{#icon}}{{icon}}{{/icon}}{{^icon}}👋{{/icon}}</div>
 
     <div class="block_nudger_nudge_titlearea">
-        <div class="block_nudger_nudge_title">Willkommen zurück, {{userfullname}}!</div>
+        <div class="block_nudger_nudge_title">{{title}}</div>
         <div class="block_nudger_nudge_trigger">
             <span class="block_nudger_nudge_trigger_dot"></span>
             <span class="block_nudger_nudge_trigger_text">Ausgelöst vor {{triggerdate}}</span>

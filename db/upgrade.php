@@ -39,5 +39,18 @@ function xmldb_block_nudger_upgrade($oldversion) {
     // You will also have to create the db/install.xml file by using the XMLDB Editor.
     // Documentation for the XMLDB Editor can be found at {@link https://docs.moodle.org/dev/XMLDB_editor}.
 
+    if ($oldversion < 2026010501) {
+        // Add checkeditems field to block_nudger_nudges table.
+        $table = new xmldb_table('block_nudger_nudges');
+        $field = new xmldb_field('checkeditems', XMLDB_TYPE_TEXT, null, null, false, null, null, 'timemodified');
+
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026010501, 'nudger');
+    }
+
     return true;
 }

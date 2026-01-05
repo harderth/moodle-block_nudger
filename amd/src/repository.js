@@ -33,3 +33,17 @@ export const getNudges = (limit) => makeCalls([{
 export const getWelcomeBackDetail = (nudgeid, type) => makeCalls([{
     methodname: 'block_nudger_get_welcome_back_detail', args: {nudgeid: nudgeid, type: type},
 }])[0];
+
+/**
+ * Updates checkbox state for a nudge.
+ * @param {int} nudgeId The nudge ID.
+ * @param {object} checkedItems Object with checkbox states.
+ * @returns {Promise}
+ */
+export const updateNudgeState = (nudgeId, checkedItems) => makeCalls([{
+    methodname: 'block_nudger_update_nudge_state',
+    args: {
+        nudgeid: nudgeId,
+        checkeditems: JSON.stringify(checkedItems),
+    },
+}])[0];

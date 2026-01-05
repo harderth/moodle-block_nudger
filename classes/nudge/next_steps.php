@@ -1,0 +1,412 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace block_nudger\nudge;
+
+use block_nudger\trigger\trigger;
+use DateInterval;
+use DateTimeImmutable;
+use stdClass;
+
+/**
+ * A nudge that displays next steps: semester progress, upcoming tasks, and new materials.
+ * Triggered after >5 days of inactivity in a course.
+ *
+ * @package     block_nudger
+ * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class next_steps extends nudge {
+    /**
+     * Maximum number of times this nudge is allowed to trigger in a week.
+     */
+    private const MAX_TRIGGERED = 1;
+
+    /**
+     * Semester start date (lecture period begins).
+     */
+    private const SEMESTER_START = '2026-03-23';
+
+    /**
+     * Total weeks in the semester.
+     */
+    private const SEMESTER_WEEKS = 15;
+
+    /**
+     * Debug mode: when true, returns dummy data for testing.
+     */
+    private const DEBUG_MODE = false;
+
+    /**
+     * Debug semester start date (used when DEBUG_MODE is true).
+     * Set to a date in the past to test semester progress calculation.
+     */
+    private const DEBUG_SEMESTER_START = '2025-10-01';
+
+    /**
+     * User who triggered the nudge.
+     *
+     * @var int
+     */
+    private $userid;
+
+    /**
+     * The type of the trigger that triggered the nudge.
+     *
+     * @var string
+     */
+    private string $triggerinfo;
+
+    /**
+     * Timestamp, date at which the nudge should be disabled automatically.
+     * Currently unused!
+     *
+     * @var int|null
+     */
+    private $dateexpires;
+
+    /**
+     * The last time the nudge was modified. Required by db.
+     *
+     * @var int
+     */
+    private int $timemodified;
+
+    /**
+     * Time the nudge was created, set on creation.
+     *
+     * @var int
+     */
+    private int $timecreated;
+
+    /**
+     * The user who last modified the nudge.
+     *
+     * @var int
+     */
+    private $usermodified;
+
+    /**
+     * Value representing the state a nudge is in. Constants are defined in {@see nudge}.
+     *
+     * @var int
+     */
+    private int $state;
+
+    /**
+     * Private constructor used internally in static factory methods.
+     */
+    private function __construct() {
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Creates a new nudge based on trigger data.
+     *
+     * @param trigger $trigger
+     * @return self
+     */
+    public static function from_trigger(trigger $trigger): self {
+        global $USER;
+        $now = time();
+        $nudge = new next_steps();
+        $nudge->userid = $USER->id;
+        $nudge->courseid = $trigger->get_courseid();
+        $nudge->triggerinfo = $trigger::get_triggertype();
+        $nudge->dateexpires = null;
+        $nudge->state = parent::STATE_ACTIVE;
+        $nudge->usermodified = $USER->id;
+        $nudge->timecreated = $now;
+        $nudge->timemodified = $now;
+        return $nudge;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Checks limits of this nudge:
+     * - No more than 1x in a week.
+     *
+     * @return bool
+     */
+    public static function is_cancelled(): bool {
+        global $DB, $USER;
+        $oneweekago = (new DateTimeImmutable("now"))->sub(DateInterval::createFromDateString('1 week'))->format("U");
+        $where = implode(' AND ', [
+            'userid = :userid',
+            'component = :component',
+            'target = :target',
+            'action = :action',
+            'timecreated > :oneweekago',
+        ]);
+        $params = [
+            'userid' => $USER->id,
+            'component' => "block_nudger",
+            'target' => "nudge",
+            'action' => "triggered",
+            'oneweekago' => $oneweekago,
+        ];
+
+        $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
+        $logs = array_filter($logs, fn($log) => json_decode($log->other)->nudgetype == self::get_nudgetype());
+        return \count($logs) >= self::MAX_TRIGGERED;
+    }
+
+    /**
+     * Calculate the current semester progress.
+     *
+     * @return array Array with current_week, total_weeks, percentage, label, and week_text
+     */
+    private static function get_semester_progress(): array {
+        $startdate = self::DEBUG_MODE ? self::DEBUG_SEMESTER_START : self::SEMESTER_START;
+        $semesterstart = new DateTimeImmutable($startdate);
+        $now = new DateTimeImmutable("now");
+
+        // Calculate weeks since semester start.
+        $diff = $semesterstart->diff($now);
+        $daysdiff = (int)$diff->format('%r%a');
+
+        if ($daysdiff < 0) {
+            // Semester hasn't started yet.
+            $currentweek = 0;
+        } else {
+            $currentweek = min((int)floor($daysdiff / 7) + 1, self::SEMESTER_WEEKS);
+        }
+
+        $percentage = $currentweek > 0
+            ? round(($currentweek / self::SEMESTER_WEEKS) * 100)
+            : 0;
+
+        return [
+            'current_week' => $currentweek,
+            'total_weeks' => self::SEMESTER_WEEKS,
+            'percentage' => $percentage,
+            'label' => get_string('next_steps_semester_progress', 'block_nudger'),
+            'week_text' => get_string('next_steps_week_of', 'block_nudger',
+                (object)['current' => $currentweek, 'total' => self::SEMESTER_WEEKS]),
+        ];
+    }
+
+    /**
+     * Get upcoming assignments with deadlines in the next 7 days.
+     *
+     * @param int $courseid Course ID
+     * @param int $userid User ID
+     * @return array|null First upcoming assignment or null if none
+     */
+    private static function get_upcoming_assignment(int $courseid, int $userid): ?array {
+        global $DB;
+
+        if (self::DEBUG_MODE) {
+            // Return dummy data for testing.
+            return [
+                'title' => 'Übungsblatt 3',
+                'deadline_days' => 1,
+                'deadline_text' => get_string('next_steps_deadline', 'block_nudger', 1),
+                'label' => get_string('next_steps_task', 'block_nudger'),
+                'url' => '/mod/assign/view.php?id=123',
+                'checked' => false,
+            ];
+        }
+
+        $now = time();
+        $sevendays = $now + (7 * DAYSECS);
+
+        // Find assignments with upcoming deadlines.
+        $sql = "SELECT a.id, a.name, a.duedate, cm.id as cmid
+                FROM {assign} a
+                JOIN {course_modules} cm ON cm.instance = a.id
+                JOIN {modules} m ON cm.module = m.id
+                WHERE a.course = :courseid
+                  AND m.name = 'assign'
+                  AND cm.visible = 1
+                  AND a.duedate > :now
+                  AND a.duedate <= :sevendays
+                ORDER BY a.duedate ASC
+                LIMIT 1";
+
+        $assignment = $DB->get_record_sql($sql, [
+            'courseid' => $courseid,
+            'now' => $now,
+            'sevendays' => $sevendays,
+        ]);
+
+        if (!$assignment) {
+            return null;
+        }
+
+        $deadlinedays = (int)ceil(($assignment->duedate - $now) / DAYSECS);
+
+        return [
+            'title' => $assignment->name,
+            'deadline_days' => $deadlinedays,
+            'deadline_text' => get_string('next_steps_deadline', 'block_nudger', $deadlinedays),
+            'label' => get_string('next_steps_task', 'block_nudger'),
+            'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $assignment->cmid]))->out(false),
+            'checked' => false,
+        ];
+    }
+
+    /**
+     * Get new materials that the user hasn't viewed yet.
+     *
+     * @param int $courseid Course ID
+     * @param int $userid User ID
+     * @return array|null First new material or null if none
+     */
+    private static function get_new_material(int $courseid, int $userid): ?array {
+        global $DB;
+
+        if (self::DEBUG_MODE) {
+            // Return dummy data for testing.
+            return [
+                'title' => 'Vorlesung 8 - Datenstrukturen',
+                'label' => get_string('next_steps_material', 'block_nudger'),
+                'new_text' => get_string('next_steps_new', 'block_nudger'),
+                'url' => '/mod/resource/view.php?id=456',
+                'checked' => false,
+            ];
+        }
+
+        $now = time();
+        // TEMPORARY: Extended to 7 days for testing (should be 2 days in production).
+        $twodaysago = $now - (7 * DAYSECS);
+
+        // Find new materials added in the last 7 days (TODO: change back to 2 days).
+        // We'll use course_modules.added to find recent content.
+        $sql = "SELECT cm.id as cmid, cm.module, cm.instance, m.name as modname
+                FROM {course_modules} cm
+                JOIN {modules} m ON cm.module = m.id
+                WHERE cm.course = :courseid
+                  AND cm.visible = 1
+                  AND cm.added > :twodaysago
+                  AND m.name IN ('resource', 'folder', 'page', 'url', 'book')
+                ORDER BY cm.added DESC
+                LIMIT 1";
+
+        $module = $DB->get_record_sql($sql, [
+            'courseid' => $courseid,
+            'twodaysago' => $twodaysago,
+        ]);
+
+        if (!$module) {
+            return null;
+        }
+
+        // Get the module info.
+        $modinfo = get_fast_modinfo($courseid);
+        $cm = $modinfo->get_cm($module->cmid);
+
+        return [
+            'title' => $cm->name,
+            'label' => get_string('next_steps_material', 'block_nudger'),
+            'new_text' => get_string('next_steps_new', 'block_nudger'),
+            'url' => $cm->url->out(false),
+            'checked' => false,
+        ];
+    }
+
+    /**
+     * Check if there are any items (assignments or materials) to show.
+     *
+     * @param int $courseid Course ID
+     * @param int $userid User ID
+     * @return bool True if at least one item exists
+     */
+    public static function has_items(int $courseid, int $userid): bool {
+        $task = self::get_upcoming_assignment($courseid, $userid);
+        $material = self::get_new_material($courseid, $userid);
+        return ($task !== null || $material !== null);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * Provides data for rendering a next_steps nudge.
+     *
+     * @param stdClass $nudgerecord
+     * @return array
+     */
+    protected static function get_t_data(stdClass $nudgerecord): array {
+        global $USER;
+
+        $nudgecontext = [];
+        $nudgecontext["nudgeid"] = $nudgerecord->id;
+        $nudgecontext["userid"] = $nudgerecord->userid;
+        $nudgecontext["nudgetype"] = self::get_nudgetype();
+
+        // Calculate time since trigger.
+        $then = new DateTimeImmutable("@$nudgerecord->timecreated");
+        $now = new DateTimeImmutable("now");
+        $diff = $now->diff($then, true);
+
+        $totalminutes = $diff->days * 24 * 60 + $diff->h * 60 + $diff->i;
+        $totalhours = $diff->days * 24 + $diff->h;
+
+        if ($totalminutes < 60) {
+            $value = $totalminutes;
+            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
+        } else if ($totalhours < 24) {
+            $value = $totalhours;
+            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
+        } else {
+            $value = $diff->days;
+            $unit = $diff->days == 1 ? 'Tag' : 'Tage';
+        }
+        $nudgecontext["triggerdate"] = $value . ' ' . $unit;
+        $nudgecontext["userfullname"] = fullname($USER);
+        $nudgecontext["title"] = get_string('next_steps_title', 'block_nudger');
+
+        // Semester progress.
+        $nudgecontext["semester_progress"] = self::get_semester_progress();
+
+        // Get checkbox state from database.
+        $checkeditems = !empty($nudgerecord->checkeditems)
+            ? json_decode($nudgerecord->checkeditems, true)
+            : ['task' => false, 'material' => false];
+
+        // Get task and material.
+        $courseid = (int)($nudgerecord->courseid ?? 0);
+        $task = null;
+        $material = null;
+
+        if ($courseid > 0) {
+            $task = self::get_upcoming_assignment($courseid, $nudgerecord->userid);
+            $material = self::get_new_material($courseid, $nudgerecord->userid);
+        }
+
+        // Add checked state to task and material.
+        if ($task) {
+            $task['checked'] = $checkeditems['task'] ?? false;
+        }
+        if ($material) {
+            $material['checked'] = $checkeditems['material'] ?? false;
+        }
+
+        $nudgecontext["task"] = $task;
+        $nudgecontext["material"] = $material;
+
+        // CTA URL: prioritize task, fallback to material.
+        if ($task) {
+            $nudgecontext["cta_url"] = $task['url'];
+        } else if ($material) {
+            $nudgecontext["cta_url"] = $material['url'];
+        }
+
+        return $nudgecontext;
+    }
+}

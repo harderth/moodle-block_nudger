@@ -501,6 +501,7 @@ class welcome_back extends nudge
         }
         $nudgecontext["triggerdate"] = $value . ' ' . $unit;
         $nudgecontext["userfullname"] = fullname($USER);
+        $nudgecontext["title"] = get_string('welcome_back_title', 'block_nudger', fullname($USER));
 
         // TODO: Calculate actual absence days from user's last course activity.
         // Currently using a hardcoded placeholder. Replace with:

@@ -46,4 +46,11 @@ $functions = [
                 'ajax' => true,
                 'loginrequired' => true,
         ],
+        'block_nudger_update_nudge_state' => [
+                'classname' => 'block_nudger\external\update_nudge_state',
+                'description' => 'Update checkbox state for a nudge',
+                'type' => 'write',
+                'ajax' => true,
+                'loginrequired' => true,
+        ],
 ];

@@ -1,0 +1,93 @@
+/**
+ * Module loaded by a rendered nudge_next_steps template.
+ * Handles checkbox interactions and CTA button click.
+ *
+ * @module block_nudger/nudge/next_steps
+ */
+
+import {updateNudgeState} from 'block_nudger/repository';
+import {exception as displayException} from 'core/notification';
+
+/**
+ * Initialize the next steps nudge interaction.
+ * @param {string} uniqid Unique identifier for this nudge instance
+ * @param {number} nudgeid The nudge ID from database
+ */
+export function init(uniqid, nudgeid) {
+    const container = document.getElementById(`block_nudger_next_steps-${uniqid}`);
+
+    if (!container) {
+        return;
+    }
+
+    // Get all checkboxes in this nudge
+    const checkboxes = container.querySelectorAll('.block_nudger_item_box_checkbox');
+
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('click', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            const currentState = checkbox.dataset.checked === 'true';
+            const newState = !currentState;
+
+            // Get the parent item box
+            const itemBox = checkbox.closest('.block_nudger_item_box');
+
+            // Optimistically update UI
+            checkbox.dataset.checked = newState.toString();
+            const icon = checkbox.querySelector('i');
+            if (newState) {
+                icon.classList.remove('fa-square-o');
+                icon.classList.add('fa-check-square-o');
+                // Add checked state to the box
+                itemBox.classList.add('block_nudger_item_box--checked');
+            } else {
+                icon.classList.remove('fa-check-square-o');
+                icon.classList.add('fa-square-o');
+                // Remove checked state from the box
+                itemBox.classList.remove('block_nudger_item_box--checked');
+            }
+
+            // Build checked items object from all checkboxes
+            const checkedItems = {};
+            container.querySelectorAll('.block_nudger_item_box_checkbox').forEach(cb => {
+                const type = cb.dataset.itemType;
+                checkedItems[type] = cb.dataset.checked === 'true';
+            });
+
+            try {
+                // Save to backend
+                await updateNudgeState(parseInt(nudgeid), checkedItems);
+            } catch (error) {
+                // Revert UI on error
+                checkbox.dataset.checked = currentState.toString();
+                if (currentState) {
+                    icon.classList.remove('fa-square-o');
+                    icon.classList.add('fa-check-square-o');
+                    itemBox.classList.add('block_nudger_item_box--checked');
+                } else {
+                    icon.classList.remove('fa-check-square-o');
+                    icon.classList.add('fa-square-o');
+                    itemBox.classList.remove('block_nudger_item_box--checked');
+                }
+                displayException(error);
+            }
+        });
+    });
+
+    // Initialize visual state for already checked items
+    checkboxes.forEach(checkbox => {
+        const isChecked = checkbox.dataset.checked === 'true';
+        if (isChecked) {
+            const itemBox = checkbox.closest('.block_nudger_item_box');
+            itemBox.classList.add('block_nudger_item_box--checked');
+        }
+    });
+
+    // TODO: Implement deactivation after 3 page views in the course.
+    // This will require tracking page views and calling a webservice to deactivate the nudge.
+
+    // eslint-disable-next-line no-console
+    console.debug(`[block_nudger] next_steps nudge initialized: uniqid=${uniqid}, nudgeid=${nudgeid}`);
+}

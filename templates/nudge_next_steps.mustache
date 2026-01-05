@@ -1,0 +1,136 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/nudge_next_steps
+
+    Next Steps nudge template showing semester progress, upcoming tasks and new materials.
+
+    Classes required for JS:
+    * block_nudger_cta_button - CTA button click handler
+
+    Context variables required for this template:
+    * uniqid - Unique identifier for this nudge instance
+    * nudgeid - The nudge ID from database
+    * nudgetype - The nudge type (next_steps)
+    * triggerdate - Human readable time since trigger
+    * userfullname - Full name of the user
+    * title - Nudge title
+    * semester_progress - Object with current week, total weeks, and percentage
+    * task - Object with task data (optional)
+    * material - Object with material data (optional)
+    * cta_url - URL for the CTA button
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "nudgetype": "next_steps",
+        "triggerdate": "5 Minuten",
+        "userfullname": "Max Mustermann",
+        "title": "Was steht in dieser Woche als naechstes an?",
+        "semester_progress": {
+            "current_week": 9,
+            "total_weeks": 15,
+            "percentage": 60
+        },
+        "task": {
+            "title": "Uebungsblatt 3",
+            "deadline_days": 1,
+            "url": "/mod/assign/view.php?id=123"
+        },
+        "material": {
+            "title": "Vorlesung 8 - Datenstrukturen",
+            "url": "/mod/resource/view.php?id=456"
+        },
+        "cta_url": "/mod/assign/view.php?id=123"
+    }
+}}
+
+<div id="block_nudger_next_steps-{{uniqid}}" class="block_nudger_nudge block_nudger_nudge--next_steps" data-nudger-type="nudge" data-nudgeid="{{nudgeid}}">
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        {{! Semester Progress Section }}
+        <div class="block_nudger_progress_section">
+            <div class="block_nudger_progress_header">
+                <span class="block_nudger_progress_label">{{{semester_progress.label}}}</span>
+                <span class="block_nudger_progress_week">{{semester_progress.week_text}}</span>
+            </div>
+            <div class="block_nudger_progress_bar">
+                <div class="block_nudger_progress_fill" style="width: {{semester_progress.percentage}}%;"></div>
+            </div>
+        </div>
+
+        {{! Task Box (if available) }}
+        {{#task}}
+        <div class="block_nudger_item_box block_nudger_item_box--task">
+            <div class="block_nudger_item_box_header">
+                <span class="block_nudger_item_box_label">{{label}}</span>
+                <span class="block_nudger_item_box_badge block_nudger_item_box_badge--deadline">
+                    {{deadline_text}}
+                </span>
+            </div>
+            <div class="block_nudger_item_box_content">
+                <button class="block_nudger_item_box_checkbox" data-item-type="task" data-checked="{{checked}}" aria-label="Mark task as complete">
+                    {{#checked}}
+                        <i class="fa fa-check-square-o" aria-hidden="true"></i>
+                    {{/checked}}
+                    {{^checked}}
+                        <i class="fa fa-square-o" aria-hidden="true"></i>
+                    {{/checked}}
+                </button>
+                <a href="{{url}}" class="block_nudger_item_box_title">{{title}}</a>
+            </div>
+        </div>
+        {{/task}}
+
+        {{! Material Box (if available) }}
+        {{#material}}
+        <div class="block_nudger_item_box block_nudger_item_box--material">
+            <div class="block_nudger_item_box_header">
+                <span class="block_nudger_item_box_label">{{label}}</span>
+                <span class="block_nudger_item_box_badge block_nudger_item_box_badge--new">
+                    {{new_text}}
+                </span>
+            </div>
+            <div class="block_nudger_item_box_content">
+                <button class="block_nudger_item_box_checkbox" data-item-type="material" data-checked="{{checked}}" aria-label="Mark material as viewed">
+                    {{#checked}}
+                        <i class="fa fa-check-square-o" aria-hidden="true"></i>
+                    {{/checked}}
+                    {{^checked}}
+                        <i class="fa fa-square-o" aria-hidden="true"></i>
+                    {{/checked}}
+                </button>
+                <a href="{{url}}" class="block_nudger_item_box_title">{{title}}</a>
+            </div>
+        </div>
+        {{/material}}
+
+        {{! CTA Button }}
+        {{#cta_url}}
+        <a href="{{cta_url}}" class="block_nudger_cta_button">
+            {{#str}}next_steps_show_task, block_nudger{{/str}}
+        </a>
+        {{/cta_url}}
+    </div>
+</div>
+{{#js}}
+    require(['block_nudger/nudge/next_steps'], function(module) {
+    module.init("{{uniqid}}", {{nudgeid}});
+    });
+{{/js}}

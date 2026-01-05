@@ -17,6 +17,7 @@
 namespace block_nudger\local;
 
 use block_nudger\trigger\course_viewed;
+use block_nudger\trigger\old_login_next_steps;
 use core\event\course_viewed as course_viewed_event;
 
 /**
@@ -47,9 +48,17 @@ class event_observer {
             return;
         }
 
+        // 1. Welcome-Back Trigger first (has priority).
         $trigger = new course_viewed($courseid, $userid);
         if ($trigger->check()) {
             $trigger->trigger_nudge();
+            return; // Exclusion: Don't check next_steps if welcome_back triggered.
+        }
+
+        // 2. Next-Steps only if Welcome-Back did not trigger.
+        $triggerns = new old_login_next_steps($courseid, $userid);
+        if ($triggerns->check()) {
+            $triggerns->trigger_nudge();
         }
     }
 }

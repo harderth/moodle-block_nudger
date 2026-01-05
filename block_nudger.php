@@ -61,7 +61,7 @@ class block_nudger extends block_base {
             $context = [
                 'uniqid' => uniqid(),
             ];
-            $this->content->text = $OUTPUT->render_from_template('block_nudger/wrapper', $context);
+            $this->content->text = $OUTPUT->render_from_template('block_nudger/components/wrapper', $context);
         }
         return $this->content;
     }

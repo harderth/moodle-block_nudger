@@ -44,23 +44,26 @@
     }
 }}
 <div id="block_nudger_nudge_{{nudgetype}}_header-{{uniqid}}" class="block_nudger_nudge_header">
-    <div class="block_nudger_nudge_icon">{{#icon}}{{icon}}{{/icon}}{{^icon}}👋{{/icon}}</div>
+    <div class="block_nudger_nudge_header_row">
+        <div class="block_nudger_nudge_icon">{{#icon}}{{icon}}{{/icon}}{{^icon}}👋{{/icon}}</div>
 
-    <div class="block_nudger_nudge_titlearea">
-        <div class="block_nudger_nudge_title">{{title}}</div>
-        <div class="block_nudger_nudge_trigger">
-            <span class="block_nudger_nudge_trigger_dot"></span>
-            <span class="block_nudger_nudge_trigger_text">Ausgelöst vor {{triggerdate}}</span>
+        <div class="block_nudger_nudge_titlearea">
+            <div class="block_nudger_nudge_title" lang="de">{{title}}</div>
+        </div>
+
+        <div id="block_nudger_nudge_clickables" class="block_nudger_nudge_actions" data-nudgeid="{{nudgeid}}">
+            <button id="block_nudger_nudge_info_button-{{uniqid}}" class="block_nudger_btn block_nudger_btn--icon" data-nudgetype="{{nudgetype}}" type="button" aria-label="{{#str}}info_button_label, block_nudger{{/str}}">
+                <i class="fa fa-circle-info"></i>
+            </button>
+            <button id="block_nudger_nudge_close_button-{{uniqid}}" class="block_nudger_btn block_nudger_btn--icon" type="button">
+                <i class="fa fa-x"></i>
+            </button>
         </div>
     </div>
 
-    <div id="block_nudger_nudge_clickables" class="block_nudger_nudge_actions" data-nudgeid="{{nudgeid}}">
-        <button id="block_nudger_nudge_info_button" class="block_nudger_btn block_nudger_btn--icon" type="button">
-            <i class="fa fa-circle-info"></i>
-        </button>
-        <button id="block_nudger_nudge_close_button-{{uniqid}}" class="block_nudger_btn block_nudger_btn--icon" type="button">
-            <i class="fa fa-x"></i>
-        </button>
+    <div class="block_nudger_nudge_trigger">
+        <span class="block_nudger_nudge_trigger_dot"></span>
+        <span class="block_nudger_nudge_trigger_text">Ausgelöst vor {{triggerdate}}</span>
     </div>
 </div>
 {{#js}}

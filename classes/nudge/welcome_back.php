@@ -148,6 +148,40 @@ class welcome_back extends nudge
     }
 
     /**
+     * Calculate the number of days since the user last accessed a course.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return int Number of days since last access
+     */
+    private static function calculate_user_absence_days(int $userid, int $courseid): int
+    {
+        global $DB, $USER;
+
+        // Try to get last access for this specific course.
+        $lastaccess = $DB->get_record('user_lastaccess', [
+            'userid' => $userid,
+            'courseid' => $courseid
+        ]);
+
+        if ($lastaccess && $lastaccess->timeaccess > 0) {
+            $lasttime = $lastaccess->timeaccess;
+        } else {
+            // Fallback to user's last login if no course-specific access found.
+            $lasttime = $USER->lastlogin > 0 ? $USER->lastlogin : $USER->lastaccess;
+        }
+
+        if ($lasttime <= 0) {
+            return 0;
+        }
+
+        $now = time();
+        $days = (int) floor(($now - $lasttime) / DAYSECS);
+
+        return max(0, $days);
+    }
+
+    /**
      * Count new resources added to a course since user's last access.
      *
      * @param int $userid User ID
@@ -266,14 +300,19 @@ class welcome_back extends nudge
 
         $materials = [];
         foreach ($records as $record) {
+            // Get course module for activity icon.
+            $cm = get_coursemodule_from_id('resource', $record->cmid, 0, false, MUST_EXIST);
+            $modname = 'resource';
+
             $materials[] = (object)[
                 'id' => $record->id,
                 'name' => $record->name,
-                'timemodified_formatted' => userdate($record->timemodified,
-                    get_string('strftimedatetime', 'langconfig')),
-                'iconurl' => $OUTPUT->image_url('f/unknown')->out(false),
+                'timemodified_formatted' => userdate($record->timemodified, '%d.%m.%Y %H:%M'),
+                'modname' => $modname,
+                'iconhtml' => '📄',
                 'url' => (new \moodle_url('/mod/resource/view.php',
-                    ['id' => $record->cmid]))->out(false)
+                    ['id' => $record->cmid]))->out(false),
+                'hasbutton' => true
             ];
         }
 
@@ -335,16 +374,17 @@ class welcome_back extends nudge
                 $messagepreview = substr($messagepreview, 0, 150) . '...';
             }
 
+            global $OUTPUT;
             $posts[] = (object)[
                 'id' => $record->id,
                 'subject' => $record->subject,
-                'message' => $messagepreview,
-                'created_formatted' => userdate($record->created,
-                    get_string('strftimedatetime', 'langconfig')),
+                'message' => '',
+                'created_formatted' => userdate($record->created, '%d.%m.%Y %H:%M'),
                 'author' => fullname($user),
-                'authorpicture' => $userpicture->get_url($PAGE)->out(false),
+                'authorpicture' => $OUTPUT->user_picture($user, ['size' => 40, 'link' => false]),
                 'url' => (new \moodle_url('/mod/forum/discuss.php',
-                    ['d' => $record->discussionid, '#' => 'p' . $record->id]))->out(false)
+                    ['d' => $record->discussionid, '#' => 'p' . $record->id]))->out(false),
+                'isforum' => true
             ];
         }
 
@@ -452,16 +492,92 @@ class welcome_back extends nudge
             $announcements[] = (object)[
                 'id' => $record->id,
                 'subject' => $record->subject,
-                'message' => $messagepreview,
-                'created_formatted' => userdate($record->created,
-                    get_string('strftimedatetime', 'langconfig')),
+                'message' => '',
+                'created_formatted' => userdate($record->created, '%d.%m.%Y %H:%M'),
                 'author' => fullname($user),
                 'url' => (new \moodle_url('/mod/forum/discuss.php',
-                    ['d' => $record->discussionid, '#' => 'p' . $record->id]))->out(false)
+                    ['d' => $record->discussionid, '#' => 'p' . $record->id]))->out(false),
+                'isannouncement' => true
             ];
         }
 
         return $announcements;
+    }
+
+    /**
+     * Get a recommendation based on the user's next upcoming deadline.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return array Recommendation array with icon, label, text, and optionally url
+     */
+    private static function get_next_deadline_recommendation(int $userid, int $courseid): array
+    {
+        // Use the existing assignment_progress helper to get pending items.
+        $progress = \block_nudger\helpers\assignment_progress::calculate_progress($userid, $courseid);
+
+        // Filter out overdue items - only show upcoming deadlines.
+        $upcomingitems = array_filter($progress['pending_items'], function($item) {
+            return $item['days_left'] >= 0;
+        });
+
+        if (empty($upcomingitems)) {
+            // No upcoming assignments - show positive fallback.
+            return [
+                'icon' => '✅',
+                'label' => 'STATUS',
+                'text' => get_string('welcome_back_no_deadlines', 'block_nudger'),
+            ];
+        }
+
+        // Get the first (most urgent) upcoming item.
+        $nextdeadline = array_values($upcomingitems)[0];
+
+        // Format the deadline text.
+        $daysleft = $nextdeadline['days_left'];
+        if ($daysleft == 0) {
+            $deadlinetext = get_string('welcome_back_deadline_today', 'block_nudger');
+        } else if ($daysleft == 1) {
+            $deadlinetext = get_string('welcome_back_deadline_tomorrow', 'block_nudger');
+        } else {
+            $deadlinetext = get_string('welcome_back_deadline_days', 'block_nudger', $daysleft);
+        }
+
+        return [
+            'icon' => '✨',
+            'label' => 'EMPFEHLUNG',
+            'title' => $nextdeadline['title'],
+            'badge' => $deadlinetext,
+            'url' => $nextdeadline['url'] ?? null,
+        ];
+    }
+
+    /**
+     * Get information context for the info modal.
+     * This method defines what data/purpose/privacy info is shown to users.
+     *
+     * @return array Context for info modal template
+     */
+    public static function get_info_context(): array
+    {
+        return [
+            'data_section' => [
+                'title' => get_string('info_modal_data_title', 'block_nudger'),
+                'items' => [
+                    get_string('welcome_back_info_data_1', 'block_nudger'),
+                    get_string('welcome_back_info_data_2', 'block_nudger'),
+                    get_string('welcome_back_info_data_3', 'block_nudger'),
+                ],
+            ],
+            'purpose_section' => [
+                'title' => get_string('info_modal_purpose_title', 'block_nudger'),
+                'content' => get_string('welcome_back_info_purpose', 'block_nudger'),
+            ],
+            'notice_section' => [
+                'title' => get_string('info_modal_notice_title', 'block_nudger'),
+                'content' => get_string('welcome_back_info_notice', 'block_nudger'),
+            ],
+        ];
     }
 
     /**
@@ -503,21 +619,15 @@ class welcome_back extends nudge
         $nudgecontext["userfullname"] = fullname($USER);
         $nudgecontext["title"] = get_string('welcome_back_title', 'block_nudger', fullname($USER));
 
-        // TODO: Calculate actual absence days from user's last course activity.
-        // Currently using a hardcoded placeholder. Replace with:
-        // $absence_days = self::calculate_user_absence_days($USER->id, $nudgerecord->courseid);
-        $nudgecontext["absence_days"] = 4;
-
-        // TODO: Generate recommendation box content dynamically based on user's upcoming deadlines.
-        // Currently using hardcoded placeholder. Replace with:
-        // $recommendation = self::get_next_deadline_recommendation($USER->id, $nudgerecord->courseid);
-        $nudgecontext["recommendation"] = [
-            "icon" => "✨",
-            "label" => "EMPFEHLUNG",
-            "text" => "Übungsblatt einreichen - Abgabe in 1 Tag"
-        ];
-
+        // Calculate actual absence days from user's last course activity.
         $courseid = (int)($nudgerecord->courseid ?? 0);
+        $nudgecontext["absence_days"] = self::calculate_user_absence_days($USER->id, $courseid);
+        // For template pluralization (1 Tag vs X Tagen).
+        $nudgecontext["absence_plural"] = ($nudgecontext["absence_days"] != 1);
+
+        // Generate recommendation box content dynamically based on user's upcoming deadlines.
+        $nudgecontext["recommendation"] = self::get_next_deadline_recommendation($USER->id, $courseid);
+
         if ($courseid > 0) {
             $materialscount = self::calculate_new_materials_count($nudgerecord->userid, $courseid);
             $forumpostscount = self::calculate_new_forum_posts_count($nudgerecord->userid, $courseid);
@@ -542,6 +652,10 @@ class welcome_back extends nudge
                 "type" => "forum"
             ]
         ];
+
+        // Add info modal context.
+        $infocontext = self::get_info_context();
+        $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
         return $nudgecontext;
     }

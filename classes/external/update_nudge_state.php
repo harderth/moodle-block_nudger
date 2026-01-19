@@ -17,6 +17,7 @@
 namespace block_nudger\external;
 defined('MOODLE_INTERNAL') || die();
 
+use context_course;
 use context_system;
 use external_api;
 use external_function_parameters;
@@ -76,7 +77,9 @@ class update_nudge_state extends external_api {
             throw new \moodle_exception('nopermission', 'block_nudger');
         }
 
-        $context = context_system::instance();
+        $context = $nudge->courseid
+            ? context_course::instance((int)$nudge->courseid)
+            : context_system::instance();
         self::validate_context($context);
         require_capability('block/nudger:editnudge', $context);
 

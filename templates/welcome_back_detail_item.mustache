@@ -24,22 +24,26 @@
     * For materials:
       * name - Resource name
       * timemodified_formatted - Formatted date
-      * iconurl - Icon URL
+      * modname - Module name (e.g., resource, url, page)
+      * iconhtml - Activity icon HTML
       * url - Link to resource
+      * hasbutton - Boolean flag for "Öffnen" button
     * For forum/announcements:
       * subject - Post subject
       * author - Author name
       * created_formatted - Formatted date
       * message - Message preview
-      * authorpicture - Author avatar URL (forum only)
+      * authorpicture - Author avatar HTML (forum only)
       * url - Link to discussion
+      * isforum - Boolean flag (forum only)
+      * isannouncement - Boolean flag (announcement only)
 }}
 
 {{! Materials }}
 {{#type.materials}}
 <a href="{{url}}" class="block_nudger_listitem block_nudger_listitem--clickable" target="_blank">
     <div class="block_nudger_listitem_icon">
-        <img src="{{iconurl}}" alt="" width="32" height="32">
+        <span style="font-size: 1.5rem;">{{{iconhtml}}}</span>
     </div>
     <div class="block_nudger_listitem_content">
         <div class="block_nudger_listitem_title">{{name}}</div>
@@ -55,11 +59,11 @@
 {{#type.forum}}
 <a href="{{url}}" class="block_nudger_listitem block_nudger_listitem--clickable" target="_blank">
     <div class="block_nudger_listitem_icon">
-        <img src="{{authorpicture}}" alt="{{author}}" class="block_nudger_avatar">
+        {{{authorpicture}}}
     </div>
     <div class="block_nudger_listitem_content">
         <div class="block_nudger_listitem_title">{{subject}}</div>
-        <div class="block_nudger_listitem_subtitle">{{author}} · {{created_formatted}}</div>
+        <div class="block_nudger_listitem_subtitle">{{author}} • {{created_formatted}}</div>
         {{#message}}
         <div class="block_nudger_listitem_preview">{{message}}</div>
         {{/message}}
@@ -73,10 +77,12 @@
 {{! Announcements }}
 {{#type.announcements}}
 <a href="{{url}}" class="block_nudger_listitem block_nudger_listitem--clickable" target="_blank">
-    <div class="block_nudger_listitem_icon">📢</div>
+    <div class="block_nudger_listitem_icon">
+        <span style="font-size: 1.5rem;">📢</span>
+    </div>
     <div class="block_nudger_listitem_content">
         <div class="block_nudger_listitem_title">{{subject}}</div>
-        <div class="block_nudger_listitem_subtitle">{{author}} · {{created_formatted}}</div>
+        <div class="block_nudger_listitem_subtitle">{{author}} • {{created_formatted}}</div>
         {{#message}}
         <div class="block_nudger_listitem_preview">{{message}}</div>
         {{/message}}

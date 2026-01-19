@@ -1,0 +1,64 @@
+{{!
+    @template block_nudger/components/info_modal
+
+    Reusable information modal for displaying nudge transparency information.
+
+    Context variables:
+    * modal_id - Unique ID for this modal instance (e.g., "info_modal_welcome_back_123")
+    * title - Modal title (default: from language string)
+    * data_section - Object with title and items array
+    * purpose_section - Object with title and content string
+    * notice_section - Object with title and content string
+    * footer_text - Footer privacy text (default: from language string)
+    * has_data_section - Boolean flag
+    * has_purpose_section - Boolean flag
+    * has_notice_section - Boolean flag
+}}
+
+<div id="{{modal_id}}" class="block_nudger_info_modal" role="dialog" aria-modal="true" aria-labelledby="{{modal_id}}_title" style="display: none;">
+    <div class="block_nudger_info_modal_overlay" data-action="close-modal"></div>
+    <div class="block_nudger_info_modal_container">
+        <div class="block_nudger_info_modal_header">
+            <h3 id="{{modal_id}}_title" class="block_nudger_info_modal_title">
+                🔒 {{title}}
+            </h3>
+            <button class="block_nudger_btn block_nudger_btn--icon block_nudger_info_modal_close"
+                    data-action="close-modal"
+                    aria-label="{{#str}}close, core{{/str}}"
+                    type="button">
+                <i class="fa fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="block_nudger_info_modal_body">
+            {{#has_data_section}}
+            <div class="block_nudger_info_modal_section">
+                <h4 class="block_nudger_info_modal_section_title">{{data_section.title}}</h4>
+                <ul class="block_nudger_info_modal_list">
+                    {{#data_section.items}}
+                    <li>{{.}}</li>
+                    {{/data_section.items}}
+                </ul>
+            </div>
+            {{/has_data_section}}
+
+            {{#has_purpose_section}}
+            <div class="block_nudger_info_modal_section">
+                <h4 class="block_nudger_info_modal_section_title">{{purpose_section.title}}</h4>
+                <p class="block_nudger_info_modal_text">{{purpose_section.content}}</p>
+            </div>
+            {{/has_purpose_section}}
+
+            {{#has_notice_section}}
+            <div class="block_nudger_info_modal_section block_nudger_info_modal_section--notice">
+                <h4 class="block_nudger_info_modal_section_title">{{notice_section.title}}</h4>
+                <p class="block_nudger_info_modal_text">{{notice_section.content}}</p>
+            </div>
+            {{/has_notice_section}}
+        </div>
+
+        <div class="block_nudger_info_modal_footer">
+            🔒 {{footer_text}}
+        </div>
+    </div>
+</div>

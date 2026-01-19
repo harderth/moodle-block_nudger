@@ -1,0 +1,60 @@
+{{!
+    @template block_nudger/nudge_forum_reaction
+
+    Context variables:
+    * uniqid - Unique identifier
+    * nudgeid - Database ID
+    * nudgetype - "forum_reaction"
+    * title - "Du hast diese Frage bereits Xx gelesen."
+    * icon - Eyes emoji
+    * triggerdate - "X Minuten/Stunden/Tage"
+    * motivation - Motivation sentence
+    * entry_title - "Einfache Einstiegspunkte"
+    * entry_points - Array of entry point strings
+    * discussionurl - URL to the discussion
+    * askurl - URL to create a new discussion
+}}
+
+<div id="block_nudger_forum_reaction-{{uniqid}}"
+     class="block_nudger_nudge block_nudger_nudge--forum_reaction"
+     data-nudger-type="nudge"
+     data-nudgeid="{{nudgeid}}">
+
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        <div class="block_nudger_nudge_reading_count">{{motivation}}</div>
+
+        <div class="block_nudger_recommended_steps">
+            <h4>{{entry_title}}</h4>
+            <ul class="block_nudger_checklist">
+                {{#entry_points}}
+                    <li>{{.}}</li>
+                {{/entry_points}}
+            </ul>
+        </div>
+
+        <div class="block_nudger_divider"></div>
+
+        <div class="block_nudger_button_row">
+            <a href="{{discussionurl}}"
+               class="block_nudger_btn block_nudger_btn--primary"
+               target="_blank"
+               rel="noopener">
+                {{#str}}forum_reaction_primary, block_nudger{{/str}}
+            </a>
+            <a href="{{askurl}}"
+               class="block_nudger_btn block_nudger_btn--secondary"
+               target="_blank"
+               rel="noopener">
+                {{#str}}forum_reaction_secondary, block_nudger{{/str}}
+            </a>
+        </div>
+    </div>
+</div>
+
+{{#js}}
+    require(['block_nudger/nudge/forum_reaction'], function(module) {
+        module.init('{{uniqid}}', {{nudgeid}}, {{courseid}}, {{{infocontext_json}}});
+    });
+{{/js}}

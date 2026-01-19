@@ -7,13 +7,20 @@
 
 import {getWelcomeBackDetail} from 'block_nudger/repository';
 import Templates from 'core/templates';
+import {openModal} from 'block_nudger/info_modal';
+import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
 /**
  * Initialize the welcome back nudge interaction.
  * @param {string} uniqid Unique identifier for this nudge instance
  * @param {number} nudgeid The nudge ID from database
+ * @param {Object} infoContext Context data for info modal (from PHP)
  */
-export function init(uniqid, nudgeid) {
+export function init(uniqid, nudgeid, infoContext) {
+    // Initialize header with info button callback.
+    initHeader(uniqid, async() => {
+        await openModal(`block_nudger_info_modal_welcome_back-${uniqid}`, infoContext);
+    });
     const summaryView = document.getElementById(`block_nudger_summary-${uniqid}`);
     const detailView = document.getElementById(`block_nudger_detail-${uniqid}`);
     const backButton = document.getElementById(`block_nudger_back-${uniqid}`);
@@ -56,13 +63,19 @@ export function init(uniqid, nudgeid) {
             // Set title
             detailTitle.textContent = data.title;
 
-            // Clear previous items
+            // Clear previous items and any existing "show more" buttons
             detailItems.innerHTML = '';
+            const existingShowMoreBtns = detailView.querySelectorAll('.block_nudger_btn--showmore');
+            existingShowMoreBtns.forEach(btn => btn.remove());
 
             if (data.hasitems && data.items.length > 0) {
-                // Render each item
-                const renderPromises = data.items.map(item => {
-                    // Add type flags to item context
+                // Initial limit: show first 3 items
+                const initialLimit = 3;
+                const itemsToShow = data.items.slice(0, initialLimit);
+                const hasMore = data.items.length > initialLimit;
+
+                // Render initial items
+                const renderPromises = itemsToShow.map(item => {
                     const context = {
                         ...item,
                         type: data.type
@@ -75,8 +88,39 @@ export function init(uniqid, nudgeid) {
                     detailItems.insertAdjacentHTML('beforeend', html);
                 });
 
+                // Add "Show more" button if there are more items
+                if (hasMore) {
+                    const showMoreBtn = document.createElement('button');
+                    showMoreBtn.className = 'block_nudger_btn block_nudger_btn--secondary block_nudger_btn--showmore';
+                    showMoreBtn.textContent = 'Mehr anzeigen (' + (data.items.length - initialLimit) + ' weitere)';
+                    showMoreBtn.style.width = '100%';
+                    showMoreBtn.style.marginTop = 'var(--bn-space-xs)';
+
+                    showMoreBtn.addEventListener('click', async () => {
+                        // Render remaining items
+                        const remainingItems = data.items.slice(initialLimit);
+                        const remainingPromises = remainingItems.map(item => {
+                            const context = {
+                                ...item,
+                                type: data.type
+                            };
+                            return Templates.renderForPromise('block_nudger/welcome_back_detail_item', context);
+                        });
+
+                        const remainingRendered = await Promise.all(remainingPromises);
+                        remainingRendered.forEach(({html}) => {
+                            detailItems.insertAdjacentHTML('beforeend', html);
+                        });
+
+                        // Remove the button
+                        showMoreBtn.remove();
+                    });
+
+                    detailItems.insertAdjacentElement('afterend', showMoreBtn);
+                }
+
                 detailEmpty.style.display = 'none';
-                detailItems.style.display = 'block';
+                detailItems.style.display = 'flex';
             } else {
                 // Show empty state
                 detailEmptyText.textContent = data.emptystring;

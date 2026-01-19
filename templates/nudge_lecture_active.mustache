@@ -1,0 +1,75 @@
+{{!
+    @template block_nudger/nudge_lecture_active
+
+    Nudge 10: Lecture Active - notify students when teacher is active in forum.
+
+    Context variables:
+    * uniqid - Unique identifier
+    * nudgeid - Database ID
+    * courseid - Course ID
+    * nudgetype - "lecture_active"
+    * title - "Dozent im Kurs aktiv"
+    * icon - Speech bubble emoji
+    * triggerdate - "X Minuten/Stunden/Tage"
+    * teachername - Name of active teacher
+    * hourssince - Hours since teacher activity (number)
+    * lastupdated - "Letzte Aktivität: vor X Std."
+    * intro - "Dein Dozent hat heute Beiträge im Kurs-Forum beantwortet."
+    * tip - "Ein guter Zeitpunkt für deine Fragen."
+    * forumurl - URL to forum overview
+    * discussionurl - URL to specific discussion
+    * button_forum - "Forum öffnen"
+    * button_posts - "Aktuelle Beiträge ansehen"
+}}
+
+<div id="block_nudger_lecture_active-{{uniqid}}"
+     class="block_nudger_nudge block_nudger_nudge--lecture_active"
+     data-nudger-type="nudge"
+     data-nudgeid="{{nudgeid}}">
+
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        <div class="block_nudger_team_activity">
+            <div class="block_nudger_team_activity_label">
+                <span class="block_nudger_team_activity_dot"></span>
+                <span class="block_nudger_team_activity_name">{{#str}}lecture_active_status_badge, block_nudger{{/str}}</span>
+            </div>
+            <span class="block_nudger_team_activity_time">{{lastupdated}}</span>
+        </div>
+
+        <div class="block_nudger_nudge_intro">
+            {{intro}}
+        </div>
+
+        <div class="block_nudger_nudge_tip">
+            <span class="block_nudger_nudge_tip_icon">💡</span>
+            <span class="block_nudger_nudge_tip_text">{{tip}}</span>
+        </div>
+
+        <div class="block_nudger_divider"></div>
+
+        <div class="block_nudger_button_row">
+            <a href="{{forumurl}}"
+               class="block_nudger_btn block_nudger_btn--primary"
+               target="_blank"
+               rel="noopener">
+                {{button_forum}}
+            </a>
+            {{#showdiscussionbutton}}
+            <a href="{{discussionurl}}"
+               class="block_nudger_btn block_nudger_btn--secondary"
+               target="_blank"
+               rel="noopener">
+                {{button_posts}}
+            </a>
+            {{/showdiscussionbutton}}
+        </div>
+    </div>
+</div>
+
+{{#js}}
+    require(['block_nudger/nudge/lecture_active'], function(module) {
+        module.init('{{uniqid}}', {{nudgeid}}, {{courseid}}, {{{infocontext_json}}});
+    });
+{{/js}}

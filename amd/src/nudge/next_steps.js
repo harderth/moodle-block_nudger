@@ -7,18 +7,26 @@
 
 import {updateNudgeState} from 'block_nudger/repository';
 import {exception as displayException} from 'core/notification';
+import {openModal} from 'block_nudger/info_modal';
+import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
 /**
  * Initialize the next steps nudge interaction.
  * @param {string} uniqid Unique identifier for this nudge instance
  * @param {number} nudgeid The nudge ID from database
+ * @param {Object} infoContext Context data for info modal (from PHP)
  */
-export function init(uniqid, nudgeid) {
+export function init(uniqid, nudgeid, infoContext) {
     const container = document.getElementById(`block_nudger_next_steps-${uniqid}`);
 
     if (!container) {
         return;
     }
+
+    // Initialize header with info button callback.
+    initHeader(uniqid, async() => {
+        await openModal(`block_nudger_info_modal_next_steps-${uniqid}`, infoContext);
+    });
 
     // Get all checkboxes in this nudge
     const checkboxes = container.querySelectorAll('.block_nudger_item_box_checkbox');

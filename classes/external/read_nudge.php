@@ -63,8 +63,40 @@ class read_nudge extends external_api {
                 $limit
             );
         $result = [];
+        $loginmarker = isset($USER->currentlogin)
+            ? (int)$USER->currentlogin
+            : (int)($USER->lastlogin ?? 0);
         foreach ($nudges as $nudge) {
-            $result[] = nudge::get_template_data($nudge);
+            if (!empty($nudge->checkeditems)) {
+                $checkeditems = json_decode($nudge->checkeditems, true);
+                if (json_last_error() === JSON_ERROR_NONE) {
+                    // Login-based snooze (for Nudge 3: create_team).
+                    if (isset($checkeditems['snooze_login']) &&
+                        (int)$checkeditems['snooze_login'] === $loginmarker) {
+                        continue;
+                    }
+
+                    // Time-based snooze (for Nudge 4: group_activity_reminder).
+                    if (isset($checkeditems['snooze_until']) &&
+                        time() < (int)$checkeditems['snooze_until']) {
+                        continue;
+                    }
+                }
+            }
+            if (!empty($nudge->nudgetype) && $nudge->nudgetype === 'exam_personal') {
+                $settings = $DB->get_record('block_nudger_exam_settings', [
+                    'userid' => $nudge->userid,
+                    'courseid' => $nudge->courseid,
+                ], 'id, exam_date', IGNORE_MISSING);
+                if (!$settings || empty($settings->exam_date)) {
+                    continue;
+                }
+            }
+            $context = nudge::get_template_data($nudge);
+            if (!isset($context['uniqid'])) {
+                $context['uniqid'] = $nudge->id;
+            }
+            $result[] = $context;
         }
         return json_encode($result);
     }

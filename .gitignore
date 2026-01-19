@@ -2,7 +2,9 @@
 .vscode
 .DS_Store
 CLAUDE.md
+AGENTS.md
 planning.md
 STRUCTURE.md
 /data
 block_nudger.md
+/cli

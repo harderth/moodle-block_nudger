@@ -1,0 +1,84 @@
+{{!
+    @template block_nudger/nudge_early_questions
+
+    Template for Nudge 9: Early Questions Encouragement
+
+    Context variables:
+    * uniqid - Unique identifier
+    * nudgeid - Database ID
+    * courseid - Course ID
+    * userid - User ID
+    * nudgetype - "early_questions"
+    * icon - Speech bubble emoji (💬)
+    * title - "Frühzeitige Fragen stellen lohnt sich!"
+    * triggerdate - "X Minuten/Stunden/Tagen"
+    * info_text - Explanation text for info button
+    * intro_text - Introduction text
+    * advantages_title - "Frühzeitige Fragen bedeutet oft:"
+    * advantages - Array of benefit strings
+    * motivation - Motivation text for tip box
+    * forum_url - URL to course forum
+    * teacher_profile_url - URL to teacher profile page
+    * has_teacher - Boolean, true if teacher profile is available
+}}
+
+<div id="block_nudger_early_questions-{{uniqid}}"
+     class="block_nudger_nudge block_nudger_nudge--early_questions"
+     data-nudger-type="nudge"
+     data-nudgeid="{{nudgeid}}">
+
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        {{! Introduction text }}
+        <div class="block_nudger_nudge_intro">
+            {{intro_text}}
+        </div>
+
+        {{! Benefits/Advantages list with title }}
+        <div class="block_nudger_recommended_steps">
+            <h4>{{advantages_title}}</h4>
+            <ul class="block_nudger_checklist">
+                {{#advantages}}
+                    <li>{{.}}</li>
+                {{/advantages}}
+            </ul>
+        </div>
+
+        {{! Motivation/Question Box (blue tip box) }}
+        <div class="block_nudger_tip_box block_nudger_tip_box--blue">
+            <div class="block_nudger_tip_icon">💬</div>
+            <div class="block_nudger_tip_content">
+                <div class="block_nudger_tip_text">{{{motivation}}}</div>
+            </div>
+        </div>
+
+        <div class="block_nudger_divider"></div>
+
+        {{! Action Buttons }}
+        <div class="block_nudger_button_row">
+            <a href="{{forum_url}}"
+               class="block_nudger_btn block_nudger_btn--primary"
+               data-action="early-questions-forum"
+               target="_blank"
+               rel="noopener">
+                {{#str}}early_questions_forum_button, block_nudger{{/str}}
+            </a>
+            {{#has_teacher}}
+            <a href="{{teacher_profile_url}}"
+               class="block_nudger_btn block_nudger_btn--secondary"
+               data-action="early-questions-profile"
+               target="_blank"
+               rel="noopener">
+                {{#str}}early_questions_profile_button, block_nudger{{/str}}
+            </a>
+            {{/has_teacher}}
+        </div>
+    </div>
+</div>
+
+{{#js}}
+require(['block_nudger/nudge/early_questions'], function(module) {
+    module.init("{{uniqid}}", {{nudgeid}}, {{courseid}}, {{{infocontext_json}}});
+});
+{{/js}}

@@ -28,23 +28,44 @@
     Context variables required for this template:
     * icon (optional): Emoji or icon character
     * label: Uppercase label text (e.g., "EMPFEHLUNG", "TIPP", "WARNUNG")
-    * text: Main content text
+    * title (optional): Bold title text (e.g., assignment name)
+    * badge (optional): Badge text displayed on the right (e.g., deadline info)
+    * text: Main content text (fallback if no title/badge layout)
+    * url (optional): Link URL for clickable boxes
 
     Example context (json):
     {
         "icon": "✨",
         "label": "EMPFEHLUNG",
-        "text": "Übungsblatt einreichen - Abgabe in 1 Tag"
+        "title": "Übungsblatt 3",
+        "badge": "Abgabe in 1 Tag",
+        "url": "/mod/assign/view.php?id=123"
     }
 }}
 
-<div class="block_nudger_box">
-    <div style="display: flex">
-    {{#icon}}
-    <div class="block_nudger_box_icon">{{icon}}</div>
-    {{/icon}}
-    <div class="block_nudger_box_label">{{label}}</div>
+<div class="block_nudger_box{{#url}} block_nudger_box--clickable{{/url}}">
+    <div class="block_nudger_box_header">
+        {{#icon}}
+        <div class="block_nudger_box_icon">{{icon}}</div>
+        {{/icon}}
+        <div class="block_nudger_box_label">{{label}}</div>
     </div>
-    <div class="block_nudger_box_text">{{text}}</div>
+    {{#url}}
+    <a href="{{url}}" class="block_nudger_box_link">
+    {{/url}}
+        {{#title}}
+        <div class="block_nudger_box_content">
+            <div class="block_nudger_box_title">{{title}}</div>
+            {{#badge}}
+            <div class="block_nudger_badge block_nudger_badge--box">{{badge}}</div>
+            {{/badge}}
+        </div>
+        {{/title}}
+        {{^title}}
+        <div class="block_nudger_box_text">{{text}}</div>
+        {{/title}}
+    {{#url}}
+    </a>
+    {{/url}}
 </div>
 

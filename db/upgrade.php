@@ -30,7 +30,7 @@
  * @return bool
  */
 function xmldb_block_nudger_upgrade($oldversion) {
-    global $DB;
+    global $CFG, $DB;
 
     $dbman = $DB->get_manager();
 
@@ -50,6 +50,77 @@ function xmldb_block_nudger_upgrade($oldversion) {
 
         // Nudger savepoint reached.
         upgrade_block_savepoint(true, 2026010501, 'nudger');
+    }
+
+    if ($oldversion < 2026010502) {
+        // Add groupid field to block_nudger_nudges table.
+        $table = new xmldb_table('block_nudger_nudges');
+        $field = new xmldb_field('groupid', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'courseid');
+
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Create block_nudger_team_agreements table.
+        $table = new xmldb_table('block_nudger_team_agreements');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('groupid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('goal', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('responsibilities', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('nextmeeting', XMLDB_TYPE_TEXT, null, null, null, null, null);
+            $table->add_field('status', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, 'saved');
+            $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0);
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0);
+
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('groupid', XMLDB_KEY_UNIQUE, ['groupid']);
+            $table->add_key('group', XMLDB_KEY_FOREIGN, ['groupid'], 'groups', ['id']);
+            $table->add_key('course', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+            $table->add_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+            $dbman->create_table($table);
+        }
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026010502, 'nudger');
+    }
+
+    if ($oldversion < 2026010600) {
+        // Register updated external functions.
+        require_once($CFG->libdir . '/externallib.php');
+        external_update_descriptions('block_nudger');
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026010600, 'nudger');
+    }
+
+    if ($oldversion < 2026010702) {
+        // Create block_nudger_exam_settings table.
+        $table = new xmldb_table('block_nudger_exam_settings');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('exam_date', XMLDB_TYPE_INTEGER, '10', null, null, null, null);
+            $table->add_field('exam_type', XMLDB_TYPE_CHAR, '20', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('usermodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0);
+            $table->add_field('timecreated', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0);
+            $table->add_field('timemodified', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0);
+
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('user_course', XMLDB_KEY_UNIQUE, ['userid', 'courseid']);
+            $table->add_key('user', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+            $table->add_key('course', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+            $table->add_key('usermodified', XMLDB_KEY_FOREIGN, ['usermodified'], 'user', ['id']);
+
+            $dbman->create_table($table);
+        }
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026010702, 'nudger');
     }
 
     return true;

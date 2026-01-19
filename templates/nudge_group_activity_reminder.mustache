@@ -1,0 +1,71 @@
+{{!
+    @template block_nudger/nudge_group_activity_reminder
+
+    Context variables:
+    * uniqid - Unique identifier
+    * nudgeid - Database ID
+    * nudgetype - "group_activity_reminder"
+    * groupid - Group ID
+    * snoozeuntil - Timestamp for snooze (3 days from now)
+    * icon - Calendar emoji (📅)
+    * title - "Gruppentreffen: {Gruppenname}"
+    * triggerdate - "Ausgelöst vor X Minuten"
+    * groupname - Name of the group
+    * daysinactive - Number of days inactive (orange highlighted)
+    * checkin_questions - Array of check-in questions
+    * forumurl - URL to course forum
+}}
+
+<div id="block_nudger_group_activity_reminder-{{uniqid}}"
+     class="block_nudger_nudge block_nudger_nudge--group_activity_reminder"
+     data-nudger-type="nudge"
+     data-nudgeid="{{nudgeid}}"
+     data-groupid="{{groupid}}"
+     data-snoozeuntil="{{snoozeuntil}}">
+
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        {{! Inactivity Info }}
+        <div class="block_nudger_inactivity_info">
+            Seit <span class="block_nudger_highlight block_nudger_highlight--orange">{{daysinactive}} Tagen</span>
+            gab es keine gemeinsame Aktivität im Kursbereich.
+        </div>
+
+        {{! Tip Box (blue background with stopwatch icon) }}
+        <div class="block_nudger_tip_box block_nudger_tip_box--blue">
+            <div class="block_nudger_tip_icon">⏱️</div>
+            <div class="block_nudger_tip_content">
+                <strong>{{#str}}group_activity_reminder_tip_header, block_nudger{{/str}}</strong>
+                <ul class="block_nudger_tip_list">
+                    {{#checkin_questions}}
+                        <li>{{.}}</li>
+                    {{/checkin_questions}}
+                </ul>
+            </div>
+        </div>
+        
+        <div class="block_nudger_divider"></div>
+
+        {{! Action Buttons }}
+        <div class="block_nudger_button_row">
+            <a href="{{forumurl}}"
+               class="block_nudger_btn block_nudger_btn--primary"
+               data-action="forum"
+               target="_blank">
+                {{#str}}group_activity_reminder_btn_forum, block_nudger{{/str}}
+            </a>
+            <button class="block_nudger_btn block_nudger_btn--secondary"
+                    type="button"
+                    data-action="later">
+                {{#str}}group_activity_reminder_btn_later, block_nudger{{/str}}
+            </button>
+        </div>
+    </div>
+</div>
+
+{{#js}}
+    require(['block_nudger/nudge/group_activity_reminder'], function(module) {
+        module.init("{{uniqid}}", {{nudgeid}}, {{{infocontext_json}}});
+    });
+{{/js}}

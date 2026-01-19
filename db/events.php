@@ -30,4 +30,14 @@ $observers = [
         'callback' => '\block_nudger\local\event_observer::course_viewed',
         'priority' => 9999,
     ],
+    [
+        'eventname' => '\core\event\group_member_added',
+        'callback' => '\block_nudger\local\event_observer::group_member_added',
+        'priority' => 9999,
+    ],
+    [
+        'eventname' => '\mod_forum\event\post_created',
+        'callback' => '\block_nudger\local\event_observer::forum_post_created',
+        'priority' => 9999,
+    ],
 ];

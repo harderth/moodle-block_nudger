@@ -1,0 +1,115 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/nudge_exam_generic
+
+    Exam Generic Nudge (5.2) - Generic exam preparation support.
+
+    Context variables:
+    * nudgeid - Nudge database ID
+    * uniqid - Unique identifier for this nudge instance
+    * courseid - Course ID
+    * title - Nudge title
+    * icon - Nudge icon (emoji)
+    * has_no_exam_date - Boolean flag
+    * warning_text - Warning text about missing exam date
+    * progress - Progress object with completed, total, percentage
+    * recommended_steps - Array of recommended step strings
+    * pending_items - Array of pending assignment objects
+    * has_pending_items - Boolean flag for pending items existence
+    * tip_box - Object with title and content
+}}
+<div class="block_nudger_nudge block_nudger_nudge--exam_generic" data-nudger-type="nudge" data-nudgeid="{{nudgeid}}" id="block-nudger-nudge-{{uniqid}}">
+
+    {{! Header with title, info button, dismiss button }}
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+
+        {{! Gray Warning Box instead of Countdown }}
+        {{#has_no_exam_date}}
+        <div class="block_nudger_warning_box block_nudger_warning_box--gray">
+            {{{warning_text}}}
+        </div>
+        {{/has_no_exam_date}}
+
+        {{! Progress Bar (identical to 5.1) }}
+        <div class="block_nudger_progress_section">
+            <h4>{{#str}}exam_generic_progress_title, block_nudger{{/str}}</h4>
+            <div class="block_nudger_progress_bar">
+                <div class="block_nudger_progress_fill" style="width: {{progress.percentage}}%;"></div>
+            </div>
+            <p class="block_nudger_progress_text">
+                {{progress.completed}}/{{progress.total}} bearbeitet ({{progress.percentage}}%)
+            </p>
+        </div>
+
+        {{! Recommended Steps (identical to 5.1) }}
+        <div class="block_nudger_recommended_steps">
+            <h4>{{#str}}exam_generic_steps_title, block_nudger{{/str}}</h4>
+            <ul class="block_nudger_checklist">
+                {{#recommended_steps}}
+                <li>{{.}}</li>
+                {{/recommended_steps}}
+            </ul>
+        </div>
+
+        {{! Pending Items List (identical to 5.1) }}
+        {{#has_pending_items}}
+        <div class="block_nudger_pending_section">
+            <h4>{{#str}}exam_generic_pending_title, block_nudger{{/str}}</h4>
+            {{#pending_items}}
+            <div class="block_nudger_item">
+                <a href="{{url}}" class="block_nudger_item_link">
+                    <span class="block_nudger_item_icon">📄</span>
+                    <span class="block_nudger_item_title">{{title}}</span>
+                    {{#is_overdue}}
+                    <span class="block_nudger_deadline_badge block_nudger_deadline_badge--overdue">{{deadline}}</span>
+                    {{/is_overdue}}
+                    {{^is_overdue}}
+                    {{#deadline}}
+                    <span class="block_nudger_deadline_badge">{{deadline}}</span>
+                    {{/deadline}}
+                    {{/is_overdue}}
+                    <span class="block_nudger_item_chevron">›</span>
+                </a>
+            </div>
+            {{/pending_items}}
+        </div>
+        {{/has_pending_items}}
+
+        {{! Generic Tip Box }}
+        <div class="block_nudger_tip_box block_nudger_tip_box--blue">
+            <div class="block_nudger_tip_icon">💡</div>
+            <div class="block_nudger_tip_content">
+                {{#tip_box.header}}
+                <strong>{{tip_box.header}}</strong>
+                {{/tip_box.header}}
+                {{#tip_box.content}}
+                <div class="block_nudger_tip_text">{{{tip_box.content}}}</div>
+                {{/tip_box.content}}
+            </div>
+        </div>
+
+    </div>
+</div>
+
+{{#js}}
+require(['block_nudger/nudge/exam_generic'], function(module) {
+    module.init('{{uniqid}}', {{nudgeid}}, {{courseid}}, {{{infocontext_json}}});
+});
+{{/js}}

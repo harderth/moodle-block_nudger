@@ -4,12 +4,13 @@
  */
 
 import Templates from 'core/templates';
-import {getNudges} from "./repository";
+import {getNudges, getTeamAgreement} from "./repository";
 
 /**
  * Tracks the uniqid given to this nudge wrapper
  */
 export let wrapperid;
+let noticeTimer = null;
 
 /**
  * Entrypoint into JavaScript, called by components/wrapper.mustache.
@@ -18,12 +19,17 @@ export let wrapperid;
 export async function init(uniqid) {
     wrapperid = uniqid;
     let nudgearea = document.getElementById('block_nudger_nudgearea');
+    await refreshTeamAgreement();
     /**
      * Describe type of nudges so linter knows nudge.nudgetype exists.
      *
      * @type {Array<{nudgetype: string}>}
      */
     let nudges = JSON.parse(await getNudges(3));
+
+    // Set count immediately to show/hide empty state before rendering.
+    setNudgeCount(nudges.length);
+
     let promises = [];
     // Render all Nudges.
     nudges.forEach((nudge) => {
@@ -34,7 +40,53 @@ export async function init(uniqid) {
     rendered.forEach(({html, js}) => {
         Templates.appendNodeContents(nudgearea, html, js);
     });
-    setNudgeCount(nudges.length);
+}
+
+/**
+ * Shows a short notice directly under the header.
+ * @param {string} title Optional nudge title to include in the message
+ */
+export function showDismissNotice(title = '') {
+    const notice = document.getElementById('block_nudger_notice');
+    if (!notice) {
+        return;
+    }
+    const trimmedTitle = (title || '').trim();
+    const textNode = notice.querySelector('.block_nudger_notice_text');
+    if (textNode) {
+        textNode.textContent = trimmedTitle || '-';
+    }
+    notice.style.display = 'block';
+    if (noticeTimer) {
+        clearTimeout(noticeTimer);
+    }
+    noticeTimer = setTimeout(() => {
+        notice.style.display = 'none';
+    }, 3000);
+}
+
+/**
+ * Render the persistent team agreement area.
+ */
+export async function refreshTeamAgreement() {
+    const agreementarea = document.getElementById('block_nudger_agreementarea');
+    if (!agreementarea) {
+        return;
+    }
+
+    try {
+        const response = await getTeamAgreement();
+        const data = JSON.parse(response);
+        agreementarea.innerHTML = '';
+        if (!data || !data.hasagreement) {
+            return;
+        }
+        const {html, js} = await Templates.renderForPromise('block_nudger/components/team_agreement', data, undefined);
+        Templates.appendNodeContents(agreementarea, html, js);
+    } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error('[block_nudger] Error loading team agreement:', error);
+    }
 }
 
 /**
@@ -42,8 +94,15 @@ export async function init(uniqid) {
  */
 export function decreaseNudgeCount() {
     let display = document.getElementById(`block_nudger_active_nudges-${wrapperid}`);
-    let span = display.querySelector("span");
-    span.textContent = span.textContent.replace(/\d+/, --display.dataset.nudgecount);
+    let span = display ? display.querySelector("span") : null;
+    if (!display || !span) {
+        return;
+    }
+    const current = Number(display.dataset.nudgecount || 0);
+    const next = Math.max(0, current - 1);
+    display.dataset.nudgecount = String(next);
+    span.textContent = span.textContent.replace(/\d+/, next);
+    toggleEmptyState(next === 0);
 }
 
 /**
@@ -52,7 +111,23 @@ export function decreaseNudgeCount() {
  */
 function setNudgeCount(count) {
     let display = document.getElementById(`block_nudger_active_nudges-${wrapperid}`);
-    let span = display.querySelector("span");
+    let span = display ? display.querySelector("span") : null;
+    if (!display || !span) {
+        return;
+    }
     display.dataset.nudgecount = String(count);
     span.textContent = span.textContent.replace(/\d+/, count);
+    toggleEmptyState(count === 0);
+}
+
+/**
+ * Shows or hides the empty state in the active tab.
+ * @param {boolean} show
+ */
+function toggleEmptyState(show) {
+    const emptyState = document.getElementById(`block_nudger_empty_state-${wrapperid}`);
+    if (!emptyState) {
+        return;
+    }
+    emptyState.style.display = show ? 'flex' : 'none';
 }

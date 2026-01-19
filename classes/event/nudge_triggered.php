@@ -46,6 +46,7 @@ class nudge_triggered extends base {
         $data['other'] = [
                 'nudgetype' => $nudgerec->nudgetype,
                 'triggredby' => $nudgerec->triggerinfo,
+                'groupid' => $nudgerec->groupid ?? null,
         ];
         return self::create($data);
     }

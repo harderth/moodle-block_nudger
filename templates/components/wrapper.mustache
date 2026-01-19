@@ -49,15 +49,30 @@
         </div>
         <div id="block_nudger_header_navbuttons" class="block_nudger_wrapper_tabs">
             <button id="block_nudger_active_nudges-{{uniqid}}" data-nudgecount="0" class="block_nudger_wrapper_tab block_nudger_wrapper_tab--active">
-                Aktuell (0)
+                Aktuell (<span>0</span>)
             </button>
             <button id="block_nudger_history" class="block_nudger_wrapper_tab">
                 Historie
             </button>
         </div>
     </div>
+    <div id="block_nudger_notice"
+         class="block_nudger_notice"
+         role="status"
+         aria-live="polite"
+         style="display: none;">
+        <div class="block_nudger_notice_title">{{#str}}nudge_dismissed_notice_title, block_nudger{{/str}}</div>
+        <div class="block_nudger_notice_text"></div>
+    </div>
     <div class="block_nudger_wrapper_content">
+        <div id="block_nudger_agreementarea" class="block_nudger_agreementarea">
+        </div>
         <div id="block_nudger_nudgearea" class="block_nudger_nudgearea">
+            <div id="block_nudger_empty_state-{{uniqid}}" class="block_nudger_wrapper_empty" style="display: none;">
+                <div class="block_nudger_wrapper_empty_icon">💤</div>
+                <h4>Aktuell keine Hinweise</h4>
+                <p>Das System lernt dich gerade kennen. Hinweise erscheinen hier automatisch, wenn sie für dich relevant sind.</p>
+            </div>
         </div>
     </div>
 </div>

@@ -47,3 +47,58 @@ export const updateNudgeState = (nudgeId, checkedItems) => makeCalls([{
         checkeditems: JSON.stringify(checkedItems),
     },
 }])[0];
+
+/**
+ * Calls the server to get the current team agreement.
+ * @returns {Promise}
+ */
+export const getTeamAgreement = () => makeCalls([{
+    methodname: 'block_nudger_read_team_agreement',
+    args: {},
+}])[0];
+
+/**
+ * Calls the server to save a team agreement.
+ * @param {number} groupId Group ID
+ * @param {string} goal Team goal
+ * @param {string} responsibilities Team responsibilities
+ * @param {string} nextMeeting Next meeting time
+ * @returns {Promise}
+ */
+export const saveTeamAgreement = (groupId, goal, responsibilities, nextMeeting) => makeCalls([{
+    methodname: 'block_nudger_save_team_agreement',
+    args: {
+        groupid: groupId,
+        goal: goal,
+        responsibilities: responsibilities,
+        nextmeeting: nextMeeting,
+    },
+}])[0];
+
+/**
+ * Saves exam settings (date and type) for a user in a course.
+ * @param {number} courseId Course ID
+ * @param {number} examDate Exam date as Unix timestamp
+ * @param {string} examType Exam type (klausur or portfolio)
+ * @returns {Promise}
+ */
+export const saveExamSettings = (courseId, examDate, examType) => makeCalls([{
+    methodname: 'block_nudger_save_exam_settings',
+    args: {
+        courseid: courseId,
+        examdate: examDate,
+        examtype: examType,
+    },
+}])[0];
+
+/**
+ * Calls the server to dismiss the team agreement card for a user.
+ * @param {number} groupId Group ID
+ * @returns {Promise}
+ */
+export const dismissTeamAgreement = (groupId) => makeCalls([{
+    methodname: 'block_nudger_dismiss_team_agreement',
+    args: {
+        groupid: groupId,
+    },
+}])[0];

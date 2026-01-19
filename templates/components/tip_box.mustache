@@ -1,0 +1,61 @@
+{{!
+    @template block_nudger/components/tip_box
+
+    Reusable tip box component with icon and content.
+    Used in multiple nudges for displaying helpful tips and guidance.
+
+    Context variables:
+    * variant - Color variant: 'blue', 'orange', 'gray' (default: 'blue')
+    * icon - Emoji or icon character (e.g., '⏱️', '💡')
+    * header - Bold heading text (optional)
+    * content - Main content (can be string or HTML)
+    * list_items - Array of list items (optional, for bullet lists)
+
+    Example usages:
+    1. With header and list (Nudge 4: Group Activity Reminder):
+       {{>block_nudger/components/tip_box
+           variant="blue"
+           icon="⏱️"
+           header="Kurze gemeinsame Gespräche..."
+           list_items=checkin_questions
+       }}
+
+    2. With header and paragraph text (future nudges):
+       {{>block_nudger/components/tip_box
+           variant="blue"
+           icon="💡"
+           header="Tipp"
+           content="Hier ist ein hilfreicher Tipp..."
+       }}
+
+    3. Content only (no header):
+       {{>block_nudger/components/tip_box
+           variant="orange"
+           icon="⚠️"
+           content="Wichtiger Hinweis..."
+       }}
+}}
+
+<div class="block_nudger_tip_box block_nudger_tip_box--{{variant}}">
+    {{#icon}}
+    <div class="block_nudger_tip_icon">{{icon}}</div>
+    {{/icon}}
+
+    <div class="block_nudger_tip_content">
+        {{#header}}
+        <strong>{{header}}</strong>
+        {{/header}}
+
+        {{#content}}
+        <div class="block_nudger_tip_text">{{{content}}}</div>
+        {{/content}}
+
+        {{#list_items}}
+        <ul class="block_nudger_tip_list">
+            {{#list_items}}
+                <li>{{.}}</li>
+            {{/list_items}}
+        </ul>
+        {{/list_items}}
+    </div>
+</div>

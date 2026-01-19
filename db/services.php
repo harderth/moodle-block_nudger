@@ -53,4 +53,32 @@ $functions = [
                 'ajax' => true,
                 'loginrequired' => true,
         ],
+        'block_nudger_read_team_agreement' => [
+                'classname' => 'block_nudger\external\read_team_agreement',
+                'description' => 'Gets team agreement data for the current group.',
+                'type' => 'read',
+                'ajax' => true,
+                'loginrequired' => true,
+        ],
+        'block_nudger_save_team_agreement' => [
+                'classname' => 'block_nudger\external\save_team_agreement',
+                'description' => 'Saves team agreement data for a group.',
+                'type' => 'write',
+                'ajax' => true,
+                'loginrequired' => true,
+        ],
+        'block_nudger_dismiss_team_agreement' => [
+                'classname' => 'block_nudger\external\dismiss_team_agreement',
+                'description' => 'Dismisses team agreement data for a group.',
+                'type' => 'write',
+                'ajax' => true,
+                'loginrequired' => true,
+        ],
+        'block_nudger_save_exam_settings' => [
+                'classname' => 'block_nudger\external\save_exam_settings',
+                'description' => 'Saves exam date and type for a user in a course.',
+                'type' => 'write',
+                'ajax' => true,
+                'loginrequired' => true,
+        ],
 ];

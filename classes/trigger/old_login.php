@@ -33,9 +33,8 @@ class old_login extends trigger {
     /**
      * Debug mode - always trigger nudge (for testing).
      * Set to true to bypass all checks.
-     *
-     * @var bool
      */
+    private const DEBUG_MODE = false;
 
     /**
      * The DateInterval used for checks (e.g, "3 days")).

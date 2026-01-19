@@ -1,0 +1,58 @@
+{{!
+    @template block_nudger/nudge_forum_stats
+
+    Context variables:
+    * uniqid - Unique identifier
+    * nudgeid - Database ID
+    * nudgetype - "forum_stats"
+    * title - "Foren-Aktivität in dieser Woche"
+    * icon - Speech bubble emoji
+    * triggerdate - "X Minuten/Stunden/Tage"
+    * updated - "X Min./Std./Tg."
+    * stats - Array of stat tiles with icon, variant, value, label
+    * motivation_text - Blue motivation text
+    * forumurl - URL to course forum
+}}
+
+<div id="block_nudger_forum_stats-{{uniqid}}"
+     class="block_nudger_nudge block_nudger_nudge--forum_stats"
+     data-nudger-type="nudge"
+     data-nudgeid="{{nudgeid}}">
+
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        <div class="block_nudger_nudge_updated">
+            {{#str}}forum_stats_updated, block_nudger, {{updated}}{{/str}}
+        </div>
+
+        <div class="block_nudger_stats">
+            {{#stats}}
+                <div class="block_nudger_stats_item">
+                    <div class="block_nudger_stats_header">
+                        <span class="block_nudger_stats_icon block_nudger_stats_icon--{{variant}}">{{icon}}</span>
+                        <span class="block_nudger_stats_value">{{value}}</span>
+                    </div>
+                    <div class="block_nudger_stats_label">{{label}}</div>
+                </div>
+            {{/stats}}
+        </div>
+
+        <div class="block_nudger_motivation_box">{{motivation_text}}</div>
+
+        <div class="block_nudger_divider"></div>
+
+        <div class="block_nudger_button_row">
+            <a href="{{forumurl}}"
+               class="block_nudger_btn block_nudger_btn--primary"
+               target="_blank">
+                {{#str}}forum_stats_open_forum, block_nudger{{/str}}
+            </a>
+        </div>
+    </div>
+</div>
+{{#js}}
+require(['block_nudger/nudge/forum_stats'], function(module) {
+    module.init('{{uniqid}}', {{nudgeid}}, {{courseid}}, {{{infocontext_json}}});
+});
+{{/js}}

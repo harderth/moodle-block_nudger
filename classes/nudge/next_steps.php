@@ -334,6 +334,33 @@ class next_steps extends nudge {
     }
 
     /**
+     * Get information context for the info modal.
+     * This method defines what data/purpose/privacy info is shown to users.
+     *
+     * @return array Context for info modal template
+     */
+    public static function get_info_context(): array {
+        return [
+            'data_section' => [
+                'title' => get_string('info_modal_data_title', 'block_nudger'),
+                'items' => [
+                    get_string('next_steps_info_data_1', 'block_nudger'),
+                    get_string('next_steps_info_data_2', 'block_nudger'),
+                    get_string('next_steps_info_data_3', 'block_nudger'),
+                ],
+            ],
+            'purpose_section' => [
+                'title' => get_string('info_modal_purpose_title', 'block_nudger'),
+                'content' => get_string('next_steps_info_purpose', 'block_nudger'),
+            ],
+            'notice_section' => [
+                'title' => get_string('info_modal_notice_title', 'block_nudger'),
+                'content' => get_string('next_steps_info_notice', 'block_nudger'),
+            ],
+        ];
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Provides data for rendering a next_steps nudge.
@@ -406,6 +433,10 @@ class next_steps extends nudge {
         } else if ($material) {
             $nudgecontext["cta_url"] = $material['url'];
         }
+
+        // Add info modal context.
+        $infocontext = self::get_info_context();
+        $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
         return $nudgecontext;
     }

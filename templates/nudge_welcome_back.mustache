@@ -24,7 +24,7 @@
             {{! Absence Info Section }}
             <div class="block_nudger_nudge_absence">
                 Seit Ihrem letzten Besuch vor:
-                <span class="block_nudger_nudge_absence_days">{{absence_days}} Tagen</span>
+                <span class="block_nudger_nudge_absence_days">{{absence_days}} {{#absence_plural}}Tagen{{/absence_plural}}{{^absence_plural}}Tag{{/absence_plural}}</span>
             </div>
 
             {{! Recommended Action (Highlight Box) }}
@@ -61,7 +61,7 @@
                 {{#str}}welcome_back_detail_back, block_nudger{{/str}}
             </button>
             <h4 id="block_nudger_detail_title-{{uniqid}}" class="block_nudger_detail_title"></h4>
-            <div id="block_nudger_detail_items-{{uniqid}}" class="block_nudger_list"></div>
+            <div id="block_nudger_detail_items-{{uniqid}}" class="block_nudger_listitem_container"></div>
             <div id="block_nudger_detail_empty-{{uniqid}}" class="block_nudger_wrapper_empty" style="display: none;">
                 <div class="block_nudger_wrapper_empty_icon">📭</div>
                 <p id="block_nudger_detail_empty_text-{{uniqid}}"></p>
@@ -72,6 +72,6 @@
 </div>
 {{#js}}
     require(['block_nudger/nudge/welcome_back'], function(module) {
-    module.init("{{uniqid}}", {{nudgeid}});
+    module.init("{{uniqid}}", {{nudgeid}}, {{{infocontext_json}}});
     });
 {{/js}}

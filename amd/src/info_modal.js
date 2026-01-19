@@ -1,0 +1,177 @@
+/**
+ * Info modal module - reusable modal for displaying nudge information.
+ *
+ * @module block_nudger/info_modal
+ */
+
+import Templates from 'core/templates';
+import {get_string as getString} from 'core/str';
+
+// Store currently open modal for focus trap.
+let currentModal = null;
+let previousFocus = null;
+
+/**
+ * Open an info modal with the provided data.
+ *
+ * @param {string} modalId Unique modal ID
+ * @param {Object} context Context data for modal template
+ * @returns {Promise<void>}
+ */
+export async function openModal(modalId, context) {
+    // Add default values if not provided.
+    if (!context.title) {
+        context.title = await getString('info_modal_title', 'block_nudger');
+    }
+    if (!context.footer_text) {
+        context.footer_text = await getString('info_modal_footer', 'block_nudger');
+    }
+
+    // Ensure modal_id is set.
+    context.modal_id = modalId;
+
+    // Set section flags based on data presence.
+    context.has_data_section = !!(context.data_section && context.data_section.items);
+    context.has_purpose_section = !!(context.purpose_section && context.purpose_section.content);
+    context.has_notice_section = !!(context.notice_section && context.notice_section.content);
+
+    // Check if modal already exists in DOM.
+    let modal = document.getElementById(modalId);
+
+    if (!modal) {
+        // Render and insert modal.
+        const {html} = await Templates.renderForPromise('block_nudger/components/info_modal', context);
+        document.body.insertAdjacentHTML('beforeend', html);
+        modal = document.getElementById(modalId);
+
+        // Set up event listeners.
+        setupModalListeners(modal);
+    }
+
+    // Store previous focus for restoration.
+    previousFocus = document.activeElement;
+    currentModal = modal;
+
+    // Show modal with animation.
+    modal.style.display = 'flex';
+    document.body.classList.add('block_nudger_modal_open');
+
+    // Focus first focusable element (close button).
+    requestAnimationFrame(() => {
+        const closeButton = modal.querySelector('[data-action="close-modal"]');
+        if (closeButton) {
+            closeButton.focus();
+        }
+    });
+
+    // Set up focus trap.
+    setupFocusTrap(modal);
+}
+
+/**
+ * Close the currently open modal.
+ */
+export function closeModal() {
+    if (!currentModal) {
+        return;
+    }
+
+    currentModal.style.display = 'none';
+    document.body.classList.remove('block_nudger_modal_open');
+
+    // Restore focus to trigger button.
+    if (previousFocus) {
+        previousFocus.focus();
+    }
+
+    currentModal = null;
+    previousFocus = null;
+}
+
+/**
+ * Set up event listeners for a modal.
+ *
+ * @param {HTMLElement} modal The modal element
+ */
+function setupModalListeners(modal) {
+    // Close button and overlay clicks.
+    modal.querySelectorAll('[data-action="close-modal"]').forEach(element => {
+        element.addEventListener('click', (e) => {
+            e.preventDefault();
+            closeModal();
+        });
+    });
+
+    // ESC key to close.
+    modal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            closeModal();
+        }
+    });
+}
+
+/**
+ * Set up focus trap within modal.
+ *
+ * @param {HTMLElement} modal The modal element
+ */
+function setupFocusTrap(modal) {
+    const container = modal.querySelector('.block_nudger_info_modal_container');
+    if (!container) {
+        return;
+    }
+
+    // Get all focusable elements.
+    const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    const focusableElements = container.querySelectorAll(focusableSelector);
+
+    if (focusableElements.length === 0) {
+        return;
+    }
+
+    const firstFocusable = focusableElements[0];
+    const lastFocusable = focusableElements[focusableElements.length - 1];
+
+    // Trap focus on TAB.
+    const handleTab = (e) => {
+        if (e.key !== 'Tab') {
+            return;
+        }
+
+        if (e.shiftKey) {
+            // Shift+Tab.
+            if (document.activeElement === firstFocusable) {
+                e.preventDefault();
+                lastFocusable.focus();
+            }
+        } else {
+            // Tab.
+            if (document.activeElement === lastFocusable) {
+                e.preventDefault();
+                firstFocusable.focus();
+            }
+        }
+    };
+
+    container.addEventListener('keydown', handleTab);
+}
+
+/**
+ * Initialize info modal functionality for a specific button.
+ *
+ * @param {string} buttonId Button element ID
+ * @param {string} modalId Modal element ID
+ * @param {Object} context Context data for modal
+ */
+export function initButton(buttonId, modalId, context) {
+    const button = document.getElementById(buttonId);
+    if (!button) {
+        return;
+    }
+
+    button.addEventListener('click', async(e) => {
+        e.preventDefault();
+        await openModal(modalId, context);
+    });
+}

@@ -50,4 +50,14 @@ $tasks = [
                 'dayofweek' => '*',
                 'disabled' => 1,
         ],
+        [
+                'classname' => 'block_nudger\task\check_group_inactivity',
+                'blocking' => 0,
+                'minute' => '0',
+                'hour' => '6',
+                'day' => '*',
+                'month' => '*',
+                'dayofweek' => '*',
+                'disabled' => 0,
+        ],
 ];

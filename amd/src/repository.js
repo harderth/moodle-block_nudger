@@ -18,10 +18,11 @@ export const dismissNudge = (nudgeId) => makeCalls([{
 /**
  * Calls the server to get nudge data.
  * @param {int} limit The number of nudges go get from the server.
+ * @param {int} courseid The course ID to fetch nudges for.
  * @returns {Promise}
  */
-export const getNudges = (limit) => makeCalls([{
-    methodname: 'block_nudger_read_nudge', args: {limit: limit},
+export const getNudges = (limit, courseid) => makeCalls([{
+    methodname: 'block_nudger_read_nudge', args: {limit: limit, courseid: courseid},
 }])[0];
 
 /**

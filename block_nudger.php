@@ -60,6 +60,7 @@ class block_nudger extends block_base {
             // Should the template need data, add it to $context.
             $context = [
                 'uniqid' => uniqid(),
+                'courseid' => $this->page->course->id,
             ];
             $this->content->text = $OUTPUT->render_from_template('block_nudger/components/wrapper', $context);
         }

@@ -43,6 +43,7 @@ $string['welcome_back_detail_back'] = 'Zurück zur Übersicht';
 $string['welcome_back_open_material'] = 'Öffnen';
 $string['invalidtype'] = 'Ungültiger Content-Typ angegeben.';
 $string['nopermission'] = 'Sie haben keine Berechtigung, diesen Nudge anzusehen.';
+$string['error:cannotdismissnudge'] = 'Sie können nur Ihre eigenen Hinweise entfernen.';
 $string['welcome_back_title'] = 'Willkommen zurück, {$a}!';
 $string['next_steps_title'] = 'Was steht in dieser Woche als nächstes an?';
 $string['next_steps_semester_progress'] = 'Semester-<br>fortschritt';

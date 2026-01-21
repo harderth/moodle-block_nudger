@@ -10,14 +10,17 @@ import {getNudges, getTeamAgreement} from "./repository";
  * Tracks the uniqid given to this nudge wrapper
  */
 export let wrapperid;
+export let courseid;
 let noticeTimer = null;
 
 /**
  * Entrypoint into JavaScript, called by components/wrapper.mustache.
  * @param {string} uniqid
+ * @param {int} course_id
  */
-export async function init(uniqid) {
+export async function init(uniqid, course_id) {
     wrapperid = uniqid;
+    courseid = course_id;
     let nudgearea = document.getElementById('block_nudger_nudgearea');
     await refreshTeamAgreement();
     /**
@@ -25,7 +28,7 @@ export async function init(uniqid) {
      *
      * @type {Array<{nudgetype: string}>}
      */
-    let nudges = JSON.parse(await getNudges(3));
+    let nudges = JSON.parse(await getNudges(3, courseid));
 
     // Set count immediately to show/hide empty state before rendering.
     setNudgeCount(nudges.length);

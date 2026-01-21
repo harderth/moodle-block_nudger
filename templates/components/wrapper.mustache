@@ -27,10 +27,12 @@
 
     Context variables required for this template:
     * uniqid: Unique identifier for this wrapper instance
+    * courseid: Course ID for fetching nudges
 
     Example context (json):
     {
-    "uniqid": "abc123"
+    "uniqid": "abc123",
+    "courseid": 3
     }
 }}
 
@@ -79,6 +81,6 @@
 
 {{#js}}
     require(['block_nudger/wrapper'], function(module) {
-    module.init("{{uniqid}}");
+    module.init("{{uniqid}}", {{courseid}});
     });
 {{/js}}

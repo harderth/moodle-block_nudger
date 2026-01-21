@@ -39,24 +39,26 @@ class read_nudge extends external_api {
      * fetching nudges from db.
      *
      * @param int $limit
+     * @param int $courseid
      * @return string $result
      */
-    public static function execute(int $limit): string {
-        global $COURSE, $DB, $USER;
+    public static function execute(int $limit, int $courseid): string {
+        global $DB, $USER;
         self::validate_parameters(self::execute_parameters(), [
                 'limit' => $limit,
+                'courseid' => $courseid,
         ]);
 
-        // NOTE: Nudges are now created with a courseid via course_viewed events.
-        
         // Security checks.
-        $context = context_course::instance($COURSE->id);
+        $context = context_course::instance($courseid);
         self::validate_context($context);
         require_capability('block/nudger:readnudge', $context);
+
+        // Fetch nudges for the current user in the specified course.
         $nudges =
             $DB->get_records(
                 'block_nudger_nudges',
-                ['userid' => $USER->id, 'state' => nudge::STATE_ACTIVE],
+                ['userid' => $USER->id, 'courseid' => $courseid, 'state' => nudge::STATE_ACTIVE],
                 'timecreated DESC',
                 '*',
                 0,
@@ -104,6 +106,7 @@ class read_nudge extends external_api {
     /**
      * Describes the parameters.
      * limit is the number of nudges to load (less if there's less).
+     * courseid is the course to fetch nudges for.
      *
      * @return external_function_parameters
      */
@@ -112,6 +115,11 @@ class read_nudge extends external_api {
                 'limit' => new external_value(
                     PARAM_INT,
                     'number of nudges to get',
+                    VALUE_REQUIRED
+                ),
+                'courseid' => new external_value(
+                    PARAM_INT,
+                    'course id to fetch nudges for',
                     VALUE_REQUIRED
                 ),
         ]);

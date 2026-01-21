@@ -59,15 +59,22 @@ class dismiss_nudge extends external_api {
      * @return string $result
      */
     public static function execute(int $nudgeid): string {
-        global $COURSE, $DB;
+        global $COURSE, $DB, $USER;
         self::validate_parameters(self::execute_parameters(), [
                 'nudgeid' => $nudgeid,
         ]);
 
-        // Security checks.
-        $context = context_course::instance($COURSE->id);
+        // Ownership check: verify the nudge belongs to the current user.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], 'userid, courseid', MUST_EXIST);
+        if ((int)$nudge->userid !== (int)$USER->id) {
+            throw new \moodle_exception('error:cannotdismissnudge', 'block_nudger');
+        }
+
+        // Security checks using the nudge's course context.
+        $context = context_course::instance($nudge->courseid);
         self::validate_context($context);
         require_capability('block/nudger:editnudge', $context);
+
         $DB->update_record('block_nudger_nudges', ['id' => $nudgeid, 'state' => nudge::STATE_INACTIVE, 'timemodified' => time()]);
         nudge_dismissed::create_from_nudge($nudgeid)->trigger();
         return true;

@@ -128,33 +128,49 @@ function xmldb_block_nudger_upgrade($oldversion) {
         $table = new xmldb_table('block_nudger_nudges');
 
         // Add priority field.
-        $priority = new xmldb_field('priority', XMLDB_TYPE_INTEGER, '10',
-            null, XMLDB_NOTNULL, null, '50', 'checkeditems');
+        $priority = new xmldb_field(
+            'priority',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            XMLDB_NOTNULL,
+            null,
+            '50',
+            'checkeditems'
+        );
         if (!$dbman->field_exists($table, $priority)) {
             $dbman->add_field($table, $priority);
         }
 
         // Add queueposition field.
-        $queuepos = new xmldb_field('queueposition', XMLDB_TYPE_INTEGER, '10',
-            null, null, null, null, 'priority');
+        $queuepos = new xmldb_field(
+            'queueposition',
+            XMLDB_TYPE_INTEGER,
+            '10',
+            null,
+            null,
+            null,
+            null,
+            'priority'
+        );
         if (!$dbman->field_exists($table, $queuepos)) {
             $dbman->add_field($table, $queuepos);
         }
 
         // Set priorities for existing nudges based on nudgetype mapping.
         $prioritymap = [
-            'welcome_back' => 30,               // HIGH.
-            'next_steps' => 30,                 // HIGH (can be CRITICAL with deadline < 3 days).
-            'create_team' => 30,                // HIGH.
-            'group_activity_reminder' => 30,    // HIGH.
-            'exam_prep_activate' => 30,         // HIGH.
-            'exam_personal' => 30,              // HIGH (can be CRITICAL at T-3).
-            'exam_generic' => 30,               // HIGH.
-            'forum_stats' => 50,                // NORMAL.
-            'forum_activity' => 50,             // NORMAL.
-            'forum_reaction' => 50,             // NORMAL.
-            'early_questions' => 50,            // NORMAL.
-            'lecture_active' => 50,             // NORMAL.
+            'welcome_back' => 30, // HIGH.
+            'next_steps' => 30, // HIGH (can be CRITICAL with deadline < 3 days).
+            'create_team' => 30, // HIGH.
+            'group_activity_reminder' => 30, // HIGH.
+            'exam_prep_activate' => 30, // HIGH.
+            'exam_personal' => 30, // HIGH (can be CRITICAL at T-3).
+            'exam_generic' => 30, // HIGH.
+            'forum_stats' => 50, // NORMAL.
+            'forum_activity' => 50, // NORMAL.
+            'forum_reaction' => 50, // NORMAL.
+            'early_questions' => 50, // NORMAL.
+            'lecture_active' => 50, // NORMAL.
         ];
 
         foreach ($prioritymap as $type => $prio) {
@@ -175,8 +191,11 @@ function xmldb_block_nudger_upgrade($oldversion) {
         );
 
         // Add index for efficient priority-based queries.
-        $index1 = new xmldb_index('userid_courseid_state_priority',
-            XMLDB_INDEX_NOTUNIQUE, ['userid', 'courseid', 'state', 'priority']);
+        $index1 = new xmldb_index(
+            'userid_courseid_state_priority',
+            XMLDB_INDEX_NOTUNIQUE,
+            ['userid', 'courseid', 'state', 'priority']
+        );
         if (!$dbman->index_exists($table, $index1)) {
             $dbman->add_index($table, $index1);
         }

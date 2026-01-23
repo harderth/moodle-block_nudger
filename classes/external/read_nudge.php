@@ -49,10 +49,24 @@ class read_nudge extends external_api {
                 'courseid' => $courseid,
         ]);
 
+        // Validate course ID before creating context.
+        if ($courseid <= 0) {
+            throw new \invalid_parameter_exception('Invalid course ID');
+        }
+
+        if (!$DB->record_exists('course', ['id' => $courseid])) {
+            throw new \moodle_exception('invalidcourseid', 'error');
+        }
+
         // Security checks.
         $context = context_course::instance($courseid);
         self::validate_context($context);
         require_capability('block/nudger:readnudge', $context);
+
+        // Check if user has disabled nudges for this course.
+        if (\block_nudger\local\nudge_rules::is_disabled($USER->id, $courseid)) {
+            return json_encode([]); // Return empty array if disabled.
+        }
 
         // Process global queue (dequeue if ready).
         self::process_queue($USER->id, $courseid);

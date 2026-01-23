@@ -282,3 +282,12 @@ $string['next_steps_info_data_2'] = 'Aufgaben und deren Abgabefristen';
 $string['next_steps_info_data_3'] = 'Upload-Datum neuer Materialien';
 $string['next_steps_info_purpose'] = 'Die Übersicht zeigt dir anstehende Aufgaben und hebt kürzlich hinzugefügte Materialien hervor, damit du nichts Wichtiges verpasst.';
 $string['next_steps_info_notice'] = 'Die NEU-Markierung basiert auf dem Upload-Datum (letzte 7 Tage), nicht auf deinem individuellen Leseverhalten.';
+
+// Settings Modal strings.
+$string['settings_modal_title'] = 'Hinweis-Einstellungen';
+$string['settings_disable_toggle'] = 'Hinweise in diesem Kurs deaktivieren';
+$string['settings_disable_explanation'] = 'Wenn deaktiviert, werden keine neuen Hinweise erstellt oder angezeigt. Du kannst sie jederzeit wieder aktivieren.';
+$string['settings_save'] = 'Speichern';
+$string['settings_cancel'] = 'Abbrechen';
+$string['settings_disabled_message'] = 'Hinweise sind für diesen Kurs deaktiviert.';
+$string['settings_reactivate'] = 'Hinweise aktivieren';

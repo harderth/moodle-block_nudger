@@ -36,7 +36,19 @@
     }
 }}
 
-<div class="block_nudger_wrapper">
+{{#disabled}}
+<div class="block_nudger_wrapper block_nudger_wrapper--disabled" data-disabled="true" data-courseid="{{courseid}}">
+    <div class="block_nudger_disabled_notice">
+        <span class="block_nudger_disabled_message">{{#str}}settings_disabled_message, block_nudger{{/str}}</span>
+        <button class="block_nudger_btn block_nudger_btn--primary" id="block_nudger_reactivate_btn">
+            {{#str}}settings_reactivate, block_nudger{{/str}}
+        </button>
+    </div>
+</div>
+{{/disabled}}
+{{^disabled}}
+{{! Normal enabled state - full UI }}
+<div class="block_nudger_wrapper" data-disabled="false">
     <div id="block_nudger_wrapper_header" class="block_nudger_wrapper_header">
         <div id="block_nudger_header_heading" class="block_nudger_wrapper_header_heading">
             <h3>Deine Hinweise</h3>
@@ -78,6 +90,7 @@
         </div>
     </div>
 </div>
+{{/disabled}}
 
 {{#js}}
     require(['block_nudger/wrapper'], function(module) {

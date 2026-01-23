@@ -456,6 +456,41 @@ class nudge_rules {
     }
 
     /**
+     * Check if user has disabled nudges for a course.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return bool True if user disabled nudges in this course
+     */
+    public static function is_disabled(int $userid, int $courseid): bool {
+        $disabled = get_user_preferences("block_nudger_disabled_{$courseid}", 0, $userid);
+        return (bool)$disabled;
+    }
+
+    /**
+     * Set disabled state for user in a course.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @param bool $disabled True to disable, false to enable
+     * @return void
+     */
+    public static function set_disabled(int $userid, int $courseid, bool $disabled): void {
+        set_user_preference("block_nudger_disabled_{$courseid}", $disabled ? 1 : 0, $userid);
+    }
+
+    /**
+     * Clear disabled preference for a user in a course.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    public static function clear_disabled(int $userid, int $courseid): void {
+        unset_user_preference("block_nudger_disabled_{$courseid}", $userid);
+    }
+
+    /**
      * Advance forum queue: promote the next queued forum nudge to position 0.
      * Called after a forum nudge is dismissed.
      *

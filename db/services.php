@@ -81,4 +81,11 @@ $functions = [
                 'ajax' => true,
                 'loginrequired' => true,
         ],
+        'block_nudger_update_user_settings' => [
+                'classname' => 'block_nudger\external\update_user_settings',
+                'description' => 'Update user nudge settings for a course (enable/disable)',
+                'type' => 'write',
+                'ajax' => true,
+                'loginrequired' => true,
+        ],
 ];

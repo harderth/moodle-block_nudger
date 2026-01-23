@@ -63,6 +63,11 @@ class event_observer {
             return;
         }
 
+        // Check if user has disabled nudges for this course.
+        if (nudge_rules::is_disabled($userid, $courseid)) {
+            return;
+        }
+
         // 1. Welcome-Back Trigger first (has priority over Next-Steps).
         $trigger = new course_viewed($courseid, $userid);
         $welcomebacktriggered = false;
@@ -188,6 +193,11 @@ class event_observer {
             return;
         }
 
+        // Check if user has disabled nudges for this course.
+        if (nudge_rules::is_disabled($userid, $courseid)) {
+            return;
+        }
+
         $trigger = new group_member_added_trigger($groupid, $userid, $courseid);
         if ($trigger->check()) {
             $trigger->trigger_nudge();
@@ -221,6 +231,11 @@ class event_observer {
         $postcreated = (int)($event->timecreated ?? time());
 
         if ($courseid <= 0 || $userid <= 0 || $postid <= 0) {
+            return;
+        }
+
+        // Check if user has disabled nudges for this course.
+        if (nudge_rules::is_disabled($userid, $courseid)) {
             return;
         }
 
@@ -263,6 +278,11 @@ class event_observer {
             return;
         }
 
+        // Check if user has disabled nudges for this course.
+        if (nudge_rules::is_disabled($userid, $courseid)) {
+            return;
+        }
+
         // Deactivate welcome_back nudge when viewing course content.
         welcome_back::deactivate_on_interaction($userid, $courseid);
     }
@@ -286,6 +306,11 @@ class event_observer {
         $userid = (int)($event->userid ?? 0);
 
         if ($courseid <= 0 || $userid <= 0) {
+            return;
+        }
+
+        // Check if user has disabled nudges for this course.
+        if (nudge_rules::is_disabled($userid, $courseid)) {
             return;
         }
 

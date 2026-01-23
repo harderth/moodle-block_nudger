@@ -103,3 +103,17 @@ export const dismissTeamAgreement = (groupId) => makeCalls([{
         groupid: groupId,
     },
 }])[0];
+
+/**
+ * Update user nudge settings for a course.
+ * @param {number} courseid Course ID
+ * @param {boolean} disabled Disabled state (true = disabled, false = enabled)
+ * @returns {Promise}
+ */
+export const updateUserSettings = (courseid, disabled) => makeCalls([{
+    methodname: 'block_nudger_update_user_settings',
+    args: {
+        courseid: courseid,
+        disabled: disabled ? 1 : 0,
+    },
+}])[0];

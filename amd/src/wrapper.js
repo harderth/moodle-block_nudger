@@ -21,8 +21,43 @@ let noticeTimer = null;
 export async function init(uniqid, course_id) {
     wrapperid = uniqid;
     courseid = course_id;
+
+    // Check if disabled state - only init reactivate button.
+    const wrapperEl = document.querySelector('.block_nudger_wrapper');
+    const isDisabled = wrapperEl?.dataset?.disabled === 'true';
+
+    // Initialize reactivate button (if present when disabled).
+    const reactivateBtn = document.getElementById('block_nudger_reactivate_btn');
+    if (reactivateBtn) {
+        // Get courseid from data attribute if not passed (disabled state).
+        const reactivateCourseid = wrapperEl?.dataset?.courseid || course_id;
+        reactivateBtn.addEventListener('click', async(e) => {
+            e.preventDefault();
+            const {openSettingsModal} = await import('block_nudger/settings');
+            await openSettingsModal(parseInt(reactivateCourseid, 10), true);
+        });
+    }
+
+    // If disabled, don't initialize the rest of the UI.
+    if (isDisabled) {
+        return;
+    }
+
     let nudgearea = document.getElementById('block_nudger_nudgearea');
     await refreshTeamAgreement();
+
+    // Initialize settings button.
+    const settingsBtn = document.getElementById('block_nudger_wrapper_cog_button');
+    if (settingsBtn) {
+        settingsBtn.addEventListener('click', async(e) => {
+            e.preventDefault();
+            const {openSettingsModal} = await import('block_nudger/settings');
+            // Get current disabled state from wrapper data attribute.
+            const currentlyDisabled = wrapperEl?.dataset?.disabled === 'true' || false;
+            await openSettingsModal(courseid, currentlyDisabled);
+        });
+    }
+
     /**
      * Describe type of nudges so linter knows nudge.nudgetype exists.
      *

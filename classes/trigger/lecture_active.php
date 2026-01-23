@@ -267,6 +267,11 @@ class lecture_active extends trigger {
         // Create nudges for each eligible student.
         $count = 0;
         foreach ($students as $studentid) {
+            // Check if student has disabled nudges for this course.
+            if (\block_nudger\local\nudge_rules::is_disabled($studentid, $courseid)) {
+                continue; // Skip this student - nudges disabled.
+            }
+
             // Check if student can receive a new nudge (max 3 active nudges rule).
             if (!\block_nudger\local\nudge_rules::can_trigger('lecture_active', $studentid, $courseid)) {
                 continue; // Skip this student - already at max active nudges or blocked by exclusion.

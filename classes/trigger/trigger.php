@@ -19,7 +19,7 @@ namespace block_nudger\trigger;
 use ReflectionClass;
 
 /**
- * Basse class for triggers.
+ * Base class for triggers.
  *
  * @package     block_nudger
  * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>

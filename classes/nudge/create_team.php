@@ -214,7 +214,7 @@ class create_team extends nudge {
         return $nudgecontext;
     }
 
-    // TODO: Es gibt ganz viele Helperfunktions, die bestenfalls ausgelagert werden können. 
+    // TODO: Es gibt ganz viele Helperfunktions, die bestenfalls ausgelagert werden können.
 
     /**
      * Format a human readable trigger date string.

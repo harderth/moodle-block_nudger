@@ -37,7 +37,7 @@ class block_nudger extends block_base {
      */
     public function get_content() {
 
-        global $OUTPUT;
+        global $OUTPUT, $USER;
         if ($this->content !== null) {
             return $this->content;
         }
@@ -61,6 +61,7 @@ class block_nudger extends block_base {
             $context = [
                 'uniqid' => uniqid(),
                 'courseid' => $this->page->course->id,
+                'disabled' => \block_nudger\local\nudge_rules::is_disabled($USER->id, $this->page->course->id),
             ];
             $this->content->text = $OUTPUT->render_from_template('block_nudger/components/wrapper', $context);
         }

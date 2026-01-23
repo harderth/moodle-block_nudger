@@ -2412,3 +2412,184 @@ body.block_nudger_modal_open {
         animation: none !important;
     }
 }
+
+/* ========================================
+   Settings Modal - Same design as Info Modal
+   ======================================== */
+
+.block_nudger_settings_modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9999;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    animation: block_nudger_modal_fadein 200ms ease;
+}
+
+.block_nudger_settings_modal_overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    cursor: pointer;
+}
+
+.block_nudger_settings_modal_container {
+    position: relative;
+    width: 92%;
+    max-width: 500px;
+    max-height: 85vh;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    display: flex;
+    flex-direction: column;
+    animation: block_nudger_modal_slidein 250ms ease;
+    z-index: 1;
+    overflow: hidden;
+}
+
+.block_nudger_settings_modal_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 24px 28px;
+    border-bottom: 1px solid #e5e7eb;
+    background: #ffffff;
+    flex-shrink: 0;
+}
+
+.block_nudger_settings_modal_header h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.block_nudger_settings_modal_close {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    border-radius: 8px;
+    transition: background 0.2s ease;
+    color: #6b7280;
+    font-size: 24px;
+    line-height: 1;
+}
+
+.block_nudger_settings_modal_close:hover {
+    background: #f3f4f6;
+    color: #374151;
+}
+
+.block_nudger_settings_modal_body {
+    padding: 28px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.block_nudger_toggle_container {
+    margin-bottom: 16px;
+}
+
+.block_nudger_toggle_label {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    font-size: 15px;
+    color: #374151;
+}
+
+.block_nudger_toggle_label input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    accent-color: #3b82f6;
+}
+
+.block_nudger_settings_explanation {
+    font-size: 14px;
+    color: #6b7280;
+    line-height: 1.6;
+    margin: 0;
+}
+
+.block_nudger_settings_modal_footer {
+    padding: 16px 28px;
+    border-top: 1px solid #e5e7eb;
+    background: #fafafa;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+/* Disabled notice in wrapper - compact/flat design */
+.block_nudger_disabled_notice {
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #f9fafb;
+    border-radius: 6px;
+}
+
+.block_nudger_disabled_message {
+    font-size: 13px;
+    color: #6b7280;
+    margin: 0;
+}
+
+.block_nudger_disabled_notice .block_nudger_btn {
+    padding: 6px 12px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* Responsive for settings modal */
+@media (max-width: 640px) {
+    .block_nudger_settings_modal_container {
+        width: 95%;
+        max-width: none;
+        max-height: 90vh;
+        border-radius: 16px;
+    }
+
+    .block_nudger_settings_modal_header {
+        padding: 20px 20px;
+    }
+
+    .block_nudger_settings_modal_header h3 {
+        font-size: 18px;
+    }
+
+    .block_nudger_settings_modal_body {
+        padding: 20px;
+    }
+
+    .block_nudger_settings_modal_footer {
+        padding: 14px 20px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .block_nudger_settings_modal,
+    .block_nudger_settings_modal_container {
+        animation: none !important;
+    }
+}

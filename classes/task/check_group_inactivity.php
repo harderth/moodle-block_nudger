@@ -98,6 +98,11 @@ class check_group_inactivity extends scheduled_task {
 
         // For each member, check if trigger conditions are met.
         foreach ($members as $member) {
+            // Check if user has disabled nudges for this course.
+            if (\block_nudger\local\nudge_rules::is_disabled($member->userid, $courseid)) {
+                continue; // Skip this user.
+            }
+
             $trigger = new group_inactivity($groupid, $member->userid, $courseid);
 
             // The check() method validates all conditions:

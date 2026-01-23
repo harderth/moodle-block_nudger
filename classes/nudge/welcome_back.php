@@ -28,8 +28,7 @@ use stdClass;
  * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class welcome_back extends nudge
-{
+class welcome_back extends nudge {
     /**
      * Maximum number of times this nudge is allowed to trigger in a week.
      */
@@ -311,7 +310,7 @@ class welcome_back extends nudge
                 'courseid' => $courseid
             ]);
         }
-        
+
         $sql = "SELECT COUNT(DISTINCT fp.id)
                 FROM {forum_posts} fp
                 JOIN {forum_discussions} fd ON fp.discussion = fd.id

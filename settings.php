@@ -23,9 +23,5 @@
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-defined('MOODLE_INTERNAL') || die();
-
-if ($hassiteconfig) {
-    // TO-DO: Define actual plugin settings page and add it to the tree - {@link https://docs.moodle.org/dev/Admin_settings}.
-    // $settings = new admin_settingpage('block_nudger_settings', new lang_string('pluginname', 'block_nudger'));
-}
+// This plugin currently has no settings page.
+// Future settings can be added here as needed.

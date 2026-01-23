@@ -23,24 +23,37 @@ export async function openModal(modalId, context) {
     if (!context.title) {
         context.title = await getString('info_modal_title', 'block_nudger');
     }
-    if (!context.footer_text) {
-        context.footer_text = await getString('info_modal_footer', 'block_nudger');
+    if (!context.footerText && !context.footer_text) {
+        context.footerText = await getString('info_modal_footer', 'block_nudger');
     }
 
-    // Ensure modal_id is set.
-    context.modal_id = modalId;
+    // Ensure modalId is set (use camelCase internally, convert to snake_case for template).
+    const modalIdKey = modalId;
 
-    // Set section flags based on data presence.
-    context.has_data_section = !!(context.data_section && context.data_section.items);
-    context.has_purpose_section = !!(context.purpose_section && context.purpose_section.content);
-    context.has_notice_section = !!(context.notice_section && context.notice_section.content);
+    // Set section flags based on data presence (use camelCase internally).
+    const hasDataSection = !!(context.dataSection?.items || context.data_section?.items);
+    const hasPurposeSection = !!(context.purposeSection?.content || context.purpose_section?.content);
+    const hasNoticeSection = !!(context.noticeSection?.content || context.notice_section?.content);
+
+    // Convert to template format (snake_case for Mustache).
+    const templateContext = {
+        ...context,
+        modal_id: modalIdKey,
+        footer_text: context.footerText || context.footer_text,
+        has_data_section: hasDataSection,
+        has_purpose_section: hasPurposeSection,
+        has_notice_section: hasNoticeSection,
+        data_section: context.dataSection || context.data_section,
+        purpose_section: context.purposeSection || context.purpose_section,
+        notice_section: context.noticeSection || context.notice_section
+    };
 
     // Check if modal already exists in DOM.
     let modal = document.getElementById(modalId);
 
     if (!modal) {
         // Render and insert modal.
-        const {html} = await Templates.renderForPromise('block_nudger/components/info_modal', context);
+        const {html} = await Templates.renderForPromise('block_nudger/components/info_modal', templateContext);
         document.body.insertAdjacentHTML('beforeend', html);
         modal = document.getElementById(modalId);
 

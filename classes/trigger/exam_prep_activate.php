@@ -96,19 +96,21 @@ class exam_prep_activate extends trigger {
         ]);
 
         if ($existing) {
-            // Check if user has snoozed this login session.
+            // Check if user has snoozed (time-based: 7 days).
             $checkeditems = !empty($existing->checkeditems)
                 ? json_decode($existing->checkeditems, true)
                 : [];
 
-            $currentlogin = $USER->currentlogin ?? $USER->lastlogin ?? 0;
-
-            // If snooze_login matches current login, don't trigger again.
-            if (isset($checkeditems['snooze_login']) && (int)$checkeditems['snooze_login'] === (int)$currentlogin) {
-                return false;
+            // Check time-based snooze (1 week = 7 days).
+            if (isset($checkeditems['snooze_until'])) {
+                $snoozeuntil = (int)$checkeditems['snooze_until'];
+                if (time() < $snoozeuntil) {
+                    return false; // Still snoozed - don't show yet.
+                }
             }
 
-            // An active nudge exists but not snoozed - no need to create new one.
+            // Active nudge exists but snooze has expired - no need to create new one.
+            // The existing nudge will be shown again.
             return false;
         }
 

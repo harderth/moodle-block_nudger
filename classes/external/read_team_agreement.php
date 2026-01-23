@@ -61,7 +61,9 @@ class read_team_agreement extends external_api {
 
         $groupid = $groupcontext['groupid'];
 
+        // Load only the current user's agreement for this group.
         $agreement = $DB->get_record('block_nudger_team_agreements', [
+            'userid' => $USER->id,
             'groupid' => $groupid,
         ]);
         if (!$agreement) {
@@ -238,10 +240,10 @@ class read_team_agreement extends external_api {
     private static function get_latest_agreement_group(int $userid): ?\stdClass {
         global $DB;
 
+        // Find the user's own most recent agreement.
         $sql = "SELECT ta.groupid, ta.courseid
                   FROM {block_nudger_team_agreements} ta
-                  JOIN {groups_members} gm ON gm.groupid = ta.groupid
-                 WHERE gm.userid = :userid
+                 WHERE ta.userid = :userid
                    AND ta.status = :status
                  ORDER BY ta.timemodified DESC";
 

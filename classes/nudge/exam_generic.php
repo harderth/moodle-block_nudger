@@ -53,6 +53,16 @@ class exam_generic extends nudge {
     }
 
     /**
+     * Returns the priority level for exam_generic nudges.
+     * Always HIGH priority according to requirements.
+     *
+     * @return int PRIORITY_HIGH (30)
+     */
+    public static function get_priority(): int {
+        return self::PRIORITY_HIGH;
+    }
+
+    /**
      * Creates a new exam_generic nudge from a trigger.
      *
      * @param trigger $trigger Trigger instance

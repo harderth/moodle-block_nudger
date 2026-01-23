@@ -148,6 +148,59 @@ class welcome_back extends nudge
     }
 
     /**
+     * Check if welcome_back nudge should be deactivated after viewing content.
+     * Deactivates only if ALL new materials have been viewed.
+     * Called when user views course content (materials, forum posts).
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    public static function deactivate_on_interaction(int $userid, int $courseid): void
+    {
+        global $DB;
+
+        // Find active welcome_back nudges for this user/course.
+        $sql = "SELECT id FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+
+        $records = $DB->get_records_sql($sql, [
+            'userid' => $userid,
+            'courseid' => $courseid,
+            'nudgetype' => 'welcome_back',
+            'state' => nudge::STATE_ACTIVE,
+        ]);
+
+        // If no active welcome_back nudge exists, nothing to do.
+        if (empty($records)) {
+            return;
+        }
+
+        // Check if there are still new materials that haven't been viewed.
+        $newmaterialscount = self::calculate_new_materials_count($userid, $courseid);
+
+        // Only deactivate if all new materials have been viewed (count is 0).
+        if ($newmaterialscount === 0) {
+            foreach ($records as $record) {
+                $DB->set_field('block_nudger_nudges', 'state', nudge::STATE_INACTIVE, ['id' => $record->id]);
+            }
+        }
+    }
+
+    /**
+     * Returns the priority level for welcome_back nudges.
+     * Always HIGH priority according to requirements.
+     *
+     * @return int PRIORITY_HIGH (30)
+     */
+    public static function get_priority(): int {
+        return self::PRIORITY_HIGH;
+    }
+
+    /**
      * Calculate the number of days since the user last accessed a course.
      *
      * @param int $userid User ID
@@ -168,7 +221,7 @@ class welcome_back extends nudge
             $lasttime = $lastaccess->timeaccess;
         } else {
             // Fallback to user's last login if no course-specific access found.
-            $lasttime = $USER->lastlogin > 0 ? $USER->lastlogin : $USER->lastaccess;
+            $lasttime = ($USER->lastlogin ?? 0) > 0 ? $USER->lastlogin : ($USER->lastaccess ?? 0);
         }
 
         if ($lasttime <= 0) {
@@ -183,6 +236,7 @@ class welcome_back extends nudge
 
     /**
      * Count new resources added to a course since user's last access.
+     * Requirements: Materials must be <48h old AND not yet opened by the user.
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
@@ -204,6 +258,9 @@ class welcome_back extends nudge
             ]);
         }
 
+        // Calculate timestamp for 48 hours ago.
+        $hours48ago = time() - (48 * HOURSECS);
+
         $sql = "SELECT COUNT(DISTINCT cm.id)
                 FROM {course_modules} cm
                 JOIN {resource} r ON cm.instance = r.id
@@ -212,11 +269,23 @@ class welcome_back extends nudge
                   AND cm.module = (SELECT id FROM {modules} WHERE name = 'resource')
                   AND cm.visible = 1
                   AND ula.userid = :userid
-                  AND r.timemodified > ula.timeaccess";
+                  AND r.timemodified > ula.timeaccess
+                  AND r.timemodified >= :hours48ago
+                  AND NOT EXISTS (
+                      SELECT 1 FROM {logstore_standard_log} lsl
+                      WHERE lsl.userid = :userid2
+                        AND lsl.courseid = :courseid2
+                        AND lsl.contextinstanceid = cm.id
+                        AND lsl.target = 'course_module'
+                        AND lsl.action = 'viewed'
+                  )";
 
         return (int)$DB->count_records_sql($sql, [
             'courseid' => $courseid,
-            'userid' => $userid
+            'courseid2' => $courseid,
+            'userid' => $userid,
+            'userid2' => $userid,
+            'hours48ago' => $hours48ago,
         ]);
     }
 
@@ -242,8 +311,7 @@ class welcome_back extends nudge
                 'courseid' => $courseid
             ]);
         }
-
-        // TODO: Nachprüfen, ob auch die richtigen Foreneinträge etc. aus der Datenbank gezogen werden. 
+        
         $sql = "SELECT COUNT(DISTINCT fp.id)
                 FROM {forum_posts} fp
                 JOIN {forum_discussions} fd ON fp.discussion = fd.id
@@ -265,7 +333,7 @@ class welcome_back extends nudge
 
     /**
      * Get list of materials in a course.
-     * DEBUG mode: Returns ALL resources. Production: Only new since last access.
+     * DEBUG mode: Returns ALL resources. Production: Only new (<48h, ungeöffnet) since last access.
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
@@ -284,13 +352,31 @@ class welcome_back extends nudge
                         AND cm.visible = 1";
 
         if (!self::DEBUG_RELAXED_COUNTS) {
+            // Calculate timestamp for 48 hours ago.
+            $hours48ago = time() - (48 * HOURSECS);
+
             $basequery .= " AND EXISTS (
                             SELECT 1 FROM {user_lastaccess} ula
                             WHERE ula.courseid = cm.course
                               AND ula.userid = :userid
                               AND r.timemodified > ula.timeaccess
+                          )
+                          AND r.timemodified >= :hours48ago
+                          AND NOT EXISTS (
+                              SELECT 1 FROM {logstore_standard_log} lsl
+                              WHERE lsl.userid = :userid2
+                                AND lsl.courseid = :courseid2
+                                AND lsl.contextinstanceid = cm.id
+                                AND lsl.target = 'course_module'
+                                AND lsl.action = 'viewed'
                           )";
-            $params = ['courseid' => $courseid, 'userid' => $userid];
+            $params = [
+                'courseid' => $courseid,
+                'courseid2' => $courseid,
+                'userid' => $userid,
+                'userid2' => $userid,
+                'hours48ago' => $hours48ago,
+            ];
         } else {
             $params = ['courseid' => $courseid];
         }

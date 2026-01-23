@@ -65,7 +65,7 @@ class dismiss_nudge extends external_api {
         ]);
 
         // Ownership check: verify the nudge belongs to the current user.
-        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], 'userid, courseid', MUST_EXIST);
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], 'userid, courseid, nudgetype', MUST_EXIST);
         if ((int)$nudge->userid !== (int)$USER->id) {
             throw new \moodle_exception('error:cannotdismissnudge', 'block_nudger');
         }
@@ -77,6 +77,13 @@ class dismiss_nudge extends external_api {
 
         $DB->update_record('block_nudger_nudges', ['id' => $nudgeid, 'state' => nudge::STATE_INACTIVE, 'timemodified' => time()]);
         nudge_dismissed::create_from_nudge($nudgeid)->trigger();
+
+        // Set 72h cooldown for ALL nudge types (global cooldown).
+        \block_nudger\local\nudge_rules::set_cooldown($nudge->userid, $nudge->courseid);
+
+        // Try to advance queue (will only succeed after cooldown expires).
+        \block_nudger\local\nudge_rules::advance_queue($nudge->userid, $nudge->courseid);
+
         return true;
     }
 

@@ -132,6 +132,16 @@ class create_team extends nudge {
     }
 
     /**
+     * Returns the priority level for create_team nudges.
+     * Always HIGH priority according to requirements.
+     *
+     * @return int PRIORITY_HIGH (30)
+     */
+    public static function get_priority(): int {
+        return self::PRIORITY_HIGH;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Provides data for rendering a create_team nudge.

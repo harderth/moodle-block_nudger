@@ -35,8 +35,10 @@ use stdClass;
 class exam_prep_activate extends nudge {
     /**
      * Semester start date (lecture period begins).
+     * TODO: Make configurable via plugin settings (admin_setting_configtext).
+     * Current: 2025-12-17 (5 weeks ago) for testing - allows testing week 4,5,9,12+ nudges.
      */
-    private const SEMESTER_START = '2026-03-23';
+    private const SEMESTER_START = '2025-12-17';
 
     /**
      * Total weeks in the semester.
@@ -56,12 +58,7 @@ class exam_prep_activate extends nudge {
     /**
      * Debug mode: when true, uses debug semester start date.
      */
-    private const DEBUG_MODE = true;
-
-    /**
-     * Debug semester start date (used when DEBUG_MODE is true).
-     */
-    private const DEBUG_SEMESTER_START = '2026-01-17';
+    private const DEBUG_MODE = false;
 
     /**
      * User who triggered the nudge.
@@ -124,7 +121,8 @@ class exam_prep_activate extends nudge {
      * @return int Current week number (0 if semester hasn't started, capped at SEMESTER_WEEKS)
      */
     public static function get_current_semester_week(): int {
-        $startdate = self::DEBUG_MODE ? self::DEBUG_SEMESTER_START : self::SEMESTER_START;
+        // TODO: Make SEMESTER_START configurable in plugin settings (admin_setting_configtext).
+        $startdate = self::SEMESTER_START;
         $semesterstart = new DateTimeImmutable($startdate);
         $now = new DateTimeImmutable("now");
 
@@ -208,6 +206,16 @@ class exam_prep_activate extends nudge {
     }
 
     /**
+     * Returns the priority level for exam_prep_activate nudges.
+     * Always HIGH priority according to requirements.
+     *
+     * @return int PRIORITY_HIGH (30)
+     */
+    public static function get_priority(): int {
+        return self::PRIORITY_HIGH;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Provides data for rendering an exam_prep_activate nudge.
@@ -216,19 +224,17 @@ class exam_prep_activate extends nudge {
      * @return array
      */
     protected static function get_t_data(stdClass $nudgerecord): array {
-        global $USER;
-
         $phase = self::get_current_phase();
-        $loginmarker = isset($USER->currentlogin)
-            ? (int)$USER->currentlogin
-            : (int)($USER->lastlogin ?? 0);
+
+        // Calculate snooze timestamp (7 days from now for weekly frequency).
+        $snoozeuntil = time() + (7 * DAYSECS);
 
         $nudgecontext = [];
         $nudgecontext['nudgeid'] = $nudgerecord->id;
         $nudgecontext['userid'] = $nudgerecord->userid;
         $nudgecontext['nudgetype'] = self::get_nudgetype();
         $nudgecontext['courseid'] = (int)($nudgerecord->courseid ?? 0);
-        $nudgecontext['snoozekey'] = $loginmarker;
+        $nudgecontext['snoozeuntil'] = $snoozeuntil;
         $nudgecontext['triggerdate'] = self::format_trigger_date((int)$nudgerecord->timecreated);
 
         // Phase-specific UI elements.

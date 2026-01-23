@@ -36,6 +36,14 @@ abstract class nudge {
      * @var int|null
      */
     protected ?int $courseid = null;
+
+    /**
+     * Queue position for this nudge (0 = displayed, >0 = queued).
+     *
+     * @var int|null
+     */
+    protected ?int $queueposition = null;
+
     /**
      * Describes a possible nudge state. New nudges usually are created in this state.
      */
@@ -45,6 +53,13 @@ abstract class nudge {
      * this state is written to the db.
      */
     final public const STATE_INACTIVE = 0;
+
+    /**
+     * Priority levels for nudge display ordering.
+     */
+    final public const PRIORITY_CRITICAL = 10;
+    final public const PRIORITY_HIGH = 30;
+    final public const PRIORITY_NORMAL = 50;
 
     /**
      * Collects data needed for rendering a nudge template.
@@ -75,6 +90,17 @@ abstract class nudge {
     abstract public static function is_cancelled(): bool;
 
     /**
+     * Returns the priority level for this nudge type.
+     * Override in subclasses for dynamic priority calculation.
+     * Default is PRIORITY_NORMAL (50).
+     *
+     * @return int Priority level (10=Critical, 30=High, 50=Normal)
+     */
+    public static function get_priority(): int {
+        return self::PRIORITY_NORMAL;
+    }
+
+    /**
      * Finds the type of nudge. User INSIDE nudge classed to describe their own type.
      *
      * @return string
@@ -94,12 +120,63 @@ abstract class nudge {
     /**
      * Writes a nudge to db, formatting its data first.
      * Returns the id of the inserted nudge or false on failure.
+     * Applies priority and queue rules before insertion.
      *
      * @return bool|int
      */
     public function write_to_db(): bool|int {
         global $DB;
-        return $DB->insert_record("block_nudger_nudges", $this->to_dbformat());
+        $data = $this->to_dbformat();
+
+        // Add priority (calculated from nudge type).
+        $data['priority'] = static::get_priority();
+
+        // Set queueposition from instance property if set, otherwise default to 0.
+        if (!isset($data['queueposition'])) {
+            $data['queueposition'] = 0;
+        }
+
+        // Apply priority rules before insertion.
+        $nudgetype = $data['nudgetype'];
+        $userid = $data['userid'];
+        $courseid = $data['courseid'] ?? null;
+
+        if ($courseid && $data['queueposition'] === 0) {
+            // Check if nudge should be queued (forum group - backward compatibility).
+            if (\block_nudger\local\nudge_rules::should_queue_forum_nudge($nudgetype, $userid, $courseid)) {
+                $data['queueposition'] = \block_nudger\local\nudge_rules::get_next_forum_queue_position($userid, $courseid);
+            } else {
+                // Check general queue rules (max active, group exclusions).
+                // Note: This is called again here even though observers call it too.
+                // This ensures queue logic is applied even when called directly (e.g., CLI).
+                $cantrigger = \block_nudger\local\nudge_rules::can_trigger($nudgetype, $userid, $courseid);
+                if ($cantrigger === 'queue') {
+                    // Nudge should be queued (max active reached or group exclusion).
+                    $data['queueposition'] = \block_nudger\local\nudge_rules::get_next_queue_position($userid, $courseid);
+                }
+                // If $cantrigger === true, keep queueposition = 0 (display immediately).
+                // If $cantrigger === false, still insert (for CLI force mode or edge cases).
+            }
+        }
+
+        $nudgeid = $DB->insert_record("block_nudger_nudges", $data);
+
+        // Enforce global queue limit after insertion.
+        if ($courseid && $nudgeid) {
+            \block_nudger\local\nudge_rules::enforce_queue_limit($userid, $courseid);
+        }
+
+        return $nudgeid;
+    }
+
+    /**
+     * Set the queue position for this nudge.
+     *
+     * @param int $position Queue position (0 = displayed, >0 = queued)
+     * @return void
+     */
+    public function set_queue_position(int $position): void {
+        $this->queueposition = $position;
     }
 
     /**

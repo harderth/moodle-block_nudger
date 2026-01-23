@@ -97,19 +97,39 @@ class save_exam_settings extends external_api {
             $DB->insert_record('block_nudger_exam_settings', $record);
         }
 
-        // Dismiss any active exam_prep_activate nudge for this user/course.
+        // Dismiss any active exam_prep_activate or exam_generic nudge for this user/course.
         $sql = "UPDATE {block_nudger_nudges}
                    SET state = :newstate, timemodified = :now
                  WHERE userid = :userid
                    AND courseid = :courseid
-                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND (" . $DB->sql_compare_text('nudgetype') . " = :nudgetype1
+                        OR " . $DB->sql_compare_text('nudgetype') . " = :nudgetype2)
                    AND state = :activestate";
         $DB->execute($sql, [
             'newstate' => nudge::STATE_INACTIVE,
             'now' => $now,
             'userid' => $USER->id,
             'courseid' => $courseid,
-            'nudgetype' => 'exam_prep_activate',
+            'nudgetype1' => 'exam_prep_activate',
+            'nudgetype2' => 'exam_generic',
+            'activestate' => nudge::STATE_ACTIVE,
+        ]);
+
+        // Update dateexpires for any existing exam_personal nudges.
+        // This ensures they expire at the end of the (new) exam day.
+        $newexpiry = $examdate + DAYSECS - 1; // End of exam day (23:59:59).
+        $sql = "UPDATE {block_nudger_nudges}
+                   SET dateexpires = :newexpiry, timemodified = :now
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :activestate";
+        $DB->execute($sql, [
+            'newexpiry' => $newexpiry,
+            'now' => $now,
+            'userid' => $USER->id,
+            'courseid' => $courseid,
+            'nudgetype' => 'exam_personal',
             'activestate' => nudge::STATE_ACTIVE,
         ]);
 

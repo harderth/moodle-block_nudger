@@ -53,18 +53,45 @@ class exam_personal extends nudge {
     }
 
     /**
+     * Returns the priority level for exam_personal nudges.
+     * HIGH priority by default (can be CRITICAL at T-3 phase).
+     * TODO: Implement dynamic priority based on exam phase (T-3 vs T-14).
+     *
+     * @return int PRIORITY_HIGH (30)
+     */
+    public static function get_priority(): int {
+        return self::PRIORITY_HIGH;
+    }
+
+    /**
      * Creates a new exam_personal nudge from a trigger.
      *
      * @param trigger $trigger Trigger instance
      * @return self New nudge instance
      */
     public static function from_trigger(trigger $trigger): self {
+        global $DB;
+
         $now = time();
         $nudge = new self();
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null; // No expiration for this nudge.
+
+        // Set expiry to end of exam day (T=0).
+        $settings = $DB->get_record('block_nudger_exam_settings', [
+            'userid' => $nudge->userid,
+            'courseid' => $nudge->courseid,
+        ]);
+
+        if ($settings && $settings->exam_date) {
+            // Expire at end of exam day (exam_date + 1 day - 1 second = 23:59:59 on exam day).
+            $nudge->dateexpires = $settings->exam_date + DAYSECS - 1;
+        } else {
+            // Fallback: no expiry if exam settings are missing (should not happen).
+            $nudge->dateexpires = null;
+        }
+
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $trigger->get_userid();
         $nudge->timecreated = $now;

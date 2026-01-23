@@ -123,5 +123,109 @@ function xmldb_block_nudger_upgrade($oldversion) {
         upgrade_block_savepoint(true, 2026010702, 'nudger');
     }
 
+    if ($oldversion < 2026012200) {
+        // Add priority and queueposition fields for nudge prioritization and queue management.
+        $table = new xmldb_table('block_nudger_nudges');
+
+        // Add priority field.
+        $priority = new xmldb_field('priority', XMLDB_TYPE_INTEGER, '10',
+            null, XMLDB_NOTNULL, null, '50', 'checkeditems');
+        if (!$dbman->field_exists($table, $priority)) {
+            $dbman->add_field($table, $priority);
+        }
+
+        // Add queueposition field.
+        $queuepos = new xmldb_field('queueposition', XMLDB_TYPE_INTEGER, '10',
+            null, null, null, null, 'priority');
+        if (!$dbman->field_exists($table, $queuepos)) {
+            $dbman->add_field($table, $queuepos);
+        }
+
+        // Set priorities for existing nudges based on nudgetype mapping.
+        $prioritymap = [
+            'welcome_back' => 30,               // HIGH.
+            'next_steps' => 30,                 // HIGH (can be CRITICAL with deadline < 3 days).
+            'create_team' => 30,                // HIGH.
+            'group_activity_reminder' => 30,    // HIGH.
+            'exam_prep_activate' => 30,         // HIGH.
+            'exam_personal' => 30,              // HIGH (can be CRITICAL at T-3).
+            'exam_generic' => 30,               // HIGH.
+            'forum_stats' => 50,                // NORMAL.
+            'forum_activity' => 50,             // NORMAL.
+            'forum_reaction' => 50,             // NORMAL.
+            'early_questions' => 50,            // NORMAL.
+            'lecture_active' => 50,             // NORMAL.
+        ];
+
+        foreach ($prioritymap as $type => $prio) {
+            $DB->execute(
+                "UPDATE {block_nudger_nudges}
+                 SET priority = ?
+                 WHERE " . $DB->sql_compare_text('nudgetype') . " = ?",
+                [$prio, $type]
+            );
+        }
+
+        // Set queueposition=0 for all existing nudges (displayed immediately, not queued).
+        $DB->execute(
+            "UPDATE {block_nudger_nudges}
+             SET queueposition = 0
+             WHERE state = ?",
+            [1]  // STATE_ACTIVE.
+        );
+
+        // Add index for efficient priority-based queries.
+        $index1 = new xmldb_index('userid_courseid_state_priority',
+            XMLDB_INDEX_NOTUNIQUE, ['userid', 'courseid', 'state', 'priority']);
+        if (!$dbman->index_exists($table, $index1)) {
+            $dbman->add_index($table, $index1);
+        }
+
+        // Note: userid_nudgetype_state index removed due to TEXT field length limitations.
+        // The main index userid_courseid_state_priority covers most query patterns.
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026012200, 'nudger');
+    }
+
+    if ($oldversion < 2026012204) {
+        // Migrate team_agreements table to per-user storage.
+        $table = new xmldb_table('block_nudger_team_agreements');
+
+        // Step 1: Drop the old UNIQUE key on groupid only.
+        $oldkey = new xmldb_key('groupid', XMLDB_KEY_UNIQUE, ['groupid']);
+        if ($dbman->find_key_name($table, $oldkey)) {
+            $dbman->drop_key($table, $oldkey);
+        }
+
+        // Step 2: Add userid field if it doesn't exist.
+        $useridfield = new xmldb_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0, 'id');
+        if (!$dbman->field_exists($table, $useridfield)) {
+            $dbman->add_field($table, $useridfield);
+        }
+
+        // Step 3: Migrate existing records - set userid from usermodified (the user who last saved it).
+        $DB->execute(
+            "UPDATE {block_nudger_team_agreements}
+             SET userid = usermodified
+             WHERE userid = 0 AND usermodified > 0"
+        );
+
+        // Step 4: Add new UNIQUE key on (userid, groupid).
+        $newkey = new xmldb_key('userid_groupid', XMLDB_KEY_UNIQUE, ['userid', 'groupid']);
+        if (!$dbman->find_key_name($table, $newkey)) {
+            $dbman->add_key($table, $newkey);
+        }
+
+        // Step 5: Add foreign key for userid.
+        $userkey = new xmldb_key('user', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        if (!$dbman->find_key_name($table, $userkey)) {
+            $dbman->add_key($table, $userkey);
+        }
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026012204, 'nudger');
+    }
+
     return true;
 }

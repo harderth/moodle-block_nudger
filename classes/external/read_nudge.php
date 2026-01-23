@@ -54,16 +54,31 @@ class read_nudge extends external_api {
         self::validate_context($context);
         require_capability('block/nudger:readnudge', $context);
 
+        // Process global queue (dequeue if ready).
+        self::process_queue($USER->id, $courseid);
+
         // Fetch nudges for the current user in the specified course.
-        $nudges =
-            $DB->get_records(
-                'block_nudger_nudges',
-                ['userid' => $USER->id, 'courseid' => $courseid, 'state' => nudge::STATE_ACTIVE],
-                'timecreated DESC',
-                '*',
-                0,
-                $limit
-            );
+        // Sort by priority (ASC: 10=Critical first), then by timecreated (ASC: oldest first).
+        // Only include nudges that are displayed (queueposition = 0 or NULL).
+        // Exclude expired nudges (dateexpires not null and <= now).
+        $nudges = $DB->get_records_sql(
+            "SELECT *
+             FROM {block_nudger_nudges}
+             WHERE userid = :userid
+               AND courseid = :courseid
+               AND state = :state
+               AND (queueposition = 0 OR queueposition IS NULL)
+               AND (dateexpires IS NULL OR dateexpires > :now)
+             ORDER BY priority ASC, timecreated ASC",
+            [
+                'userid' => $USER->id,
+                'courseid' => $courseid,
+                'state' => nudge::STATE_ACTIVE,
+                'now' => time(),
+            ],
+            0,
+            $limit
+        );
         $result = [];
         $loginmarker = isset($USER->currentlogin)
             ? (int)$USER->currentlogin
@@ -133,5 +148,17 @@ class read_nudge extends external_api {
      */
     public static function execute_returns(): external_value {
         return new external_value(PARAM_RAW);
+    }
+
+    /**
+     * Process global nudge queue: dequeue oldest if ready.
+     * Checks cooldown, validates space available, re-validates trigger conditions.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function process_queue(int $userid, int $courseid): void {
+        \block_nudger\local\nudge_rules::advance_queue($userid, $courseid);
     }
 }

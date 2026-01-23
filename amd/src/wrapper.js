@@ -28,7 +28,7 @@ export async function init(uniqid, course_id) {
      *
      * @type {Array<{nudgetype: string}>}
      */
-    let nudges = JSON.parse(await getNudges(3, courseid));
+    let nudges = JSON.parse(await getNudges(2, courseid));
 
     // Set count immediately to show/hide empty state before rendering.
     setNudgeCount(nudges.length);

@@ -150,25 +150,38 @@ class group_inactivity extends trigger {
     /**
      * Check if group has been inactive for more than INACTIVITY_DAYS.
      *
+     * Only counts relevant group activities:
+     * - Forum posts (eventname = '\mod_forum\event\post_created')
+     * - File uploads (target = 'course_module', action = 'created', component like 'mod_%')
+     *
      * @return bool True if group is inactive (should trigger), false otherwise
      */
     private function check_group_inactivity(): bool {
         global $DB;
 
-        // Query logstore for last activity by any group member in this course.
+        // Query logstore for last relevant activity by any group member in this course.
+        // Only count forum posts and file uploads (e.g., assignments, resources).
         $sql = "SELECT MAX(l.timecreated)
                   FROM {logstore_standard_log} l
                   JOIN {groups_members} gm ON gm.userid = l.userid
                  WHERE l.courseid = :courseid
-                   AND gm.groupid = :groupid";
+                   AND gm.groupid = :groupid
+                   AND (
+                       " . $DB->sql_compare_text('l.eventname') . " = :forumpost
+                       OR (l.target = :cmtarget AND l.action = :created AND l.component LIKE :modcomponent)
+                   )";
 
         $lastactivity = $DB->get_field_sql($sql, [
             'courseid' => $this->courseid,
             'groupid' => $this->groupid,
+            'forumpost' => '\mod_forum\event\post_created',
+            'cmtarget' => 'course_module',
+            'created' => 'created',
+            'modcomponent' => 'mod_%',
         ]);
 
         if (!$lastactivity) {
-            // No activity ever - treat as inactive.
+            // No relevant activity ever - treat as inactive.
             return true;
         }
 

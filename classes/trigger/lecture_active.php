@@ -267,10 +267,33 @@ class lecture_active extends trigger {
         // Create nudges for each eligible student.
         $count = 0;
         foreach ($students as $studentid) {
+            // Check if student can receive a new nudge (max 3 active nudges rule).
+            if (!\block_nudger\local\nudge_rules::can_trigger('lecture_active', $studentid, $courseid)) {
+                continue; // Skip this student - already at max active nudges or blocked by exclusion.
+            }
+
             $trigger = new self($courseid, $studentid, $postdata);
             if ($trigger->check()) {
-                if ($trigger->trigger_nudge()) {
+                // Check if should be queued.
+                $shouldqueue = \block_nudger\local\nudge_rules::should_queue_forum_nudge(
+                    'lecture_active',
+                    $studentid,
+                    $courseid
+                );
+
+                $nudgeid = $trigger->trigger_nudge();
+
+                if ($nudgeid) {
                     $count++;
+
+                    if ($shouldqueue) {
+                        // Update the just-created nudge to be queued.
+                        $queuepos = \block_nudger\local\nudge_rules::get_next_forum_queue_position($studentid, $courseid);
+                        $DB->set_field('block_nudger_nudges', 'queueposition', $queuepos, ['id' => $nudgeid]);
+
+                        // Enforce queue size limit.
+                        \block_nudger\local\nudge_rules::enforce_forum_queue_limit($studentid, $courseid);
+                    }
                 }
             }
         }
@@ -300,6 +323,7 @@ class lecture_active extends trigger {
 
     /**
      * Get all students in a course who have logged in within the last 48 hours.
+     * Excludes users with teacher capability (moodle/course:update).
      *
      * @param int $courseid Course ID
      * @return array Array of student user IDs
@@ -316,8 +340,16 @@ class lecture_active extends trigger {
             return [];
         }
 
-        // Get all enrolled students (users with student archetype).
-        $students = get_enrolled_users($context, '', 0, 'u.id');
+        // Get all enrolled users.
+        $enrolledusers = get_enrolled_users($context, '', 0, 'u.id');
+
+        // Filter out users with teacher capability (moodle/course:update).
+        $students = [];
+        foreach ($enrolledusers as $userid => $user) {
+            if (!has_capability('moodle/course:update', $context, $userid)) {
+                $students[$userid] = $user;
+            }
+        }
 
         // Filter by recent login (within 48 hours).
         $since = time() - (self::LOGIN_WINDOW_HOURS * HOURSECS);

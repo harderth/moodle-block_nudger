@@ -71,7 +71,10 @@ class save_team_agreement extends external_api {
         }
 
         $now = time();
-        $existing = $DB->get_record('block_nudger_team_agreements', ['groupid' => $groupid]);
+        $existing = $DB->get_record('block_nudger_team_agreements', [
+            'userid' => $USER->id,
+            'groupid' => $groupid,
+        ]);
 
         if ($existing) {
             $existing->goal = $goal;
@@ -83,6 +86,7 @@ class save_team_agreement extends external_api {
             $DB->update_record('block_nudger_team_agreements', $existing);
         } else {
             $record = (object)[
+                'userid' => $USER->id,
                 'groupid' => $groupid,
                 'courseid' => $courseid,
                 'goal' => $goal,

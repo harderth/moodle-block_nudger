@@ -140,6 +140,16 @@ class group_activity_reminder extends nudge {
     }
 
     /**
+     * Returns the priority level for group_activity_reminder nudges.
+     * Always HIGH priority according to requirements.
+     *
+     * @return int PRIORITY_HIGH (30)
+     */
+    public static function get_priority(): int {
+        return self::PRIORITY_HIGH;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Provides data for rendering a group_activity_reminder nudge.
@@ -259,7 +269,8 @@ class group_activity_reminder extends nudge {
     /**
      * Calculate days of inactivity for a group.
      *
-     * Uses logstore to find last activity by any group member in the course.
+     * Uses logstore to find last relevant activity by any group member in the course.
+     * Only counts forum posts and file uploads.
      *
      * @param int $groupid
      * @param int $courseid
@@ -272,20 +283,28 @@ class group_activity_reminder extends nudge {
             return 99; // Arbitrary high number.
         }
 
-        // Query pattern from read_team_agreement.php - finds last activity by any group member.
+        // Only count relevant group activities: forum posts and uploads.
         $sql = "SELECT MAX(l.timecreated)
                   FROM {logstore_standard_log} l
                   JOIN {groups_members} gm ON gm.userid = l.userid
                  WHERE l.courseid = :courseid
-                   AND gm.groupid = :groupid";
+                   AND gm.groupid = :groupid
+                   AND (
+                       " . $DB->sql_compare_text('l.eventname') . " = :forumpost
+                       OR (l.target = :cmtarget AND l.action = :created AND l.component LIKE :modcomponent)
+                   )";
 
         $lastactivity = $DB->get_field_sql($sql, [
             'courseid' => $courseid,
             'groupid' => $groupid,
+            'forumpost' => '\mod_forum\event\post_created',
+            'cmtarget' => 'course_module',
+            'created' => 'created',
+            'modcomponent' => 'mod_%',
         ]);
 
         if (!$lastactivity) {
-            return 99; // No activity ever.
+            return 99; // No relevant activity ever.
         }
 
         return (int)floor((time() - $lastactivity) / DAYSECS);

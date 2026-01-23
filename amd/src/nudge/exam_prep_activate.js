@@ -31,7 +31,7 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
     const form = root.querySelector('form');
     const saveButton = root.querySelector('[data-action="save"]');
     const laterButton = root.querySelector('[data-action="later"]');
-    const snoozeKey = Number(root.dataset.snoozekey || 0);
+    const snoozeUntil = Number(root.dataset.snoozeuntil || 0);
 
     if (saveButton && form) {
         saveButton.addEventListener('click', async() => {
@@ -94,7 +94,8 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
                 saveButton.disabled = true;
             }
             try {
-                await updateNudgeState(nudgeid, {snooze_login: snoozeKey});
+                // Snooze for 7 days (time-based, not login-based).
+                await updateNudgeState(nudgeid, {snooze_until: snoozeUntil});
                 root.remove();
                 decreaseNudgeCount();
             } catch (error) {

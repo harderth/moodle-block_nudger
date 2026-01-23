@@ -60,4 +60,14 @@ $tasks = [
                 'dayofweek' => '*',
                 'disabled' => 0,
         ],
+        [
+                'classname' => 'block_nudger\task\cleanup_expired_nudges',
+                'blocking' => 0,
+                'minute' => '*/15',
+                'hour' => '*',
+                'day' => '*',
+                'month' => '*',
+                'dayofweek' => '*',
+                'disabled' => 0,
+        ],
 ];

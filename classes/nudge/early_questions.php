@@ -44,18 +44,15 @@ class early_questions extends nudge {
 
     /**
      * Semester start date (must match exam_prep_activate).
+     * TODO: Make configurable via plugin settings (admin_setting_configtext).
+     * Current: 2025-12-17 (5 weeks ago) for testing - allows testing week 4,9 triggers.
      */
-    private const SEMESTER_START = '2026-03-23';
+    private const SEMESTER_START = '2025-12-17';
 
     /**
      * Debug mode: when true, uses debug semester start date.
      */
-    private const DEBUG_MODE = true;
-
-    /**
-     * Debug semester start date (used when DEBUG_MODE is true).
-     */
-    private const DEBUG_SEMESTER_START = '2025-11-01';
+    private const DEBUG_MODE = false;
 
     /**
      * User who receives the nudge.
@@ -263,7 +260,8 @@ class early_questions extends nudge {
      * @return int Current week number (0 if semester hasn't started, capped at SEMESTER_WEEKS)
      */
     private static function get_current_semester_week(): int {
-        $startdate = self::DEBUG_MODE ? self::DEBUG_SEMESTER_START : self::SEMESTER_START;
+        // TODO: Make SEMESTER_START configurable in plugin settings (admin_setting_configtext).
+        $startdate = self::SEMESTER_START;
         $semesterstart = new DateTimeImmutable($startdate);
         $now = new DateTimeImmutable("now");
 

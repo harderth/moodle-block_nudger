@@ -167,6 +167,17 @@ class next_steps extends nudge {
     }
 
     /**
+     * Returns the priority level for next_steps nudges.
+     * HIGH priority by default (can be CRITICAL if deadline < 3 days).
+     * TODO: Implement dynamic priority based on deadline proximity.
+     *
+     * @return int PRIORITY_HIGH (30)
+     */
+    public static function get_priority(): int {
+        return self::PRIORITY_HIGH;
+    }
+
+    /**
      * Calculate the current semester progress.
      *
      * @return array Array with current_week, total_weeks, percentage, label, and week_text
@@ -283,10 +294,9 @@ class next_steps extends nudge {
         }
 
         $now = time();
-        // TEMPORARY: Extended to 7 days for testing (should be 2 days in production).
-        $twodaysago = $now - (7 * DAYSECS);
+        $twodaysago = $now - (2 * DAYSECS);
 
-        // Find new materials added in the last 7 days (TODO: change back to 2 days).
+        // Find new materials added in the last 2 days that haven't been viewed yet.
         // We'll use course_modules.added to find recent content.
         $sql = "SELECT cm.id as cmid, cm.module, cm.instance, m.name as modname
                 FROM {course_modules} cm
@@ -295,11 +305,21 @@ class next_steps extends nudge {
                   AND cm.visible = 1
                   AND cm.added > :twodaysago
                   AND m.name IN ('resource', 'folder', 'page', 'url', 'book')
+                  AND NOT EXISTS (
+                      SELECT 1 FROM {logstore_standard_log} lsl
+                      WHERE lsl.userid = :userid
+                        AND lsl.courseid = :courseid2
+                        AND lsl.contextinstanceid = cm.id
+                        AND lsl.target = 'course_module'
+                        AND lsl.action = 'viewed'
+                  )
                 ORDER BY cm.added DESC
                 LIMIT 1";
 
         $module = $DB->get_record_sql($sql, [
             'courseid' => $courseid,
+            'courseid2' => $courseid,
+            'userid' => $userid,
             'twodaysago' => $twodaysago,
         ]);
 
@@ -416,6 +436,15 @@ class next_steps extends nudge {
             $material = self::get_new_material($courseid, $nudgerecord->userid);
         }
 
+        // DEBUG: Log what we got.
+        error_log("[next_steps] courseid={$courseid}, task=" . ($task ? 'YES' : 'NULL') . ", material=" . ($material ? 'YES' : 'NULL'));
+        if ($task) {
+            error_log("[next_steps] task data: " . json_encode($task));
+        }
+        if ($material) {
+            error_log("[next_steps] material data: " . json_encode($material));
+        }
+
         // Add checked state to task and material.
         if ($task) {
             $task['checked'] = $checkeditems['task'] ?? false;
@@ -439,5 +468,59 @@ class next_steps extends nudge {
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
         return $nudgecontext;
+    }
+
+    /**
+     * Deactivate next_steps nudge if user has viewed the course 3+ times since nudge creation.
+     * Called on course_viewed event.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    public static function deactivate_after_page_views(int $userid, int $courseid): void
+    {
+        global $DB;
+
+        // Find active next_steps nudges for this user/course.
+        $sql = "SELECT id, timecreated FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+
+        $records = $DB->get_records_sql($sql, [
+            'userid' => $userid,
+            'courseid' => $courseid,
+            'nudgetype' => 'next_steps',
+            'state' => nudge::STATE_ACTIVE,
+        ]);
+
+        // If no active next_steps nudge exists, nothing to do.
+        if (empty($records)) {
+            return;
+        }
+
+        foreach ($records as $record) {
+            // Count course views since nudge was created.
+            $sql_count = "SELECT COUNT(*)
+                          FROM {logstore_standard_log}
+                          WHERE userid = :userid
+                            AND courseid = :courseid
+                            AND target = 'course'
+                            AND action = 'viewed'
+                            AND timecreated > :nudge_created";
+
+            $viewcount = $DB->count_records_sql($sql_count, [
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'nudge_created' => $record->timecreated,
+            ]);
+
+            // Deactivate if 3 or more page views.
+            if ($viewcount >= 3) {
+                $DB->set_field('block_nudger_nudges', 'state', nudge::STATE_INACTIVE, ['id' => $record->id]);
+            }
+        }
     }
 }

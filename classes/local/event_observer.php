@@ -27,9 +27,13 @@ use block_nudger\trigger\forum_reaction as forum_reaction_trigger;
 use block_nudger\trigger\group_member_added as group_member_added_trigger;
 use block_nudger\trigger\lecture_active as lecture_active_trigger;
 use block_nudger\trigger\old_login_next_steps;
+use block_nudger\nudge\welcome_back;
+use block_nudger\nudge\next_steps;
 use core\event\course_viewed as course_viewed_event;
+use core\event\course_module_viewed;
 use core\event\group_member_added as group_member_added_event;
 use mod_forum\event\post_created as forum_post_created_event;
+use mod_assign\event\assessable_submitted;
 
 /**
  * Event observers for block_nudger.
@@ -62,7 +66,7 @@ class event_observer {
         // 1. Welcome-Back Trigger first (has priority over Next-Steps).
         $trigger = new course_viewed($courseid, $userid);
         $welcomebacktriggered = false;
-        if ($trigger->check()) {
+        if (nudge_rules::can_trigger('welcome_back', $userid, $courseid) && $trigger->check()) {
             $trigger->trigger_nudge();
             $welcomebacktriggered = true;
         }
@@ -70,54 +74,91 @@ class event_observer {
         // 2. Next-Steps only if Welcome-Back did not trigger.
         if (!$welcomebacktriggered) {
             $triggerns = new old_login_next_steps($courseid, $userid);
-            if ($triggerns->check()) {
+            if (nudge_rules::can_trigger('next_steps', $userid, $courseid) && $triggerns->check()) {
                 $triggerns->trigger_nudge();
             }
+
+            // Check if active next_steps nudge should be deactivated after 3 page views.
+            next_steps::deactivate_after_page_views($userid, $courseid);
         }
 
         // 3. Exam Prep Activate (Nudge 5.0) - prompts for exam date/type.
         // This runs independently of Welcome-Back and Next-Steps.
+        // Exam group is mutually exclusive (only one exam nudge at a time).
         $triggerexam = new exam_prep_activate_trigger($courseid, $userid);
-        if ($triggerexam->check()) {
+        if (nudge_rules::can_trigger('exam_prep_activate', $userid, $courseid) && $triggerexam->check()) {
             $triggerexam->trigger_nudge();
         }
 
         // 4. Exam Personal (Nudge 5.1) - T-14 & T-3 milestones.
         // Only triggers if user has exam settings and is at T-14 or T-3.
         $triggerpersonal = new exam_personal_trigger($courseid, $userid);
-        if ($triggerpersonal->check()) {
+        if (nudge_rules::can_trigger('exam_personal', $userid, $courseid) && $triggerpersonal->check()) {
             $triggerpersonal->trigger_nudge();
         }
 
         // 5. Exam Generic (Nudge 5.2) - generic fallback from week 12+.
         // Only triggers if user has NO exam settings and semester is in phase 0.
         $triggergeneric = new exam_generic_trigger($courseid, $userid);
-        if ($triggergeneric->check()) {
+        if (nudge_rules::can_trigger('exam_generic', $userid, $courseid) && $triggergeneric->check()) {
             $triggergeneric->trigger_nudge();
         }
+
+        // 6-9. Forum Nudges - special queue handling to ensure max one displayed at a time.
+        // Forum nudges: forum_stats, forum_activity, forum_reaction, early_questions.
+        // If one is active, queue the new one. After dismiss, 48h cooldown before next.
 
         // 6. Forum Stats (Nudge 6) - aggregated forum activity.
         $triggerforumstats = new forum_stats_trigger($courseid, $userid);
         if ($triggerforumstats->check()) {
-            $triggerforumstats->trigger_nudge();
+            self::handle_forum_nudge_trigger($triggerforumstats, 'forum_stats', $userid, $courseid);
         }
 
         // 7. Forum Activity (Nudge 7) - encourage posting after silent reading.
         $triggerforumactivity = new forum_activity_trigger($courseid, $userid);
         if ($triggerforumactivity->check()) {
-            $triggerforumactivity->trigger_nudge();
+            self::handle_forum_nudge_trigger($triggerforumactivity, 'forum_activity', $userid, $courseid);
         }
 
         // 8. Forum Reaction (Nudge 8) - encourage responding to repeated reads.
         $triggerforumreaction = new forum_reaction_trigger($courseid, $userid);
         if ($triggerforumreaction->check()) {
-            $triggerforumreaction->trigger_nudge();
+            self::handle_forum_nudge_trigger($triggerforumreaction, 'forum_reaction', $userid, $courseid);
         }
 
         // 9. Early Questions (Nudge 9) - encourage asking questions early (week 4 and 9).
         $triggerearlyquestions = new early_questions_trigger($courseid, $userid);
         if ($triggerearlyquestions->check()) {
-            $triggerearlyquestions->trigger_nudge();
+            self::handle_forum_nudge_trigger($triggerearlyquestions, 'early_questions', $userid, $courseid);
+        }
+    }
+
+    /**
+     * Handle forum nudge trigger with queue logic.
+     * If a forum nudge is active, queue the new one. Otherwise create immediately.
+     *
+     * @param object $trigger Trigger instance
+     * @param string $nudgetype Nudge type name
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function handle_forum_nudge_trigger($trigger, string $nudgetype, int $userid, int $courseid): void {
+        global $DB;
+
+        // Check if should be queued.
+        $shouldqueue = nudge_rules::should_queue_forum_nudge($nudgetype, $userid, $courseid);
+
+        // Always trigger - the nudge write_to_db() will set queueposition=0 by default.
+        $nudgeid = $trigger->trigger_nudge();
+
+        if ($shouldqueue && $nudgeid) {
+            // Update the just-created nudge to be queued.
+            $queuepos = nudge_rules::get_next_forum_queue_position($userid, $courseid);
+            $DB->set_field('block_nudger_nudges', 'queueposition', $queuepos, ['id' => $nudgeid]);
+
+            // Enforce queue size limit.
+            nudge_rules::enforce_forum_queue_limit($userid, $courseid);
         }
     }
 
@@ -157,6 +198,7 @@ class event_observer {
      * React to forum post_created events (Nudge 10: Lecture Active).
      *
      * When a teacher posts in a forum, create nudges for all eligible students.
+     * When a student views a forum post, deactivate welcome_back nudge.
      *
      * @param forum_post_created_event $event
      * @return void
@@ -172,24 +214,82 @@ class event_observer {
         }
 
         $courseid = (int)($event->courseid ?? 0);
-        $teacherid = (int)($event->userid ?? 0);
+        $userid = (int)($event->userid ?? 0);
         $postid = (int)($event->objectid ?? 0);
         $discussionid = (int)($event->other['discussionid'] ?? 0);
         $forumid = (int)($event->other['forumid'] ?? 0);
         $postcreated = (int)($event->timecreated ?? time());
 
-        if ($courseid <= 0 || $teacherid <= 0 || $postid <= 0) {
+        if ($courseid <= 0 || $userid <= 0 || $postid <= 0) {
             return;
         }
 
-        // Create nudges for all eligible students in batch.
-        lecture_active_trigger::create_for_eligible_students(
-            $courseid,
-            $teacherid,
-            $postid,
-            $discussionid,
-            $forumid,
-            $postcreated
-        );
+        // Check if user is a teacher or student.
+        $context = \context_course::instance($courseid);
+        $isteacher = has_capability('moodle/course:update', $context, $userid);
+
+        if ($isteacher) {
+            // Teacher post: Create lecture_active nudges for eligible students.
+            lecture_active_trigger::create_for_eligible_students(
+                $courseid,
+                $userid,
+                $postid,
+                $discussionid,
+                $forumid,
+                $postcreated
+            );
+        }
+    }
+
+    /**
+     * React to course_module_viewed events.
+     * Deactivates welcome_back nudges when user views course content (materials, forums).
+     *
+     * @param course_module_viewed $event
+     * @return void
+     */
+    public static function course_module_viewed(course_module_viewed $event): void {
+        if (during_initial_install()) {
+            return;
+        }
+        if (!get_config('block_nudger', 'version')) {
+            return;
+        }
+
+        $courseid = (int)($event->courseid ?? 0);
+        $userid = (int)($event->userid ?? 0);
+
+        if ($courseid <= 0 || $userid <= 0) {
+            return;
+        }
+
+        // Deactivate welcome_back nudge when viewing course content.
+        welcome_back::deactivate_on_interaction($userid, $courseid);
+    }
+
+    /**
+     * React to assignment submission events.
+     * Deactivates welcome_back nudges when user submits an assignment.
+     *
+     * @param assessable_submitted $event
+     * @return void
+     */
+    public static function submission_created(assessable_submitted $event): void {
+        if (during_initial_install()) {
+            return;
+        }
+        if (!get_config('block_nudger', 'version')) {
+            return;
+        }
+
+        $courseid = (int)($event->courseid ?? 0);
+        $userid = (int)($event->userid ?? 0);
+
+        if ($courseid <= 0 || $userid <= 0) {
+            return;
+        }
+
+        // Deactivate welcome_back nudge on submission.
+        welcome_back::deactivate_on_interaction($userid, $courseid);
     }
 }

@@ -5,7 +5,7 @@
  * @module block_nudger/nudge/create_team
  */
 
-import {dismissNudge, saveTeamAgreement, updateNudgeState} from 'block_nudger/repository';
+import {dismissNudge, saveTeamAgreement} from 'block_nudger/repository';
 import {decreaseNudgeCount, refreshTeamAgreement} from 'block_nudger/wrapper';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
@@ -32,7 +32,6 @@ export function init(uniqid, nudgeid, infoContext) {
     const laterButton = root.querySelector('[data-action="later"]');
 
     const groupId = Number(root.dataset.groupid || 0);
-    const snoozeKey = Number(root.dataset.snoozekey || 0);
 
     if (saveButton && form) {
         saveButton.addEventListener('click', async() => {
@@ -72,17 +71,25 @@ export function init(uniqid, nudgeid, infoContext) {
 
     if (laterButton) {
         laterButton.addEventListener('click', async() => {
+            if (!groupId) {
+                // eslint-disable-next-line no-console
+                console.error('[block_nudger] Missing group id for team agreement save.');
+                return;
+            }
             laterButton.disabled = true;
             if (saveButton) {
                 saveButton.disabled = true;
             }
             try {
-                await updateNudgeState(nudgeid, {snooze_login: snoozeKey});
+                // Save empty agreement so the team agreement component stays visible.
+                await saveTeamAgreement(groupId, '', '', '');
+                await dismissNudge(nudgeid);
                 root.remove();
                 decreaseNudgeCount();
+                await refreshTeamAgreement();
             } catch (error) {
                 // eslint-disable-next-line no-console
-                console.error('[block_nudger] Error snoozing team agreement:', error);
+                console.error('[block_nudger] Error saving empty team agreement:', error);
             } finally {
                 if (document.body.contains(laterButton)) {
                     laterButton.disabled = false;

@@ -31,6 +31,11 @@ $observers = [
         'priority' => 9999,
     ],
     [
+        'eventname' => '\core\event\course_module_viewed',
+        'callback' => '\block_nudger\local\event_observer::course_module_viewed',
+        'priority' => 9999,
+    ],
+    [
         'eventname' => '\core\event\group_member_added',
         'callback' => '\block_nudger\local\event_observer::group_member_added',
         'priority' => 9999,
@@ -38,6 +43,11 @@ $observers = [
     [
         'eventname' => '\mod_forum\event\post_created',
         'callback' => '\block_nudger\local\event_observer::forum_post_created',
+        'priority' => 9999,
+    ],
+    [
+        'eventname' => '\mod_assign\event\assessable_submitted',
+        'callback' => '\block_nudger\local\event_observer::submission_created',
         'priority' => 9999,
     ],
 ];

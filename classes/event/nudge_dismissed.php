@@ -36,10 +36,13 @@ class nudge_dismissed extends \core\event\base {
     public static function create_from_nudge(int $nudgeid) {
         global $DB;
         $nudgerec = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], 'courseid');
+        if (!$nudgerec) {
+            throw new \coding_exception("Nudge with id {$nudgeid} does not exist");
+        }
         if ($nudgerec->courseid == null) {
             $data['contextid'] = context_system::instance()->id;
         } else {
-            $data['contextid'] = $context = context_course::instance($nudgerec->courseid)->id;
+            $data['contextid'] = context_course::instance($nudgerec->courseid)->id;
         }
         $data['objectid'] = $nudgeid;
         return self::create($data);

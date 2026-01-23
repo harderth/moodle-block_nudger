@@ -37,15 +37,18 @@ class nudge_triggered extends base {
     public static function create_from_nudge(int $nudgeid) {
         global $DB;
         $nudgerec = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        if (!$nudgerec) {
+            throw new \coding_exception("Nudge with id {$nudgeid} does not exist");
+        }
         if ($nudgerec->courseid == null) {
             $data['contextid'] = context_system::instance()->id;
         } else {
-            $data['contextid'] = $context = context_course::instance($nudgerec->courseid)->id;
+            $data['contextid'] = context_course::instance($nudgerec->courseid)->id;
         }
         $data['objectid'] = $nudgeid;
         $data['other'] = [
                 'nudgetype' => $nudgerec->nudgetype,
-                'triggredby' => $nudgerec->triggerinfo,
+                'triggeredby' => $nudgerec->triggerinfo,
                 'groupid' => $nudgerec->groupid ?? null,
         ];
         return self::create($data);
@@ -66,9 +69,12 @@ class nudge_triggered extends base {
      * @return string
      */
     public function get_description() {
+        $triggeredby = $this->data['other']['triggeredby'] ??
+                       $this->data['other']['triggredby'] ??
+                       'unknown';
         return "The nudge with id {$this->objectid} " .
-            "of type {$this->data["other"]["nudgetype"]} " .
-            "was triggered by {$this->data["other"]["triggeredby"]}.";
+            "of type {$this->data['other']['nudgetype']} " .
+            "was triggered by {$triggeredby}.";
     }
 
     /**

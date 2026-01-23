@@ -18,15 +18,21 @@
                 <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
                 <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
                 <FIELD NAME="checkeditems" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="priority" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="50" SEQUENCE="false" COMMENT="Priority level: 10=Critical, 30=High, 50=Normal"/>
+                <FIELD NAME="queueposition" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Queue position: NULL=not queued, 0=displayed, 1+=queued"/>
             </FIELDS>
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
                 <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>
             </KEYS>
+            <INDEXES>
+                <INDEX NAME="userid_courseid_state_priority" UNIQUE="false" FIELDS="userid,courseid,state,priority" COMMENT="Efficient retrieval and sorting by priority"/>
+            </INDEXES>
         </TABLE>
-        <TABLE NAME="block_nudger_team_agreements" COMMENT="team agreement data per group">
+        <TABLE NAME="block_nudger_team_agreements" COMMENT="team agreement data per user and group">
             <FIELDS>
                 <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+                <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
                 <FIELD NAME="groupid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
                 <FIELD NAME="courseid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
                 <FIELD NAME="goal" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
@@ -39,7 +45,8 @@
             </FIELDS>
             <KEYS>
                 <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
-                <KEY NAME="groupid" TYPE="unique" FIELDS="groupid"/>
+                <KEY NAME="userid_groupid" TYPE="unique" FIELDS="userid,groupid"/>
+                <KEY NAME="user" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
                 <KEY NAME="group" TYPE="foreign" FIELDS="groupid" REFTABLE="groups" REFFIELDS="id"/>
                 <KEY NAME="course" TYPE="foreign" FIELDS="courseid" REFTABLE="course" REFFIELDS="id"/>
                 <KEY NAME="usermodified" TYPE="foreign" FIELDS="usermodified" REFTABLE="user" REFFIELDS="id"/>

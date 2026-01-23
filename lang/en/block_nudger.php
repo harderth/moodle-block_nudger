@@ -94,6 +94,7 @@ $string['nudge_dismissed_notice_title'] = 'Hinweis entfernt';
 $string['invalidgroup'] = 'Ungültige Gruppe angegeben.';
 
 $string['task_check_group_inactivity'] = 'Check group inactivity and trigger reminders';
+$string['task_cleanup_expired_nudges'] = 'Clean up expired nudges';
 $string['group_activity_reminder_title'] = 'Gruppentreffen: {$a}';
 $string['group_activity_reminder_tip_header'] = 'Ein kurzes Gespräch hält euch auf Kurs:';
 $string['group_activity_reminder_question_1'] = 'Stand der Dinge klären?';

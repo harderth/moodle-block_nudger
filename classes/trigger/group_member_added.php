@@ -70,7 +70,7 @@ class group_member_added extends trigger {
      * - Valid group/user/course
      * - Group belongs to course
      * - User is member of the group
-     * - No existing create_team nudge for this group
+     * - No existing create_team nudge for this user in this group
      * - No saved agreement for this group
      *
      * @return bool
@@ -92,12 +92,14 @@ class group_member_added extends trigger {
             return false;
         }
 
-        // Skip if a create_team nudge already exists for this group.
+        // Skip if this user already has a create_team nudge for this group.
         $sql = "SELECT 1
                   FROM {block_nudger_nudges}
-                 WHERE groupid = :groupid
+                 WHERE userid = :userid
+                   AND groupid = :groupid
                    AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype";
         $exists = $DB->record_exists_sql($sql, [
+            'userid' => $this->userid,
             'groupid' => $this->groupid,
             'nudgetype' => 'create_team',
         ]);
@@ -105,8 +107,11 @@ class group_member_added extends trigger {
             return false;
         }
 
-        // Skip if an agreement already exists for this group.
-        if ($DB->record_exists('block_nudger_team_agreements', ['groupid' => $this->groupid])) {
+        // Skip if this user already has an agreement for this group.
+        if ($DB->record_exists('block_nudger_team_agreements', [
+            'userid' => $this->userid,
+            'groupid' => $this->groupid,
+        ])) {
             return false;
         }
 

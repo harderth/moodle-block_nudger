@@ -169,9 +169,7 @@ class forum_reaction extends trigger {
         global $DB;
 
         $sql = "SELECT objectid AS discussionid,
-                       COUNT(*) AS views,
-                       MIN(timecreated) AS firstview,
-                       MAX(timecreated) AS lastview
+                       COUNT(*) AS views
                   FROM {logstore_standard_log}
                  WHERE userid = :userid
                    AND courseid = :courseid
@@ -179,7 +177,8 @@ class forum_reaction extends trigger {
                    AND action = :action
                    AND target = :target
                    AND objectid > 0
-              GROUP BY objectid";
+              GROUP BY objectid
+                HAVING COUNT(*) >= :minviews";
 
         $records = $DB->get_records_sql($sql, [
             'userid' => $this->userid,
@@ -187,6 +186,7 @@ class forum_reaction extends trigger {
             'component' => 'mod_forum',
             'action' => 'viewed',
             'target' => 'discussion',
+            'minviews' => self::MIN_VIEWS,
         ]);
 
         if (!$records) {
@@ -194,19 +194,11 @@ class forum_reaction extends trigger {
         }
 
         $candidate = null;
+        $candidatelastview = 0;
+
         foreach ($records as $record) {
-            $views = (int)$record->views;
-            if ($views < self::MIN_VIEWS) {
-                continue;
-            }
-
-            $firstview = (int)$record->firstview;
-            $lastview = (int)$record->lastview;
-            if (($lastview - $firstview) < self::MIN_VIEW_GAP_SECONDS) {
-                continue;
-            }
-
             $discussionid = (int)$record->discussionid;
+
             $discussionmeta = $this->get_discussion_meta($discussionid);
             if (!$discussionmeta) {
                 continue;
@@ -216,23 +208,98 @@ class forum_reaction extends trigger {
                 continue;
             }
 
-            if ($candidate === null || $lastview > $candidate['lastview']) {
+            if (!$this->has_valid_view_spacing($discussionid)) {
+                continue;
+            }
+
+            $lastview = $this->get_last_view_time($discussionid);
+            if ($candidate === null || $lastview > $candidatelastview) {
                 $candidate = [
                     'discussionid' => $discussionid,
                     'forumid' => $discussionmeta['forumid'],
-                    'viewcount' => $views,
-                    'lastview' => $lastview,
+                    'viewcount' => (int)$record->views,
                 ];
+                $candidatelastview = $lastview;
             }
         }
 
-        if (!$candidate) {
-            return null;
+        return $candidate;
+    }
+
+    /**
+     * Check if views of a discussion are properly spaced (>4h between consecutive views).
+     *
+     * @param int $discussionid
+     * @return bool True if all consecutive views are >=4h apart
+     */
+    private function has_valid_view_spacing(int $discussionid): bool {
+        global $DB;
+
+        $sql = "SELECT timecreated
+                  FROM {logstore_standard_log}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND component = :component
+                   AND action = :action
+                   AND target = :target
+                   AND objectid = :discussionid
+              ORDER BY timecreated ASC";
+
+        $views = $DB->get_records_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'component' => 'mod_forum',
+            'action' => 'viewed',
+            'target' => 'discussion',
+            'discussionid' => $discussionid,
+        ]);
+
+        if (count($views) < self::MIN_VIEWS) {
+            return false;
         }
 
-        unset($candidate['lastview']);
+        $viewtimes = array_map(function($view) {
+            return (int)$view->timecreated;
+        }, array_values($views));
 
-        return $candidate;
+        for ($i = 1; $i < count($viewtimes); $i++) {
+            $gap = $viewtimes[$i] - $viewtimes[$i - 1];
+            if ($gap < self::MIN_VIEW_GAP_SECONDS) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Get the timestamp of the most recent view of a discussion.
+     *
+     * @param int $discussionid
+     * @return int Timestamp of last view, or 0 if none found
+     */
+    private function get_last_view_time(int $discussionid): int {
+        global $DB;
+
+        $sql = "SELECT MAX(timecreated) AS lastview
+                  FROM {logstore_standard_log}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND component = :component
+                   AND action = :action
+                   AND target = :target
+                   AND objectid = :discussionid";
+
+        $result = $DB->get_field_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'component' => 'mod_forum',
+            'action' => 'viewed',
+            'target' => 'discussion',
+            'discussionid' => $discussionid,
+        ]);
+
+        return $result ? (int)$result : 0;
     }
 
     /**

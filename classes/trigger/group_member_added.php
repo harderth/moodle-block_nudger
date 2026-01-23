@@ -108,10 +108,12 @@ class group_member_added extends trigger {
         }
 
         // Skip if this user already has an agreement for this group.
-        if ($DB->record_exists('block_nudger_team_agreements', [
-            'userid' => $this->userid,
-            'groupid' => $this->groupid,
-        ])) {
+        if (
+            $DB->record_exists('block_nudger_team_agreements', [
+                'userid' => $this->userid,
+                'groupid' => $this->groupid,
+            ])
+        ) {
             return false;
         }
 

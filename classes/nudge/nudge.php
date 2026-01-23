@@ -58,7 +58,11 @@ abstract class nudge {
      * Priority levels for nudge display ordering.
      */
     final public const PRIORITY_CRITICAL = 10;
+
+    /** Priority level: High priority */
     final public const PRIORITY_HIGH = 30;
+
+    /** Priority level: Normal priority */
     final public const PRIORITY_NORMAL = 50;
 
     /**

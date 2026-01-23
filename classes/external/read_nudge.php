@@ -102,14 +102,18 @@ class read_nudge extends external_api {
                 $checkeditems = json_decode($nudge->checkeditems, true);
                 if (json_last_error() === JSON_ERROR_NONE) {
                     // Login-based snooze (for Nudge 3: create_team).
-                    if (isset($checkeditems['snooze_login']) &&
-                        (int)$checkeditems['snooze_login'] === $loginmarker) {
+                    if (
+                        isset($checkeditems['snooze_login']) &&
+                        (int)$checkeditems['snooze_login'] === $loginmarker
+                    ) {
                         continue;
                     }
 
                     // Time-based snooze (for Nudge 4: group_activity_reminder).
-                    if (isset($checkeditems['snooze_until']) &&
-                        time() < (int)$checkeditems['snooze_until']) {
+                    if (
+                        isset($checkeditems['snooze_until']) &&
+                        time() < (int)$checkeditems['snooze_until']
+                    ) {
                         continue;
                     }
                 }

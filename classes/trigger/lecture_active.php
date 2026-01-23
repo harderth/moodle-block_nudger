@@ -21,8 +21,6 @@ use block_nudger\nudge\lecture_active as lecture_active_nudge;
 use block_nudger\nudge\nudge;
 use context_course;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Trigger for Nudge 10: Lecture Active.
  *
@@ -365,7 +363,7 @@ class lecture_active extends trigger {
         }
 
         // Build query with IN clause.
-        list($insql, $params) = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED);
+        [$insql, $params] = $DB->get_in_or_equal($studentids, SQL_PARAMS_NAMED);
         $params['eventname'] = '\core\event\user_loggedin';
         $params['since'] = $since;
 

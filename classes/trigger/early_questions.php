@@ -21,8 +21,6 @@ use block_nudger\nudge\early_questions as early_questions_nudge;
 use block_nudger\nudge\nudge;
 use DateTimeImmutable;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Trigger for Nudge 9: Early Questions Encouragement.
  *

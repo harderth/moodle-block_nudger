@@ -20,8 +20,6 @@ use block_nudger\event\nudge_triggered;
 use block_nudger\nudge\forum_activity as forum_activity_nudge;
 use block_nudger\nudge\nudge;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Trigger for Nudge 7: Forum activity encouragement.
  *

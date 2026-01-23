@@ -20,8 +20,6 @@ use block_nudger\event\nudge_triggered;
 use block_nudger\nudge\forum_stats as forum_stats_nudge;
 use block_nudger\nudge\nudge;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Trigger for Nudge 6: Aggregated forum statistics.
  *

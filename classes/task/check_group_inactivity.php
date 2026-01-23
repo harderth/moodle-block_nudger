@@ -30,7 +30,6 @@ use core\task\scheduled_task;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class check_group_inactivity extends scheduled_task {
-
     /**
      * {@inheritDoc}
      *

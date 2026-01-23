@@ -18,8 +18,6 @@ namespace block_nudger\nudge;
 
 use block_nudger\trigger\trigger;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Exam Personal Nudge (5.1) - Personalized exam preparation.
  *
@@ -31,7 +29,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_personal extends nudge {
-
     /**
      * Returns the nudge type identifier.
      *
@@ -118,7 +115,7 @@ class exam_personal extends nudge {
             // Fallback if settings are missing (should not happen).
             return [
                 'title' => get_string('exam_personal_title', 'block_nudger'),
-                'icon' => "\xF0\x9F\x93\x9A",  // 📚.
+                'icon' => "\xF0\x9F\x93\x9A", // 📚.
                 'error' => 'Exam settings not found',
             ];
         }
@@ -174,7 +171,7 @@ class exam_personal extends nudge {
             'userid' => $nudgerecord->userid,
             'nudgetype' => 'exam_personal',
             'title' => get_string('exam_personal_title', 'block_nudger'),
-            'icon' => "\xF0\x9F\x93\x9A",  // 📚.
+            'icon' => "\xF0\x9F\x93\x9A", // 📚.
             'triggerdate' => $triggerdate,
             'days_left' => $daysleft,
             'countdown_text' => $countdowntext,

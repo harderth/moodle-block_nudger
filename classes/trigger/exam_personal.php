@@ -19,8 +19,6 @@ namespace block_nudger\trigger;
 use block_nudger\nudge\nudge;
 use block_nudger\nudge\exam_personal as exam_personal_nudge;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Exam Personal Trigger (5.1) - Triggers personalized exam preparation nudge.
  *
@@ -31,7 +29,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_personal extends trigger {
-
     /**
      * User who viewed the course.
      *

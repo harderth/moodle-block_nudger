@@ -31,7 +31,6 @@ use core\task\scheduled_task;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class cleanup_expired_nudges extends scheduled_task {
-
     /**
      * {@inheritDoc}
      *
@@ -72,9 +71,12 @@ class cleanup_expired_nudges extends scheduled_task {
         // Set state to inactive (preserve history, don't delete).
         $count = 0;
         foreach ($expirednudges as $nudge) {
-            $DB->set_field('block_nudger_nudges', 'state',
+            $DB->set_field(
+                'block_nudger_nudges',
+                'state',
                 nudge::STATE_INACTIVE,
-                ['id' => $nudge->id]);
+                ['id' => $nudge->id]
+            );
             nudge_dismissed::create_from_nudge($nudge->id)->trigger();
             $count++;
         }

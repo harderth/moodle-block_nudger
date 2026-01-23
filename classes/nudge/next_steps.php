@@ -207,8 +207,11 @@ class next_steps extends nudge {
             'total_weeks' => self::SEMESTER_WEEKS,
             'percentage' => $percentage,
             'label' => get_string('next_steps_semester_progress', 'block_nudger'),
-            'week_text' => get_string('next_steps_week_of', 'block_nudger',
-                (object)['current' => $currentweek, 'total' => self::SEMESTER_WEEKS]),
+            'week_text' => get_string(
+                'next_steps_week_of',
+                'block_nudger',
+                (object)['current' => $currentweek, 'total' => self::SEMESTER_WEEKS]
+            ),
         ];
     }
 
@@ -437,12 +440,12 @@ class next_steps extends nudge {
         }
 
         // DEBUG: Log what we got.
-        error_log("[next_steps] courseid={$courseid}, task=" . ($task ? 'YES' : 'NULL') . ", material=" . ($material ? 'YES' : 'NULL'));
+        debugging("[next_steps] courseid={$courseid}, task=" . ($task ? 'YES' : 'NULL') . ", material=" . ($material ? 'YES' : 'NULL'));
         if ($task) {
-            error_log("[next_steps] task data: " . json_encode($task));
+            debugging("[next_steps] task data: " . json_encode($task));
         }
         if ($material) {
-            error_log("[next_steps] material data: " . json_encode($material));
+            debugging("[next_steps] material data: " . json_encode($material));
         }
 
         // Add checked state to task and material.
@@ -502,7 +505,7 @@ class next_steps extends nudge {
 
         foreach ($records as $record) {
             // Count course views since nudge was created.
-            $sql_count = "SELECT COUNT(*)
+            $sqlcount = "SELECT COUNT(*)
                           FROM {logstore_standard_log}
                           WHERE userid = :userid
                             AND courseid = :courseid
@@ -510,7 +513,7 @@ class next_steps extends nudge {
                             AND action = 'viewed'
                             AND timecreated > :nudge_created";
 
-            $viewcount = $DB->count_records_sql($sql_count, [
+            $viewcount = $DB->count_records_sql($sqlcount, [
                 'userid' => $userid,
                 'courseid' => $courseid,
                 'nudge_created' => $record->timecreated,

@@ -398,8 +398,11 @@ class read_team_agreement extends external_api {
      */
     private static function format_activity_text(?int $lastactivity): string {
         if (empty($lastactivity)) {
-            return get_string('create_team_last_activity', 'block_nudger',
-                get_string('create_team_no_activity', 'block_nudger'));
+            return get_string(
+                'create_team_last_activity',
+                'block_nudger',
+                get_string('create_team_no_activity', 'block_nudger')
+            );
         }
 
         $now = time();

@@ -16,8 +16,6 @@
 
 namespace block_nudger\helpers;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Assignment progress helper class.
  *
@@ -29,7 +27,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class assignment_progress {
-
     /**
      * Calculates assignment completion progress for a user in a course.
      *
@@ -59,10 +56,10 @@ class assignment_progress {
         $assignments = $DB->get_records_sql($sql, ['courseid' => $courseid]);
 
         // Debug logging (can be removed later).
-        error_log("assignment_progress: Found " . count($assignments) . " assignments for course $courseid");
+        debugging("assignment_progress: Found " . count($assignments) . " assignments for course $courseid");
         if (count($assignments) > 0) {
             foreach ($assignments as $a) {
-                error_log("  - Assignment: {$a->name} (ID: {$a->id}, CMID: {$a->cmid})");
+                debugging("  - Assignment: {$a->name} (ID: {$a->id}, CMID: {$a->cmid})");
             }
         }
 

@@ -144,7 +144,7 @@ class forum_activity extends nudge {
         ];
 
         $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
-        $logs = array_filter($logs, function($log) {
+        $logs = array_filter($logs, function ($log) {
             if (empty($log->other)) {
                 return false;
             }
@@ -179,8 +179,11 @@ class forum_activity extends nudge {
             'icon' => '💬',
             'title' => get_string('forum_activity_title', 'block_nudger'),
             'triggerdate' => self::format_trigger_date((int)$nudgerecord->timecreated),
-            'stats_prefix' => get_string('forum_activity_stats_prefix', 'block_nudger',
-                self::format_weeks_text($firstvisit)),
+            'stats_prefix' => get_string(
+                'forum_activity_stats_prefix',
+                'block_nudger',
+                self::format_weeks_text($firstvisit)
+            ),
             'reads' => $reads,
             'reads_label' => self::format_reads_label($reads),
             'reads_suffix' => get_string('forum_activity_read_suffix', 'block_nudger'),

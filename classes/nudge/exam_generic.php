@@ -18,8 +18,6 @@ namespace block_nudger\nudge;
 
 use block_nudger\trigger\trigger;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Exam Generic Nudge (5.2) - Generic exam preparation.
  *
@@ -31,7 +29,6 @@ defined('MOODLE_INTERNAL') || die();
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_generic extends nudge {
-
     /**
      * Returns the nudge type identifier.
      *
@@ -131,7 +128,7 @@ class exam_generic extends nudge {
             'userid' => $nudgerecord->userid,
             'nudgetype' => 'exam_generic',
             'title' => get_string('exam_generic_title', 'block_nudger'),
-            'icon' => "\xF0\x9F\x93\x9A",  // 📚.
+            'icon' => "\xF0\x9F\x93\x9A", // 📚.
             'triggerdate' => $triggerdate,
             'has_no_exam_date' => true,
             'warning_text' => get_string('exam_generic_warning', 'block_nudger'),

@@ -65,7 +65,7 @@ class dismiss_nudge extends external_api {
         ]);
 
         // Ownership check: verify the nudge belongs to the current user.
-        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], 'userid, courseid, nudgetype', MUST_EXIST);
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], '*', MUST_EXIST);
         if ((int)$nudge->userid !== (int)$USER->id) {
             throw new \moodle_exception('error:cannotdismissnudge', 'block_nudger');
         }
@@ -75,7 +75,19 @@ class dismiss_nudge extends external_api {
         self::validate_context($context);
         require_capability('block/nudger:editnudge', $context);
 
-        $DB->update_record('block_nudger_nudges', ['id' => $nudgeid, 'state' => nudge::STATE_INACTIVE, 'timemodified' => time()]);
+        // Special handling for exam_prep_activate: phase-based expiry.
+        $dateexpires = null;
+        if ($nudge->nudgetype === 'exam_prep_activate') {
+            $dateexpires = self::calculate_exam_prep_activate_expiry();
+        }
+
+        $DB->update_record('block_nudger_nudges', [
+            'id' => $nudgeid,
+            'state' => nudge::STATE_INACTIVE,
+            'dateexpires' => $dateexpires,
+            'timemodified' => time(),
+        ]);
+
         nudge_dismissed::create_from_nudge($nudgeid)->trigger();
 
         // Set 72h cooldown for ALL nudge types (global cooldown).
@@ -85,6 +97,32 @@ class dismiss_nudge extends external_api {
         \block_nudger\local\nudge_rules::advance_queue($nudge->userid, $nudge->courseid);
 
         return true;
+    }
+
+    /**
+     * Calculate expiry time for exam_prep_activate nudge based on semester phase.
+     *
+     * - Dismiss in Phase 1 (weeks 1-6): expires at start of week 7 (Phase 2 begins)
+     * - Dismiss in Phase 2 (weeks 7-11): expires at start of week 12 (fallback to exam_generic)
+     *
+     * @return int Timestamp when the dismissed nudge should expire
+     */
+    private static function calculate_exam_prep_activate_expiry(): int {
+        $phase = \block_nudger\nudge\exam_prep_activate::get_current_phase();
+        $currentweek = \block_nudger\nudge\exam_prep_activate::get_current_semester_week();
+
+        if ($phase === 1) {
+            // Phase 1: expire at start of week 7.
+            $targetweek = 7;
+        } else {
+            // Phase 2 or later: expire at start of week 12.
+            $targetweek = 12;
+        }
+
+        // Calculate weeks to wait.
+        $weekstowait = max(0, $targetweek - $currentweek);
+
+        return time() + ($weekstowait * 7 * DAYSECS);
     }
 
     /**

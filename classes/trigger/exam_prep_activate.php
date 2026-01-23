@@ -95,6 +95,26 @@ class exam_prep_activate extends trigger {
             'state' => nudge::STATE_ACTIVE,
         ]);
 
+        // Also check if there's a dismissed nudge that hasn't expired yet.
+        $sql = "SELECT id, dateexpires FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state
+                   AND dateexpires IS NOT NULL
+                   AND dateexpires > :now";
+        $dismissed = $DB->get_record_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'exam_prep_activate',
+            'state' => nudge::STATE_INACTIVE,
+            'now' => time(),
+        ]);
+
+        if ($dismissed) {
+            return false; // Still in dismiss period.
+        }
+
         if ($existing) {
             // Check if user has snoozed (time-based: 7 days).
             $checkeditems = !empty($existing->checkeditems)

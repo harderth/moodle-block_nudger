@@ -672,7 +672,9 @@ class welcome_back extends nudge {
      */
     protected static function get_t_data(stdClass $nudgerecord): array {
         global $USER;
-        debugging('[block_nudger][welcome_back] test log: nudgeid=' . ($nudgerecord->id ?? 'n/a') . ', userid=' . ($nudgerecord->userid ?? 'n/a'));
+        $nudgeid = $nudgerecord->id ?? 'n/a';
+        $userid = $nudgerecord->userid ?? 'n/a';
+        debugging("[block_nudger][welcome_back] test log: nudgeid={$nudgeid}, userid={$userid}");
         $nudgecontext = [];
         $nudgecontext["nudgeid"] = $nudgerecord->id;
         $nudgecontext["userid"] = $nudgerecord->userid;

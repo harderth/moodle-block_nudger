@@ -86,23 +86,17 @@ class exam_generic extends nudge {
      * @return array Template context data
      */
     public static function get_t_data(\stdClass $nudgerecord): array {
-        // Calculate progress using helper.
         $progress = \block_nudger\helpers\assignment_progress::calculate_progress(
             $nudgerecord->userid,
             $nudgerecord->courseid
         );
 
-        // Determine phase (early = week 12-13, late = week 14+).
         $week = exam_prep_activate::get_current_semester_week();
         $phase = ($week >= 14) ? 'late' : 'early';
 
-        // Get generic tip based on phase.
         $generictip = self::get_generic_tip($phase);
-
-        // Get recommended steps (same for both phases).
         $recommendedsteps = self::get_recommended_steps();
 
-        // Calculate time since trigger.
         $then = new \DateTimeImmutable("@$nudgerecord->timecreated");
         $now = new \DateTimeImmutable("now");
         $diff = $now->diff($then, true);
@@ -144,7 +138,6 @@ class exam_generic extends nudge {
             ],
         ];
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 

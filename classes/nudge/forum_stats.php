@@ -307,8 +307,9 @@ class forum_stats extends nudge {
     /**
      * Count read forum posts (total read events) in the stats window.
      *
-     * @param int $courseid
-     * @param int $since
+     * @param int $courseid Course ID
+     * @param int $since Timestamp to count from
+     * @param int $contextid Context ID
      * @return int
      */
     private static function count_read_posts(int $courseid, int $since, int $contextid): int {

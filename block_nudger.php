@@ -26,7 +26,6 @@ class block_nudger extends block_base {
      * Initializes class member variables.
      */
     public function init() {
-        // Needed by Moodle to differentiate between blocks.
         $this->title = get_string('pluginname', 'block_nudger');
     }
 
@@ -55,9 +54,6 @@ class block_nudger extends block_base {
         if (!empty($this->config->text)) {
             $this->content->text = $this->config->text;
         } else {
-            // Render the wrapper template (where nudges will be inserted later).
-            // The template includes JavaScript to add interaction and load nudges.
-            // Should the template need data, add it to $context.
             $context = [
                 'uniqid' => uniqid(),
                 'courseid' => $this->page->course->id,

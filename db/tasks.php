@@ -41,16 +41,6 @@ defined('MOODLE_INTERNAL') || die();
 
 $tasks = [
         [
-                'classname' => 'block_nudger\task\every_minute',
-                'blocking' => 0,
-                'minute' => '*',
-                'hour' => '*',
-                'day' => '*',
-                'month' => '*',
-                'dayofweek' => '*',
-                'disabled' => 1,
-        ],
-        [
                 'classname' => 'block_nudger\task\check_group_inactivity',
                 'blocking' => 0,
                 'minute' => '0',

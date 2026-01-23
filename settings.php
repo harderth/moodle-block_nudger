@@ -26,10 +26,6 @@
 defined('MOODLE_INTERNAL') || die();
 
 if ($hassiteconfig) {
-    $settings = new admin_settingpage('block_nudger_settings', new lang_string('pluginname', 'block_nudger'));
-
-    if ($ADMIN->fulltree) {
-        // TO-DO: Define actual plugin settings page and add it to the tree - {@link https://docs.moodle.org/dev/Admin_settings}.
-        // Placeholder for future settings.
-    }
+    // TO-DO: Define actual plugin settings page and add it to the tree - {@link https://docs.moodle.org/dev/Admin_settings}.
+    // $settings = new admin_settingpage('block_nudger_settings', new lang_string('pluginname', 'block_nudger'));
 }

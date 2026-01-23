@@ -440,7 +440,9 @@ class next_steps extends nudge {
         }
 
         // DEBUG: Log what we got.
-        debugging("[next_steps] courseid={$courseid}, task=" . ($task ? 'YES' : 'NULL') . ", material=" . ($material ? 'YES' : 'NULL'));
+        $taskstatus = $task ? 'YES' : 'NULL';
+        $materialstatus = $material ? 'YES' : 'NULL';
+        debugging("[next_steps] courseid={$courseid}, task={$taskstatus}, material={$materialstatus}");
         if ($task) {
             debugging("[next_steps] task data: " . json_encode($task));
         }

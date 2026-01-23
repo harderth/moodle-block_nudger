@@ -62,9 +62,11 @@ class save_exam_settings extends external_api {
             throw new \invalid_parameter_exception('Invalid exam type. Must be klausur or portfolio.');
         }
 
-        // Validate exam date is in the future.
-        if ($examdate <= time()) {
-            throw new \invalid_parameter_exception('Exam date must be in the future.');
+        // Validate exam date is not in the past (allow today).
+        // Use start of today as the minimum allowed date.
+        $todaystart = strtotime('today');
+        if ($examdate < $todaystart) {
+            throw new \invalid_parameter_exception('Exam date cannot be in the past.');
         }
 
         // Security checks.

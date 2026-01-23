@@ -128,7 +128,7 @@ class exam_generic extends nudge {
             'userid' => $nudgerecord->userid,
             'nudgetype' => 'exam_generic',
             'title' => get_string('exam_generic_title', 'block_nudger'),
-            'icon' => "\xF0\x9F\x93\x9A", // 📚.
+            'icon' => "\xF0\x9F\x93\x9A", // Books emoji.
             'triggerdate' => $triggerdate,
             'has_no_exam_date' => true,
             'warning_text' => get_string('exam_generic_warning', 'block_nudger'),

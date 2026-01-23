@@ -1,11 +1,11 @@
-<div class="block_nudger_settings_modal" id="block_nudger_settings_modal_{{uniqid}}" style="display: none;">
-    <div class="block_nudger_settings_modal_overlay" data-action="close-modal"></div>
-    <div class="block_nudger_settings_modal_container">
-        <div class="block_nudger_settings_modal_header">
+<div class="block_nudger_settings_modal block_nudger_modal" id="block_nudger_settings_modal_{{uniqid}}" style="display: none;">
+    <div class="block_nudger_modal_overlay" data-action="close-modal"></div>
+    <div class="block_nudger_modal_container block_nudger_settings_modal_container">
+        <div class="block_nudger_modal_header">
             <h3>{{title}}</h3>
-            <button class="block_nudger_settings_modal_close" data-action="close-modal" aria-label="Close">&times;</button>
+            <button class="block_nudger_modal_close" data-action="close-modal" aria-label="Close">&times;</button>
         </div>
-        <div class="block_nudger_settings_modal_body">
+        <div class="block_nudger_modal_body">
             <div class="block_nudger_toggle_container">
                 <label class="block_nudger_toggle_label">
                     <input type="checkbox" id="block_nudger_disable_toggle_{{uniqid}}" {{#disabled}}checked{{/disabled}} />
@@ -14,7 +14,7 @@
             </div>
             <p class="block_nudger_settings_explanation">{{explanation}}</p>
         </div>
-        <div class="block_nudger_settings_modal_footer">
+        <div class="block_nudger_modal_footer block_nudger_settings_modal_footer">
             <button class="block_nudger_btn block_nudger_btn--secondary" data-action="close-modal">{{cancel_text}}</button>
             <button class="block_nudger_btn block_nudger_btn--primary" data-action="save-settings">{{save_text}}</button>
         </div>

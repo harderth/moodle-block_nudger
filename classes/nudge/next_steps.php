@@ -478,8 +478,7 @@ class next_steps extends nudge {
      * @param int $courseid Course ID
      * @return void
      */
-    public static function deactivate_after_page_views(int $userid, int $courseid): void
-    {
+    public static function deactivate_after_page_views(int $userid, int $courseid): void {
         global $DB;
 
         // Find active next_steps nudges for this user/course.

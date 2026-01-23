@@ -86,8 +86,7 @@ class welcome_back extends nudge {
     /**
      * Private constructor used internally in static factory methods.
      */
-    private function __construct()
-    {
+    private function __construct() {
     }
 
     /**
@@ -98,8 +97,7 @@ class welcome_back extends nudge {
      * @param trigger $trigger
      * @return self
      */
-    public static function from_trigger(trigger $trigger): self
-    {
+    public static function from_trigger(trigger $trigger): self {
         global $USER;
         $now = time();
         $nudge = new welcome_back();
@@ -122,8 +120,7 @@ class welcome_back extends nudge {
      *
      * @return bool
      */
-    public static function is_cancelled(): bool
-    {
+    public static function is_cancelled(): bool {
         global $DB, $USER;
         $oneweekago = (new DateTimeImmutable("now"))->sub(DateInterval::createFromDateString('1 week'))->format("U");
         $where = implode(' AND ', [
@@ -138,7 +135,7 @@ class welcome_back extends nudge {
             'component' => "block_nudger",
             'target' => "nudge",
             'action' => "triggered",
-            'oneweekago' => $oneweekago
+            'oneweekago' => $oneweekago,
         ];
 
         $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
@@ -155,8 +152,7 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return void
      */
-    public static function deactivate_on_interaction(int $userid, int $courseid): void
-    {
+    public static function deactivate_on_interaction(int $userid, int $courseid): void {
         global $DB;
 
         // Find active welcome_back nudges for this user/course.
@@ -206,14 +202,13 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return int Number of days since last access
      */
-    private static function calculate_user_absence_days(int $userid, int $courseid): int
-    {
+    private static function calculate_user_absence_days(int $userid, int $courseid): int {
         global $DB, $USER;
 
         // Try to get last access for this specific course.
         $lastaccess = $DB->get_record('user_lastaccess', [
             'userid' => $userid,
-            'courseid' => $courseid
+            'courseid' => $courseid,
         ]);
 
         if ($lastaccess && $lastaccess->timeaccess > 0) {
@@ -241,8 +236,7 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return int Number of new resources
      */
-    private static function calculate_new_materials_count(int $userid, int $courseid): int
-    {
+    private static function calculate_new_materials_count(int $userid, int $courseid): int {
         global $DB;
 
         if (self::DEBUG_RELAXED_COUNTS) {
@@ -253,7 +247,7 @@ class welcome_back extends nudge {
                       AND cm.visible = 1";
 
             return (int)$DB->count_records_sql($sql, [
-                'courseid' => $courseid
+                'courseid' => $courseid,
             ]);
         }
 
@@ -295,8 +289,7 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return int Number of new forum posts
      */
-    private static function calculate_new_forum_posts_count(int $userid, int $courseid): int
-    {
+    private static function calculate_new_forum_posts_count(int $userid, int $courseid): int {
         global $DB;
 
         if (self::DEBUG_RELAXED_COUNTS) {
@@ -307,7 +300,7 @@ class welcome_back extends nudge {
                     WHERE f.course = :courseid";
 
             return (int)$DB->count_records_sql($sql, [
-                'courseid' => $courseid
+                'courseid' => $courseid,
             ]);
         }
 
@@ -326,7 +319,7 @@ class welcome_back extends nudge {
         return (int)$DB->count_records_sql($sql, [
             'courseid' => $courseid,
             'userid' => $userid,
-            'userid2' => $userid
+            'userid2' => $userid,
         ]);
     }
 
@@ -338,8 +331,7 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return array Array of material objects
      */
-    private static function get_materials_list(int $userid, int $courseid): array
-    {
+    private static function get_materials_list(int $userid, int $courseid): array {
         global $DB, $OUTPUT;
 
         $basequery = "SELECT cm.id as cmid, r.id, r.name, r.timemodified
@@ -395,9 +387,11 @@ class welcome_back extends nudge {
                 'timemodified_formatted' => userdate($record->timemodified, '%d.%m.%Y %H:%M'),
                 'modname' => $modname,
                 'iconhtml' => '📄',
-                'url' => (new \moodle_url('/mod/resource/view.php',
-                    ['id' => $record->cmid]))->out(false),
-                'hasbutton' => true
+                'url' => (new \moodle_url(
+                    '/mod/resource/view.php',
+                    ['id' => $record->cmid]
+                ))->out(false),
+                'hasbutton' => true,
             ];
         }
 
@@ -412,8 +406,7 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return array Array of forum post objects
      */
-    private static function get_forum_posts_list(int $userid, int $courseid): array
-    {
+    private static function get_forum_posts_list(int $userid, int $courseid): array {
         global $DB, $PAGE;
 
         $basequery = "SELECT fp.id, fp.subject, fp.message, fp.created,
@@ -448,7 +441,7 @@ class welcome_back extends nudge {
                 'firstname' => $record->firstname,
                 'lastname' => $record->lastname,
                 'picture' => $record->picture,
-                'email' => $record->email
+                'email' => $record->email,
             ];
 
             $userpicture = new \user_picture($user);
@@ -467,9 +460,11 @@ class welcome_back extends nudge {
                 'created_formatted' => userdate($record->created, '%d.%m.%Y %H:%M'),
                 'author' => fullname($user),
                 'authorpicture' => $OUTPUT->user_picture($user, ['size' => 40, 'link' => false]),
-                'url' => (new \moodle_url('/mod/forum/discuss.php',
-                    ['d' => $record->discussionid, '#' => 'p' . $record->id]))->out(false),
-                'isforum' => true
+                'url' => (new \moodle_url(
+                    '/mod/forum/discuss.php',
+                    ['d' => $record->discussionid, '#' => 'p' . $record->id]
+                ))->out(false),
+                'isforum' => true,
             ];
         }
 
@@ -534,8 +529,7 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return array Array of announcement objects
      */
-    private static function get_announcements_list(int $userid, int $courseid): array
-    {
+    private static function get_announcements_list(int $userid, int $courseid): array {
         global $DB;
 
         $basequery = "SELECT fp.id, fp.subject, fp.message, fp.created,
@@ -571,7 +565,7 @@ class welcome_back extends nudge {
 
             $user = (object)[
                 'firstname' => $record->firstname,
-                'lastname' => $record->lastname
+                'lastname' => $record->lastname,
             ];
 
             $announcements[] = (object)[
@@ -580,9 +574,11 @@ class welcome_back extends nudge {
                 'message' => '',
                 'created_formatted' => userdate($record->created, '%d.%m.%Y %H:%M'),
                 'author' => fullname($user),
-                'url' => (new \moodle_url('/mod/forum/discuss.php',
-                    ['d' => $record->discussionid, '#' => 'p' . $record->id]))->out(false),
-                'isannouncement' => true
+                'url' => (new \moodle_url(
+                    '/mod/forum/discuss.php',
+                    ['d' => $record->discussionid, '#' => 'p' . $record->id]
+                ))->out(false),
+                'isannouncement' => true,
             ];
         }
 
@@ -596,15 +592,17 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return array Recommendation array with icon, label, text, and optionally url
      */
-    private static function get_next_deadline_recommendation(int $userid, int $courseid): array
-    {
+    private static function get_next_deadline_recommendation(int $userid, int $courseid): array {
         // Use the existing assignment_progress helper to get pending items.
         $progress = \block_nudger\helpers\assignment_progress::calculate_progress($userid, $courseid);
 
         // Filter out overdue items - only show upcoming deadlines.
-        $upcomingitems = array_filter($progress['pending_items'], function($item) {
-            return $item['days_left'] >= 0;
-        });
+        $upcomingitems = array_filter(
+            $progress['pending_items'],
+            function ($item) {
+                return $item['days_left'] >= 0;
+            }
+        );
 
         if (empty($upcomingitems)) {
             // No upcoming assignments - show positive fallback.
@@ -643,8 +641,7 @@ class welcome_back extends nudge {
      *
      * @return array Context for info modal template
      */
-    public static function get_info_context(): array
-    {
+    public static function get_info_context(): array {
         return [
             'data_section' => [
                 'title' => get_string('info_modal_data_title', 'block_nudger'),
@@ -673,10 +670,9 @@ class welcome_back extends nudge {
      * @param stdClass $nudgerecord
      * @return array
      */
-    protected static function get_t_data(stdClass $nudgerecord): array
-    {
+    protected static function get_t_data(stdClass $nudgerecord): array {
         global $USER;
-        error_log('[block_nudger][welcome_back] test log: nudgeid=' . ($nudgerecord->id ?? 'n/a') . ', userid=' . ($nudgerecord->userid ?? 'n/a'));
+        debugging('[block_nudger][welcome_back] test log: nudgeid=' . ($nudgerecord->id ?? 'n/a') . ', userid=' . ($nudgerecord->userid ?? 'n/a'));
         $nudgecontext = [];
         $nudgecontext["nudgeid"] = $nudgerecord->id;
         $nudgecontext["userid"] = $nudgerecord->userid;
@@ -727,15 +723,15 @@ class welcome_back extends nudge {
                 "title" => "Neue Materialien",
                 "subtitle" => "Zur Übersicht",
                 "counter" => $materialscount,
-                "type" => "materials"
+                "type" => "materials",
             ],
             [
                 "icon" => "💬",
                 "title" => "Forenbeiträge",
                 "subtitle" => "Zum Forum",
                 "counter" => $forumpostscount,
-                "type" => "forum"
-            ]
+                "type" => "forum",
+            ],
         ];
 
         // Add info modal context.

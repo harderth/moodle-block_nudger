@@ -37,14 +37,21 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     // Generate a unique ID for this modal instance.
     const modalId = 'modal_' + Date.now();
 
+    // Convert disabled state to enabled state for positive logic UI.
+    const currentlyEnabled = !currentlyDisabled;
+
     const context = {
         uniqid: modalId,
-        title: await getString('settings_modal_title', 'block_nudger'),
-        toggle_label: await getString('settings_disable_toggle', 'block_nudger'),
-        explanation: await getString('settings_disable_explanation', 'block_nudger'),
-        save_text: await getString('settings_save', 'block_nudger'),
-        cancel_text: await getString('settings_cancel', 'block_nudger'),
-        disabled: currentlyDisabled,
+        title: await getString('pluginname', 'block_nudger'),
+        toggle_label: currentlyEnabled
+            ? await getString('settings_toggle_active', 'block_nudger')
+            : await getString('settings_toggle_inactive', 'block_nudger'),
+        toggle_hint: currentlyEnabled
+            ? await getString('settings_toggle_hint_deactivate', 'block_nudger')
+            : await getString('settings_toggle_hint_activate', 'block_nudger'),
+        explanation: await getString('settings_enable_explanation', 'block_nudger'),
+        save_text: await getString('settings_done', 'block_nudger'),
+        enabled: currentlyEnabled,
     };
 
     // Render modal template.
@@ -55,25 +62,40 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     wrapper.innerHTML = html;
     document.body.appendChild(wrapper);
 
-    // Get the modal element from the wrapper (first child) and toggle by class/type.
+    // Get the modal element from the wrapper.
     const modal = wrapper.querySelector('.block_nudger_settings_modal');
-    const toggleInput = wrapper.querySelector('input[type="checkbox"]');
+    const toggleInput = wrapper.querySelector('.block_nudger_toggle_input');
+    const toggleRow = wrapper.querySelector('.block_nudger_toggle_row');
 
-    // eslint-disable-next-line no-console
-    console.log('[block_nudger] Modal found:', modal, 'Toggle found:', toggleInput);
-
-    if (!modal || !toggleInput) {
+    if (!modal || !toggleInput || !toggleRow) {
         // eslint-disable-next-line no-console
-        console.error('[block_nudger] Settings modal elements not found', modal, toggleInput);
+        console.error('[block_nudger] Settings modal elements not found');
         return;
     }
 
-    // Show modal - remove style attribute and set display.
+    // Show modal.
     modal.removeAttribute('style');
     modal.style.display = 'flex';
 
-    // eslint-disable-next-line no-console
-    console.log('[block_nudger] Modal display set to:', modal.style.display);
+    // Toggle row click handler (toggle the checkbox and update UI).
+    toggleRow.addEventListener('click', async() => {
+        toggleInput.checked = !toggleInput.checked;
+        toggleRow.classList.toggle('block_nudger_toggle_row--active', toggleInput.checked);
+
+        // Update toggle label and hint text.
+        const labelEl = toggleRow.querySelector('.block_nudger_toggle_row_label');
+        const hintEl = toggleRow.querySelector('.block_nudger_toggle_row_hint');
+        if (labelEl) {
+            labelEl.textContent = toggleInput.checked
+                ? await getString('settings_toggle_active', 'block_nudger')
+                : await getString('settings_toggle_inactive', 'block_nudger');
+        }
+        if (hintEl) {
+            hintEl.textContent = toggleInput.checked
+                ? await getString('settings_toggle_hint_deactivate', 'block_nudger')
+                : await getString('settings_toggle_hint_activate', 'block_nudger');
+        }
+    });
 
     // Close handlers.
     const closeButtons = modal.querySelectorAll('[data-action="close-modal"]');
@@ -87,7 +109,8 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     // Save handler.
     const saveButton = modal.querySelector('[data-action="save-settings"]');
     saveButton.addEventListener('click', async() => {
-        const newDisabledState = toggleInput.checked;
+        // Invert: enabled (checked) means NOT disabled.
+        const newDisabledState = !toggleInput.checked;
 
         try {
             await updateUserSettings(courseid, newDisabledState);

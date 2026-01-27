@@ -6,7 +6,8 @@
  * Prefix: --bn- (block nudger)
  */
 
-.block_nudger {
+.block_nudger,
+.block_nudger_modal {
     /* ===================
        COLORS
        =================== */
@@ -111,6 +112,47 @@
     background: #f7f8f9;
     margin: calc(-1 * var(--bn-space-md));
     padding: 0;
+}
+
+.block_nudger_wrapper--disabled {
+    background: transparent;
+    margin: 0;
+    padding: 0;
+}
+
+/* Hide Moodle block chrome when disabled - high specificity to override Bootstrap */
+section.block.block_nudger:has(.block_nudger_wrapper--disabled),
+.block.card.block_nudger:has(.block_nudger_wrapper--disabled) {
+    background: transparent;
+    background-color: transparent;
+    border: none;
+    border-width: 0;
+    box-shadow: none;
+}
+
+section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
+.block.card.block_nudger:has(.block_nudger_wrapper--disabled) .card-body {
+    padding: 4px;
+}
+
+/* Disabled card with its own border */
+.block_nudger_disabled_card {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #ffffff;
+    padding: 12px 16px;
+    cursor: pointer;
+    transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.block_nudger_disabled_card:hover {
+    border-color: #0052cc;
+    box-shadow: 0 2px 8px rgba(0, 82, 204, 0.15);
 }
 
 .block_nudger_wrapper_header {
@@ -2373,63 +2415,150 @@
     text-align: center;
 }
 
-/* Settings Modal Specific */
+/* ===================
+   SETTINGS MODAL
+   =================== */
+
 .block_nudger_settings_modal_container {
-    max-width: 500px;
+    max-width: 420px;
 }
 
-.block_nudger_settings_modal_footer {
-    justify-content: flex-end;
-}
-
-.block_nudger_toggle_container {
-    margin-bottom: 16px;
-}
-
-.block_nudger_toggle_label {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    cursor: pointer;
-    font-size: 15px;
-    color: #374151;
-}
-
-.block_nudger_toggle_label input[type="checkbox"] {
-    width: 20px;
-    height: 20px;
-    cursor: pointer;
-    accent-color: #3b82f6;
-}
-
-.block_nudger_settings_explanation {
+.block_nudger_settings_description {
     font-size: 14px;
-    color: #6b7280;
-    line-height: var(--bn-leading-relaxed);
-    margin: 0;
+    color: #4b5563;
+    line-height: 1.6;
+    margin: 0 0 20px 0;
 }
 
-.block_nudger_disabled_notice {
-    padding: 12px 16px;
+/* Toggle Row - klickbare Box mit Border */
+.block_nudger_toggle_row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
-    background: #f9fafb;
-    border-radius: 6px;
+    gap: 16px;
+    padding: 16px;
+    border-radius: 8px;
+    border: 2px solid #e0e0e0;
+    background-color: #ffffff;
+    cursor: pointer;
+    transition: all 200ms ease;
 }
 
-.block_nudger_disabled_message {
-    font-size: 13px;
-    color: var(--bn-gray-darker);
-    margin: 0;
+.block_nudger_toggle_row:hover {
+    border-color: #9ca3af;
 }
 
-.block_nudger_disabled_notice .block_nudger_btn {
-    padding: 6px 12px;
+.block_nudger_toggle_row--active {
+    background-color: #f0fdf4;
+    border-color: #059669;
+}
+
+.block_nudger_toggle_row--active:hover {
+    border-color: #059669;
+}
+
+.block_nudger_toggle_input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.block_nudger_toggle_row_content {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+}
+
+.block_nudger_toggle_row_label {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.block_nudger_toggle_row_hint {
     font-size: 12px;
-    white-space: nowrap;
+    color: #6b7280;
 }
+
+/* Toggle Switch - iOS Style */
+.block_nudger_toggle_track {
+    position: relative;
+    width: 50px;
+    height: 28px;
+    background-color: #d1d5db;
+    border-radius: 14px;
+    transition: background-color 200ms ease;
+    flex-shrink: 0;
+}
+
+.block_nudger_toggle_row--active .block_nudger_toggle_track {
+    background-color: #059669;
+}
+
+.block_nudger_toggle_thumb {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 24px;
+    height: 24px;
+    background-color: #ffffff;
+    border-radius: 50%;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+    transition: transform 200ms ease;
+}
+
+.block_nudger_toggle_row--active .block_nudger_toggle_thumb {
+    transform: translateX(22px);
+}
+
+/* Settings Modal Footer */
+.block_nudger_settings_modal_footer {
+    justify-content: stretch;
+}
+
+.block_nudger_settings_modal_footer .block_nudger_btn {
+    flex: 1;
+}
+
+/* ===================
+   DISABLED STATE CARD
+   =================== */
+
+.block_nudger_disabled_card_content {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.block_nudger_disabled_card_icon {
+    font-size: 20px;
+    line-height: 1;
+}
+
+.block_nudger_disabled_card_text {
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+}
+
+.block_nudger_disabled_card_title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+}
+
+.block_nudger_disabled_card_status {
+    font-size: 12px;
+    color: #6b7280;
+}
+
+.block_nudger_disabled_card_arrow {
+    font-size: 12px;
+    color: #9ca3af;
+}
+
 
 /* Body scroll lock */
 body.block_nudger_modal_open {

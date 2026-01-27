@@ -38,12 +38,16 @@
 
 {{#disabled}}
 <div class="block_nudger_wrapper block_nudger_wrapper--disabled" data-disabled="true" data-courseid="{{courseid}}">
-    <div class="block_nudger_disabled_notice">
-        <span class="block_nudger_disabled_message">{{#str}}settings_disabled_message, block_nudger{{/str}}</span>
-        <button class="block_nudger_btn block_nudger_btn--primary" id="block_nudger_reactivate_btn">
-            {{#str}}settings_reactivate, block_nudger{{/str}}
-        </button>
-    </div>
+    <button class="block_nudger_disabled_card" id="block_nudger_reactivate_btn">
+        <div class="block_nudger_disabled_card_content">
+            <span class="block_nudger_disabled_card_icon">💤</span>
+            <div class="block_nudger_disabled_card_text">
+                <span class="block_nudger_disabled_card_title">{{#str}}pluginname, block_nudger{{/str}}</span>
+                <span class="block_nudger_disabled_card_status">{{#str}}settings_status_inactive, block_nudger{{/str}}</span>
+            </div>
+        </div>
+        <i class="fa fa-chevron-right block_nudger_disabled_card_arrow"></i>
+    </button>
 </div>
 {{/disabled}}
 {{^disabled}}

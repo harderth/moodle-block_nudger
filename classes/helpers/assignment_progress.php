@@ -87,7 +87,7 @@ class assignment_progress {
             $submitted = $DB->get_record_sql($sqlsubmit, [
                 'assignid' => $assign->id,
                 'userid' => $userid,
-            ]);
+            ], IGNORE_MULTIPLE);
 
             if ($submitted) {
                 $completed++;
@@ -201,7 +201,7 @@ class assignment_progress {
             $submitted = $DB->get_record_sql($sqlsubmit, [
                 'assignid' => $assign->id,
                 'userid' => $userid,
-            ]);
+            ], IGNORE_MULTIPLE);
 
             // Generate URL.
             $url = (new \moodle_url('/mod/assign/view.php', ['id' => $assign->cmid]))->out(false);

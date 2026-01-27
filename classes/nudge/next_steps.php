@@ -257,7 +257,7 @@ class next_steps extends nudge {
             'courseid' => $courseid,
             'now' => $now,
             'sevendays' => $sevendays,
-        ]);
+        ], IGNORE_MULTIPLE);
 
         if (!$assignment) {
             return null;
@@ -324,7 +324,7 @@ class next_steps extends nudge {
             'courseid2' => $courseid,
             'userid' => $userid,
             'twodaysago' => $twodaysago,
-        ]);
+        ], IGNORE_MULTIPLE);
 
         if (!$module) {
             return null;

@@ -323,7 +323,8 @@ class nudge_rules {
                     'userid' => $userid,
                     'courseid' => $courseid,
                     'state' => nudge::STATE_ACTIVE,
-                ]
+                ],
+                IGNORE_MULTIPLE
             );
 
             if ($oldest) {
@@ -372,7 +373,8 @@ class nudge_rules {
                     'userid' => $userid,
                     'courseid' => $courseid,
                     'state' => nudge::STATE_ACTIVE,
-                ]
+                ],
+                IGNORE_MULTIPLE
             );
 
             if ($oldest) {
@@ -550,7 +552,7 @@ class nudge_rules {
             'userid' => $userid,
             'courseid' => $courseid,
             'state' => nudge::STATE_ACTIVE,
-        ]);
+        ], IGNORE_MULTIPLE);
 
         if (!$nextnudge) {
             return false; // Queue is empty.
@@ -602,7 +604,7 @@ class nudge_rules {
             'userid' => $userid,
             'courseid' => $courseid,
             'state' => nudge::STATE_ACTIVE,
-        ]);
+        ], IGNORE_MULTIPLE);
 
         if (!$nextnudge) {
             return false; // Queue is empty.

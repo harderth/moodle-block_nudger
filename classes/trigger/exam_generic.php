@@ -92,7 +92,7 @@ class exam_generic extends trigger {
             'courseid' => $this->courseid,
             'nudgetype' => 'exam_generic',
             'state' => nudge::STATE_ACTIVE,
-        ]);
+        ], IGNORE_MULTIPLE);
 
         if ($existing) {
             return false;

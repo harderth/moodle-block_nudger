@@ -107,7 +107,7 @@ class exam_personal extends trigger {
             'courseid' => $this->courseid,
             'nudgetype' => 'exam_personal',
             'state' => nudge::STATE_ACTIVE,
-        ]);
+        ], IGNORE_MULTIPLE);
 
         if ($existing) {
             return false;

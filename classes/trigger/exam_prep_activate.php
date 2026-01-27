@@ -93,7 +93,7 @@ class exam_prep_activate extends trigger {
             'courseid' => $this->courseid,
             'nudgetype' => 'exam_prep_activate',
             'state' => nudge::STATE_ACTIVE,
-        ]);
+        ], IGNORE_MULTIPLE);
 
         // Also check if there's a dismissed nudge that hasn't expired yet.
         $sql = "SELECT id, dateexpires FROM {block_nudger_nudges}
@@ -109,7 +109,7 @@ class exam_prep_activate extends trigger {
             'nudgetype' => 'exam_prep_activate',
             'state' => nudge::STATE_INACTIVE,
             'now' => time(),
-        ]);
+        ], IGNORE_MULTIPLE);
 
         if ($dismissed) {
             return false; // Still in dismiss period.

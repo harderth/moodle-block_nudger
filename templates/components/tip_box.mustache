@@ -6,11 +6,18 @@
 
     Context variables:
     * variant - Color variant: 'blue', 'orange', 'gray' (default: 'blue')
-    * icon - Emoji or icon character (e.g., '⏱️', '💡')
+    * icon - Emoji or icon character
     * header - Bold heading text (optional)
     * content - Main content (can be string or HTML)
     * list_items - Array of list items (optional, for bullet lists)
-}}
+
+    Example context (json):
+    {
+        "variant": "blue",
+        "icon": "💡",
+        "header": "Tipp",
+        "content": "Hier ist ein hilfreicher Tipp."
+    }
 
     Example usages:
     1. With header and list (Nudge 4: Group Activity Reminder):

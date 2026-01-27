@@ -20,6 +20,27 @@
     * discussionurl - URL to specific discussion
     * button_forum - "Forum öffnen"
     * button_posts - "Aktuelle Beiträge ansehen"
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "courseid": 2,
+        "nudgetype": "lecture_active",
+        "title": "Dozent im Kurs aktiv",
+        "icon": "💬",
+        "triggerdate": "10 Minuten",
+        "teachername": "Prof. Müller",
+        "hourssince": 2,
+        "lastupdated": "Letzte Aktivität: vor 2 Std.",
+        "intro": "Dein Dozent hat heute Beiträge im Kurs-Forum beantwortet.",
+        "tip": "Ein guter Zeitpunkt für deine Fragen.",
+        "forumurl": "/mod/forum/view.php?id=123",
+        "showdiscussionbutton": true,
+        "discussionurl": "/mod/forum/discuss.php?d=456",
+        "button_forum": "Forum öffnen",
+        "button_posts": "Aktuelle Beiträge ansehen"
+    }
 }}
 
 <div id="block_nudger_lecture_active-{{uniqid}}"

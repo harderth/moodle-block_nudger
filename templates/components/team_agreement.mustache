@@ -29,8 +29,26 @@
     * next_meeting_display - Next meeting display text
     * next_meeting_value - Next meeting input value (datetime-local)
     * next_meeting_suggestion - Suggested next meeting display text
-    * last_activity_text - "Letzte Aktivitaet: vor X"
+    * last_activity_text - "Letzte Aktivität: vor X"
     * collapsed - Whether to render collapsed state
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "groupid": 10,
+        "groupname": "Gruppe A",
+        "loginmarker": "marker123",
+        "members": [
+            {"fullname": "Max Mustermann", "initials": "MM", "avatarurl": ""}
+        ],
+        "goal": "Projekt erfolgreich abschließen",
+        "responsibilities": "Jeder bearbeitet einen Teil",
+        "next_meeting_display": "Freitag, 14:00",
+        "next_meeting_value": "2025-02-01T14:00",
+        "next_meeting_suggestion": "Freitag, 14:00",
+        "last_activity_text": "Letzte Aktivität: vor 2 Tagen",
+        "collapsed": false
+    }
 }}
 
 <div id="block_nudger_team_agreement-{{uniqid}}"

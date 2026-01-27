@@ -32,6 +32,29 @@
     * pending_items - Array of pending assignment objects
     * has_pending_items - Boolean flag for pending items existence
     * tip_box - Object with title and content
+
+    Example context (json):
+    {
+        "nudgeid": 1,
+        "uniqid": "abc123",
+        "courseid": 2,
+        "title": "Prüfungsvorbereitung",
+        "icon": "📚",
+        "has_no_exam_date": true,
+        "warning_text": "Kein Prüfungstermin hinterlegt",
+        "progress": {
+            "completed": 3,
+            "total": 10,
+            "percentage": 30
+        },
+        "recommended_steps": ["Materialien durcharbeiten", "Übungsaufgaben lösen"],
+        "has_pending_items": false,
+        "pending_items": [],
+        "tip_box": {
+            "header": "Tipp",
+            "content": "Beginnen Sie frühzeitig mit der Vorbereitung."
+        }
+    }
 }}
 <div class="block_nudger_nudge block_nudger_nudge--exam_generic" data-nudger-type="nudge" data-nudgeid="{{nudgeid}}" id="block-nudger-nudge-{{uniqid}}">
 

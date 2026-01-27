@@ -14,6 +14,27 @@
     * question - "Möchtest du auch etwas beitragen?"
     * options - Array of list items with icon, title, url
     * forumurl - URL to course forum
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "courseid": 2,
+        "nudgetype": "forum_activity",
+        "title": "Du nutzt das Forum sehr aktiv!",
+        "icon": "💬",
+        "triggerdate": "5 Minuten",
+        "stats_prefix": "In 4 Wochen hast du",
+        "reads": 25,
+        "reads_label": "Beiträge",
+        "reads_suffix": "gelesen.",
+        "question": "Möchtest du auch etwas beitragen?",
+        "options": [
+            {"icon": "✍️", "title": "Eigene Frage stellen", "url": "/mod/forum/post.php?forum=1"},
+            {"icon": "💬", "title": "Auf Beitrag antworten", "url": "/mod/forum/view.php?id=123"}
+        ],
+        "forumurl": "/mod/forum/view.php?id=123"
+    }
 }}
 
 <div id="block_nudger_forum_activity-{{uniqid}}"

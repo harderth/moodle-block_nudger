@@ -36,6 +36,27 @@
     * responsibilities - Prefilled responsibilities text
     * next_meeting_value - Prefilled next meeting value (datetime-local)
     * next_meeting_suggestion - Suggested next meeting display text
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "nudgetype": "create_team",
+        "triggerdate": "5 Minuten",
+        "title": "Teamvereinbarung erstellen",
+        "groupid": 10,
+        "groupname": "Gruppe A",
+        "snoozekey": "create_team_10",
+        "totalmembercount": 3,
+        "members": [
+            {"fullname": "Max Mustermann", "firstname": "Max", "initials": "MM", "avatarurl": "", "islast": false},
+            {"fullname": "Anna Schmidt", "firstname": "Anna", "initials": "AS", "avatarurl": "", "islast": true, "hasmoremembercount": false}
+        ],
+        "goal": "",
+        "responsibilities": "",
+        "next_meeting_value": "2025-02-01T14:00",
+        "next_meeting_suggestion": "Freitag, 14:00"
+    }
 }}
 
 <div id="block_nudger_create_team-{{uniqid}}"

@@ -9,7 +9,7 @@
     * courseid - Course ID
     * userid - User ID
     * nudgetype - "early_questions"
-    * icon - Speech bubble emoji (💬)
+    * icon - Speech bubble emoji
     * title - "Frühzeitige Fragen stellen lohnt sich!"
     * triggerdate - "X Minuten/Stunden/Tagen"
     * info_text - Explanation text for info button
@@ -20,6 +20,25 @@
     * forum_url - URL to course forum
     * teacher_profile_url - URL to teacher profile page
     * has_teacher - Boolean, true if teacher profile is available
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "courseid": 2,
+        "userid": 3,
+        "nudgetype": "early_questions",
+        "icon": "💬",
+        "title": "Frühzeitige Fragen stellen lohnt sich!",
+        "triggerdate": "5 Minuten",
+        "intro_text": "Fragen früh im Semester zu stellen hat viele Vorteile.",
+        "advantages_title": "Frühzeitige Fragen bedeutet oft:",
+        "advantages": ["Schnellere Antworten", "Besseres Verständnis"],
+        "motivation": "Welche Frage beschäftigt dich gerade?",
+        "forum_url": "/mod/forum/view.php?id=123",
+        "has_teacher": true,
+        "teacher_profile_url": "/user/profile.php?id=456"
+    }
 }}
 
 <div id="block_nudger_early_questions-{{uniqid}}"

@@ -13,6 +13,24 @@
     * has_data_section - Boolean flag
     * has_purpose_section - Boolean flag
     * has_notice_section - Boolean flag
+
+    Example context (json):
+    {
+        "modal_id": "info_modal_abc123",
+        "title": "Informationen zu diesem Nudge",
+        "has_data_section": true,
+        "data_section": {
+            "title": "Verwendete Daten",
+            "items": ["Letzter Login", "Kursaktivität"]
+        },
+        "has_purpose_section": true,
+        "purpose_section": {
+            "title": "Zweck",
+            "content": "Dieser Nudge hilft Ihnen, auf dem Laufenden zu bleiben."
+        },
+        "has_notice_section": false,
+        "footer_text": "Ihre Daten werden vertraulich behandelt."
+    }
 }}
 
 {{#modal_id}}

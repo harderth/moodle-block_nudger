@@ -12,6 +12,18 @@
     * toggle_hint - Hint text below toggle label
     * save_text - Save button text
     * enabled - Boolean: true if nudges are currently enabled
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "title": "Einstellungen",
+        "subtitle": "Nudges konfigurieren",
+        "explanation": "Hier können Sie Nudges für diesen Kurs aktivieren oder deaktivieren.",
+        "toggle_label": "Nudges aktivieren",
+        "toggle_hint": "Erhalten Sie personalisierte Hinweise",
+        "save_text": "Speichern",
+        "enabled": true
+    }
 }}
 
 <div class="block_nudger_settings_modal block_nudger_modal" id="block_nudger_settings_modal_{{uniqid}}" role="dialog" aria-modal="true" aria-labelledby="block_nudger_settings_modal_title_{{uniqid}}" style="display: none;">
@@ -33,7 +45,7 @@
             <p class="block_nudger_settings_description">{{explanation}}</p>
 
             <div class="block_nudger_toggle_row {{#enabled}}block_nudger_toggle_row--active{{/enabled}}" id="block_nudger_toggle_row_{{uniqid}}">
-                <input type="checkbox" id="block_nudger_enable_toggle_{{uniqid}}" {{#enabled}}checked{{/enabled}} class="block_nudger_toggle_input" />
+                <input type="checkbox" id="block_nudger_enable_toggle_{{uniqid}}" {{#enabled}}checked{{/enabled}} class="block_nudger_toggle_input">
                 <div class="block_nudger_toggle_row_content">
                     <span class="block_nudger_toggle_row_label">{{toggle_label}}</span>
                     <span class="block_nudger_toggle_row_hint">{{toggle_hint}}</span>

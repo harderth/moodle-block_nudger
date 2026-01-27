@@ -34,6 +34,26 @@
     * is_phase1, is_phase2 - Boolean flags for phase-specific rendering
     * info_box_text - Phase-specific info message
     * info_box_variant - 'blue' or 'orange'
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "nudgetype": "exam_prep_activate",
+        "courseid": 2,
+        "snoozekey": "exam_prep_2",
+        "triggerdate": "5 Minuten",
+        "title": "Prüfungsvorbereitung aktivieren",
+        "icon": "🔧",
+        "phase": 1,
+        "is_phase1": true,
+        "is_phase2": false,
+        "tip_box": {
+            "variant": "blue",
+            "icon": "💡",
+            "content": "Gib deinen Prüfungstermin ein, um personalisierte Tipps zu erhalten."
+        }
+    }
 }}
 
 <div id="block_nudger_exam_prep_activate-{{uniqid}}"

@@ -12,6 +12,23 @@
     * stats - Array of stat tiles with icon, variant, value, label
     * motivation_text - Blue motivation text
     * forumurl - URL to course forum
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "courseid": 2,
+        "nudgetype": "forum_stats",
+        "title": "Foren-Aktivität in dieser Woche",
+        "icon": "💬",
+        "triggerdate": "5 Minuten",
+        "updated": "5 Min.",
+        "stats": [
+            {"icon": "📝", "variant": "blue", "value": "12", "label": "Beiträge"}
+        ],
+        "motivation_text": "Das Forum ist aktiv!",
+        "forumurl": "/mod/forum/view.php?id=123"
+    }
 }}
 
 <div id="block_nudger_forum_stats-{{uniqid}}"

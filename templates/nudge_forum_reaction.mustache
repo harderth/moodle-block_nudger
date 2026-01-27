@@ -13,6 +13,22 @@
     * entry_points - Array of entry point strings
     * discussionurl - URL to the discussion
     * askurl - URL to create a new discussion
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "courseid": 2,
+        "nudgetype": "forum_reaction",
+        "title": "Du hast diese Frage bereits 3x gelesen.",
+        "icon": "👀",
+        "triggerdate": "5 Minuten",
+        "motivation": "Vielleicht kannst du helfen?",
+        "entry_title": "Einfache Einstiegspunkte",
+        "entry_points": ["Eigene Erfahrung teilen", "Frage stellen"],
+        "discussionurl": "/mod/forum/discuss.php?d=123",
+        "askurl": "/mod/forum/post.php?forum=1"
+    }
 }}
 
 <div id="block_nudger_forum_reaction-{{uniqid}}"
@@ -26,7 +42,7 @@
         <div class="block_nudger_nudge_reading_count">{{motivation}}</div>
 
         <div class="block_nudger_recommended_steps">
-            <h4>{{entry_title}}</h4>
+            <h4 class="block_nudger_recommended_steps_title">{{entry_title}}</h4>
             <ul class="block_nudger_checklist">
                 {{#entry_points}}
                     <li>{{.}}</li>

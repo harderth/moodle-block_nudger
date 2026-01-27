@@ -33,6 +33,30 @@
     * pending_items - Array of pending assignment objects
     * has_pending_items - Boolean flag for pending items existence
     * tip_box - Object with title and content
+
+    Example context (json):
+    {
+        "nudgeid": 1,
+        "uniqid": "abc123",
+        "courseid": 2,
+        "title": "Prüfung in 14 Tagen",
+        "icon": "📚",
+        "days_left": 14,
+        "countdown_text": "Noch 14 Tage bis zur Prüfung",
+        "countdown_variant": "orange",
+        "progress": {
+            "completed": 5,
+            "total": 10,
+            "percentage": 50
+        },
+        "recommended_steps": ["Zusammenfassung erstellen", "Altklausuren lösen"],
+        "has_pending_items": false,
+        "pending_items": [],
+        "tip_box": {
+            "header": "Tipp",
+            "content": "Planen Sie regelmäßige Lernpausen ein."
+        }
+    }
 }}
 <div class="block_nudger_nudge block_nudger_nudge--exam_personal" data-nudger-type="nudge" data-nudgeid="{{nudgeid}}" id="block-nudger-nudge-{{uniqid}}">
 

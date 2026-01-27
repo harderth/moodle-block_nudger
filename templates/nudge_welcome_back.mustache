@@ -14,6 +14,36 @@
     You should have received a copy of the GNU General Public License
     along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 }}
+{{!
+    @template block_nudger/nudge_welcome_back
+
+    Welcome Back nudge template showing what changed since last visit.
+
+    Context variables required for this template:
+    * uniqid - Unique identifier for this nudge instance
+    * nudgeid - The nudge ID from database
+    * absence_days - Number of days since last visit
+    * absence_plural - Boolean for plural form
+    * recommendation - Object for highlight box (optional)
+    * list_items - Array of list items with type, icon, title, subtitle, counter
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "absence_days": 3,
+        "absence_plural": true,
+        "list_items": [
+            {
+                "type": "materials",
+                "icon": "📄",
+                "title": "Neue Materialien",
+                "subtitle": "Seit Ihrem letzten Besuch",
+                "counter": 2
+            }
+        ]
+    }
+}}
 
 <div id="block_nudger_welcome_back-{{uniqid}}" class="block_nudger_nudge block_nudger_nudge--welcome_back" data-nudger-type="nudge" data-nudgeid="{{nudgeid}}">
     {{>block_nudger/components/nudge_header}}

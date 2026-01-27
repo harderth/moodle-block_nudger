@@ -7,13 +7,29 @@
     * nudgetype - "group_activity_reminder"
     * groupid - Group ID
     * snoozeuntil - Timestamp for snooze (3 days from now)
-    * icon - Calendar emoji (📅)
+    * icon - Calendar emoji
     * title - "Gruppentreffen: {Gruppenname}"
     * triggerdate - "Ausgelöst vor X Minuten"
     * groupname - Name of the group
     * daysinactive - Number of days inactive (orange highlighted)
     * checkin_questions - Array of check-in questions
     * forumurl - URL to course forum
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "nudgetype": "group_activity_reminder",
+        "groupid": 10,
+        "snoozeuntil": 1706886400,
+        "icon": "📅",
+        "title": "Gruppentreffen: Gruppe A",
+        "triggerdate": "5 Minuten",
+        "groupname": "Gruppe A",
+        "daysinactive": 7,
+        "checkin_questions": ["Wie läuft das Projekt?", "Gibt es offene Fragen?"],
+        "forumurl": "/mod/forum/view.php?id=123"
+    }
 }}
 
 <div id="block_nudger_group_activity_reminder-{{uniqid}}"

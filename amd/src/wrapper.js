@@ -128,19 +128,22 @@ export async function refreshTeamAgreement() {
 }
 
 /**
- * Updates the nudgecounter in HTML.
+ * Updates the nudgecounter in HTML by counting actual nudges in the DOM.
  */
 export function decreaseNudgeCount() {
+    // Count actual nudges in the DOM instead of blindly decrementing.
+    const nudgearea = document.getElementById('block_nudger_nudgearea');
+    const actualNudges = nudgearea
+        ? nudgearea.querySelectorAll('[data-nudger-type="nudge"]').length
+        : 0;
+
     let display = document.getElementById(`block_nudger_active_nudges-${wrapperid}`);
     let span = display ? display.querySelector("span") : null;
-    if (!display || !span) {
-        return;
+    if (display && span) {
+        display.dataset.nudgecount = String(actualNudges);
+        span.textContent = span.textContent.replace(/\d+/, actualNudges);
     }
-    const current = Number(display.dataset.nudgecount || 0);
-    const next = Math.max(0, current - 1);
-    display.dataset.nudgecount = String(next);
-    span.textContent = span.textContent.replace(/\d+/, next);
-    toggleEmptyState(next === 0);
+    toggleEmptyState(actualNudges === 0);
 }
 
 /**

@@ -18,30 +18,6 @@
         "header": "Tipp",
         "content": "Hier ist ein hilfreicher Tipp."
     }
-
-    Example usages:
-    1. With header and list (Nudge 4: Group Activity Reminder):
-       {{>block_nudger/components/tip_box
-           variant="blue"
-           icon="⏱️"
-           header="Kurze gemeinsame Gespräche..."
-           list_items=checkin_questions
-       }}
-
-    2. With header and paragraph text (future nudges):
-       {{>block_nudger/components/tip_box
-           variant="blue"
-           icon="💡"
-           header="Tipp"
-           content="Hier ist ein hilfreicher Tipp..."
-       }}
-
-    3. Content only (no header):
-       {{>block_nudger/components/tip_box
-           variant="orange"
-           icon="⚠️"
-           content="Wichtiger Hinweis..."
-       }}
 }}
 
 <div class="block_nudger_tip_box block_nudger_tip_box--{{variant}}">

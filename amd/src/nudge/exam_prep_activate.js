@@ -95,6 +95,7 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
             }
             try {
                 // Snooze for 7 days (time-based, not login-based).
+                // eslint-disable-next-line camelcase
                 await updateNudgeState(nudgeid, {snooze_until: snoozeUntil});
                 root.remove();
                 decreaseNudgeCount();

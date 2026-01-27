@@ -40,6 +40,7 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     // Convert disabled state to enabled state for positive logic UI.
     const currentlyEnabled = !currentlyDisabled;
 
+    /* eslint-disable camelcase */
     const context = {
         uniqid: modalId,
         title: await getString('pluginname', 'block_nudger'),
@@ -53,6 +54,7 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
         save_text: await getString('settings_done', 'block_nudger'),
         enabled: currentlyEnabled,
     };
+    /* eslint-enable camelcase */
 
     // Render modal template.
     const html = await Templates.render('block_nudger/components/settings_modal', context);

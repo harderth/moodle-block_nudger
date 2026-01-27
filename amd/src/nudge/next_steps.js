@@ -32,7 +32,7 @@ export function init(uniqid, nudgeid, infoContext) {
     const checkboxes = container.querySelectorAll('.block_nudger_item_box_checkbox');
 
     checkboxes.forEach(checkbox => {
-        checkbox.addEventListener('click', async (e) => {
+        checkbox.addEventListener('click', async(e) => {
             e.preventDefault();
             e.stopPropagation();
 

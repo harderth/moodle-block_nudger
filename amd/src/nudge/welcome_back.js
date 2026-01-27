@@ -96,7 +96,7 @@ export function init(uniqid, nudgeid, infoContext) {
                     showMoreBtn.style.width = '100%';
                     showMoreBtn.style.marginTop = 'var(--bn-space-xs)';
 
-                    showMoreBtn.addEventListener('click', async () => {
+                    showMoreBtn.addEventListener('click', async() => {
                         // Render remaining items
                         const remainingItems = data.items.slice(initialLimit);
                         const remainingPromises = remainingItems.map(item => {

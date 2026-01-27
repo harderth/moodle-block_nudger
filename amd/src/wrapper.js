@@ -16,11 +16,11 @@ let noticeTimer = null;
 /**
  * Entrypoint into JavaScript, called by components/wrapper.mustache.
  * @param {string} uniqid
- * @param {int} course_id
+ * @param {int} courseId
  */
-export async function init(uniqid, course_id) {
+export async function init(uniqid, courseId) {
     wrapperid = uniqid;
-    courseid = course_id;
+    courseid = courseId;
 
     // Check if disabled state - only init reactivate button.
     const wrapperEl = document.querySelector('.block_nudger_wrapper');
@@ -30,7 +30,7 @@ export async function init(uniqid, course_id) {
     const reactivateBtn = document.getElementById('block_nudger_reactivate_btn');
     if (reactivateBtn) {
         // Get courseid from data attribute if not passed (disabled state).
-        const reactivateCourseid = wrapperEl?.dataset?.courseid || course_id;
+        const reactivateCourseid = wrapperEl?.dataset?.courseid || courseId;
         reactivateBtn.addEventListener('click', async(e) => {
             e.preventDefault();
             const {openSettingsModal} = await import('block_nudger/settings');

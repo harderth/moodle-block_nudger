@@ -77,6 +77,7 @@ export function init(uniqid, nudgeid, infoContext) {
             }
 
             try {
+                // eslint-disable-next-line camelcase
                 await updateNudgeState(nudgeid, {snooze_until: snoozeUntil});
                 root.remove();
                 decreaseNudgeCount();

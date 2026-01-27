@@ -36,6 +36,7 @@ export async function openModal(modalId, context) {
     const hasNoticeSection = !!(context.noticeSection?.content || context.notice_section?.content);
 
     // Convert to template format (snake_case for Mustache).
+    /* eslint-disable camelcase */
     const templateContext = {
         ...context,
         modal_id: modalIdKey,
@@ -47,6 +48,7 @@ export async function openModal(modalId, context) {
         purpose_section: context.purposeSection || context.purpose_section,
         notice_section: context.noticeSection || context.notice_section
     };
+    /* eslint-enable camelcase */
 
     // Check if modal already exists in DOM.
     let modal = document.getElementById(modalId);

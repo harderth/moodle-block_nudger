@@ -35,7 +35,6 @@ import {init as initHeader} from 'block_nudger/nudge/nudge_header';
  * @param {number} courseid Course ID
  * @param {Object} infoContext Context data for info modal (from PHP)
  */
-// eslint-disable-next-line no-unused-vars
 export function init(uniqid, nudgeid, courseid, infoContext) {
     const container = document.getElementById(`block-nudger-nudge-${uniqid}`);
 

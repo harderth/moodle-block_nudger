@@ -2288,8 +2288,12 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
 
 /* Animations (shared) */
 @keyframes block_nudger_modal_fadein {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes block_nudger_modal_slidein {
@@ -2332,7 +2336,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
 @media (prefers-reduced-motion: reduce) {
     .block_nudger_modal,
     .block_nudger_modal_container {
-        animation: none !important;
+        animation-name: none;
     }
 }
 

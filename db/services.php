@@ -41,7 +41,7 @@ $functions = [
         ],
         'block_nudger_get_welcome_back_detail' => [
                 'classname' => 'block_nudger\external\get_welcome_back_detail',
-                'description' => 'Gets detail items for welcome_back nudge (materials, forum, announcements).',
+                'description' => 'Gets detail items for welcome_back nudge (materials, forum).',
                 'type' => 'read',
                 'ajax' => true,
                 'loginrequired' => true,

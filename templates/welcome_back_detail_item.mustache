@@ -17,10 +17,10 @@
 {{!
     @template block_nudger/welcome_back_detail_item
 
-    Single item for inline detail view (materials, forum posts, announcements).
+    Single item for inline detail view (materials, forum posts).
 
     Context variables:
-    * type - Object with boolean flags (materials, forum, announcements)
+    * type - Object with boolean flags (materials, forum)
     * For materials:
       * name - Resource name
       * timemodified_formatted - Formatted date
@@ -28,15 +28,14 @@
       * iconhtml - Activity icon HTML
       * url - Link to resource
       * hasbutton - Boolean flag for "Öffnen" button
-    * For forum/announcements:
+    * For forum:
       * subject - Post subject
       * author - Author name
       * created_formatted - Formatted date
       * message - Message preview
-      * authorpicture - Author avatar HTML (forum only)
+      * authorpicture - Author avatar HTML
       * url - Link to discussion
-      * isforum - Boolean flag (forum only)
-      * isannouncement - Boolean flag (announcement only)
+      * isforum - Boolean flag
 }}
 
 {{! Materials }}
@@ -73,22 +72,3 @@
     </div>
 </a>
 {{/type.forum}}
-
-{{! Announcements }}
-{{#type.announcements}}
-<a href="{{url}}" class="block_nudger_listitem block_nudger_listitem--clickable" target="_blank">
-    <div class="block_nudger_listitem_icon">
-        <span style="font-size: 1.5rem;">📢</span>
-    </div>
-    <div class="block_nudger_listitem_content">
-        <div class="block_nudger_listitem_title">{{subject}}</div>
-        <div class="block_nudger_listitem_subtitle">{{author}} • {{created_formatted}}</div>
-        {{#message}}
-        <div class="block_nudger_listitem_preview">{{message}}</div>
-        {{/message}}
-    </div>
-    <div class="block_nudger_listitem_meta">
-        <i class="fa fa-chevron-right"></i>
-    </div>
-</a>
-{{/type.announcements}}

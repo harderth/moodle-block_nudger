@@ -29,7 +29,7 @@ global $CFG;
 require_once($CFG->libdir . '/externallib.php');
 
 /**
- * Webservice for fetching welcome_back detail data (materials, forum posts, announcements).
+ * Webservice for fetching welcome_back detail data (materials, forum posts).
  *
  * @package     block_nudger
  * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
@@ -40,7 +40,7 @@ class get_welcome_back_detail extends external_api {
      * Execute the service, fetching detail items for welcome_back nudge.
      *
      * @param int $nudgeid The nudge ID
-     * @param string $type The type of items (materials, forum, announcements)
+     * @param string $type The type of items (materials, forum)
      * @return string JSON encoded result
      */
     public static function execute(int $nudgeid, string $type): string {
@@ -52,7 +52,7 @@ class get_welcome_back_detail extends external_api {
         ]);
 
         // Validate type.
-        $validtypes = ['materials', 'forum', 'announcements'];
+        $validtypes = ['materials', 'forum'];
         if (!in_array($type, $validtypes)) {
             throw new \moodle_exception('invalidtype', 'block_nudger');
         }
@@ -88,7 +88,7 @@ class get_welcome_back_detail extends external_api {
             ),
             'type' => new external_value(
                 PARAM_ALPHA,
-                'Type of detail items: materials, forum, or announcements',
+                'Type of detail items: materials or forum',
                 VALUE_REQUIRED
             ),
         ]);

@@ -28,7 +28,7 @@ export const getNudges = (limit, courseid) => makeCalls([{
 /**
  * Calls the server to get welcome_back detail items.
  * @param {int} nudgeid The ID of the nudge.
- * @param {string} type The type of items (materials, forum, announcements).
+ * @param {string} type The type of items (materials, forum).
  * @returns {Promise}
  */
 export const getWelcomeBackDetail = (nudgeid, type) => makeCalls([{

@@ -1,6 +1,6 @@
 /**
  * Module loaded by a rendered nudge_welcome_back template.
- * Handles inline detail view toggle for materials/forum/announcements.
+ * Handles inline detail view toggle for materials/forum.
  *
  * @module block_nudger/nudge/welcome_back
  */
@@ -52,7 +52,7 @@ export function init(uniqid, nudgeid, infoContext) {
 
     /**
      * Load and display detail view for a specific type.
-     * @param {string} type The type of items (materials, forum, announcements)
+     * @param {string} type The type of items (materials, forum)
      */
     async function showDetail(type) {
         try {

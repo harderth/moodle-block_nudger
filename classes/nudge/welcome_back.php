@@ -476,7 +476,7 @@ class welcome_back extends nudge {
      * Public API method used by the webservice.
      *
      * @param stdClass $nudgerecord The nudge database record
-     * @param string $type The type of items (materials, forum, announcements)
+     * @param string $type The type of items (materials, forum)
      * @return array Context array with type flags, items, and hasitems
      */
     public static function get_detail_context(stdClass $nudgerecord, string $type): array {
@@ -497,11 +497,6 @@ class welcome_back extends nudge {
                 $title = get_string('welcome_back_detail_title_forum', 'block_nudger');
                 $emptystring = get_string('welcome_back_detail_empty_forum', 'block_nudger');
                 break;
-            case 'announcements':
-                $items = self::get_announcements_list($userid, $courseid);
-                $title = get_string('welcome_back_detail_title_announcements', 'block_nudger');
-                $emptystring = get_string('welcome_back_detail_empty_announcements', 'block_nudger');
-                break;
             default:
                 $items = [];
                 $title = '';
@@ -512,77 +507,12 @@ class welcome_back extends nudge {
             'type' => [
                 'materials' => ($type === 'materials'),
                 'forum' => ($type === 'forum'),
-                'announcements' => ($type === 'announcements'),
             ],
             'title' => $title,
             'items' => array_values($items),
             'hasitems' => !empty($items),
             'emptystring' => $emptystring,
         ];
-    }
-
-    /**
-     * Get list of announcements (news forum posts) in a course.
-     * DEBUG mode: Returns ALL announcements. Production: Only new since last access.
-     *
-     * @param int $userid User ID
-     * @param int $courseid Course ID
-     * @return array Array of announcement objects
-     */
-    private static function get_announcements_list(int $userid, int $courseid): array {
-        global $DB;
-
-        $basequery = "SELECT fp.id, fp.subject, fp.message, fp.created,
-                             fd.id as discussionid, u.firstname, u.lastname
-                      FROM {forum_posts} fp
-                      JOIN {forum_discussions} fd ON fp.discussion = fd.id
-                      JOIN {forum} f ON fd.forum = f.id
-                      JOIN {user} u ON fp.userid = u.id
-                      WHERE f.course = :courseid
-                        AND f.type = 'news'";
-
-        if (!self::DEBUG_RELAXED_COUNTS) {
-            $basequery .= " AND EXISTS (
-                            SELECT 1 FROM {user_lastaccess} ula
-                            WHERE ula.courseid = f.course
-                              AND ula.userid = :userid
-                              AND fp.created > ula.timeaccess
-                          )";
-            $params = ['courseid' => $courseid, 'userid' => $userid];
-        } else {
-            $params = ['courseid' => $courseid];
-        }
-
-        $basequery .= " ORDER BY fp.created DESC";
-        $records = $DB->get_records_sql($basequery, $params);
-
-        $announcements = [];
-        foreach ($records as $record) {
-            $messagepreview = strip_tags($record->message);
-            if (strlen($messagepreview) > 200) {
-                $messagepreview = substr($messagepreview, 0, 200) . '...';
-            }
-
-            $user = (object)[
-                'firstname' => $record->firstname,
-                'lastname' => $record->lastname,
-            ];
-
-            $announcements[] = (object)[
-                'id' => $record->id,
-                'subject' => $record->subject,
-                'message' => '',
-                'created_formatted' => userdate($record->created, '%d.%m.%Y %H:%M'),
-                'author' => fullname($user),
-                'url' => (new \moodle_url(
-                    '/mod/forum/discuss.php',
-                    ['d' => $record->discussionid, '#' => 'p' . $record->id]
-                ))->out(false),
-                'isannouncement' => true,
-            ];
-        }
-
-        return $announcements;
     }
 
     /**

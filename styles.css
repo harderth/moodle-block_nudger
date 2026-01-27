@@ -144,7 +144,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
     gap: 12px;
     border: 1px solid #e0e0e0;
     border-radius: 8px;
-    background: #ffffff;
+    background: #fff;
     padding: 12px 16px;
     cursor: pointer;
     transition: border-color 200ms ease, box-shadow 200ms ease;
@@ -183,6 +183,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
 
 .block_nudger_wrapper_tabs {
     display: flex;
+    justify-content: center;
     gap: var(--bn-space-xs);
     margin-top: var(--bn-space-md);
 }
@@ -2220,7 +2221,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
     width: 92%;
     max-width: 600px;
     max-height: 85vh;
-    background: #ffffff;
+    background: #fff;
     border-radius: 12px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
     display: flex;
@@ -2236,7 +2237,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
     justify-content: space-between;
     padding: 24px 28px;
     border-bottom: 1px solid #e5e7eb;
-    background: #ffffff;
+    background: #fff;
     flex-shrink: 0;
 }
 
@@ -2439,7 +2440,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
     padding: 16px;
     border-radius: 8px;
     border: 2px solid #e0e0e0;
-    background-color: #ffffff;
+    background-color: #fff;
     cursor: pointer;
     transition: all 200ms ease;
 }
@@ -2503,7 +2504,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
     left: 2px;
     width: 24px;
     height: 24px;
-    background-color: #ffffff;
+    background-color: #fff;
     border-radius: 50%;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
     transition: transform 200ms ease;

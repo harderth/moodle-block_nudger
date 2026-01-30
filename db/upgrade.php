@@ -246,5 +246,25 @@ function xmldb_block_nudger_upgrade($oldversion) {
         upgrade_block_savepoint(true, 2026012204, 'nudger');
     }
 
+    if ($oldversion < 2026013000) {
+        // Create block_nudger_visibility table for tracking when course modules become visible.
+        $table = new xmldb_table('block_nudger_visibility');
+        if (!$dbman->table_exists($table)) {
+            $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
+            $table->add_field('cmid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('courseid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+            $table->add_field('timevisible', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, null);
+
+            $table->add_key('primary', XMLDB_KEY_PRIMARY, ['id']);
+            $table->add_key('cmid', XMLDB_KEY_UNIQUE, ['cmid']);
+            $table->add_key('course', XMLDB_KEY_FOREIGN, ['courseid'], 'course', ['id']);
+
+            $dbman->create_table($table);
+        }
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026013000, 'nudger');
+    }
+
     return true;
 }

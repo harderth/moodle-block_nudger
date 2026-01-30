@@ -254,16 +254,20 @@ class welcome_back extends nudge {
         // Calculate timestamp for 48 hours ago.
         $hours48ago = time() - (48 * HOURSECS);
 
+        // Use COALESCE to prefer visibility timestamp over modification time.
+        // This way, if we have tracked when content became visible, we use that;
+        // otherwise we fall back to when it was modified.
         $sql = "SELECT COUNT(DISTINCT cm.id)
                 FROM {course_modules} cm
                 JOIN {resource} r ON cm.instance = r.id
                 JOIN {user_lastaccess} ula ON ula.courseid = cm.course
+                LEFT JOIN {block_nudger_visibility} bv ON bv.cmid = cm.id
                 WHERE cm.course = :courseid
                   AND cm.module = (SELECT id FROM {modules} WHERE name = 'resource')
                   AND cm.visible = 1
                   AND ula.userid = :userid
-                  AND r.timemodified > ula.timeaccess
-                  AND r.timemodified >= :hours48ago
+                  AND COALESCE(bv.timevisible, r.timemodified) > ula.timeaccess
+                  AND COALESCE(bv.timevisible, r.timemodified) >= :hours48ago
                   AND NOT EXISTS (
                       SELECT 1 FROM {logstore_standard_log} lsl
                       WHERE lsl.userid = :userid2
@@ -334,10 +338,13 @@ class welcome_back extends nudge {
     private static function get_materials_list(int $userid, int $courseid): array {
         global $DB, $OUTPUT;
 
-        $basequery = "SELECT cm.id as cmid, r.id, r.name, r.timemodified
+        // Use COALESCE to prefer visibility timestamp over modification time.
+        $basequery = "SELECT cm.id as cmid, r.id, r.name, r.timemodified,
+                             COALESCE(bv.timevisible, r.timemodified) as effective_time
                       FROM {course_modules} cm
                       JOIN {resource} r ON cm.instance = r.id
                       JOIN {modules} m ON cm.module = m.id
+                      LEFT JOIN {block_nudger_visibility} bv ON bv.cmid = cm.id
                       WHERE cm.course = :courseid
                         AND m.name = 'resource'
                         AND cm.visible = 1";
@@ -350,9 +357,9 @@ class welcome_back extends nudge {
                             SELECT 1 FROM {user_lastaccess} ula
                             WHERE ula.courseid = cm.course
                               AND ula.userid = :userid
-                              AND r.timemodified > ula.timeaccess
+                              AND COALESCE(bv.timevisible, r.timemodified) > ula.timeaccess
                           )
-                          AND r.timemodified >= :hours48ago
+                          AND COALESCE(bv.timevisible, r.timemodified) >= :hours48ago
                           AND NOT EXISTS (
                               SELECT 1 FROM {logstore_standard_log} lsl
                               WHERE lsl.userid = :userid2
@@ -372,7 +379,7 @@ class welcome_back extends nudge {
             $params = ['courseid' => $courseid];
         }
 
-        $basequery .= " ORDER BY r.timemodified DESC";
+        $basequery .= " ORDER BY COALESCE(bv.timevisible, r.timemodified) DESC";
         $records = $DB->get_records_sql($basequery, $params);
 
         $materials = [];

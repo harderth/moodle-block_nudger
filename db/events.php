@@ -50,4 +50,9 @@ $observers = [
         'callback' => '\block_nudger\local\event_observer::submission_created',
         'priority' => 9999,
     ],
+    [
+        'eventname' => '\core\event\course_module_updated',
+        'callback' => '\block_nudger\local\event_observer::course_module_updated',
+        'priority' => 9999,
+    ],
 ];

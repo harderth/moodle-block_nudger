@@ -299,14 +299,18 @@ class next_steps extends nudge {
         $now = time();
         $twodaysago = $now - (2 * DAYSECS);
 
-        // Find new materials added in the last 2 days that haven't been viewed yet.
-        // We'll use course_modules.added to find recent content.
-        $sql = "SELECT cm.id as cmid, cm.module, cm.instance, m.name as modname
+        // Find new materials that became visible in the last 2 days that haven't been viewed yet.
+        // Use COALESCE to prefer visibility timestamp over creation time.
+        // This way, if we have tracked when content became visible, we use that;
+        // otherwise we fall back to when it was added.
+        $sql = "SELECT cm.id as cmid, cm.module, cm.instance, m.name as modname,
+                       COALESCE(bv.timevisible, cm.added) as effective_time
                 FROM {course_modules} cm
                 JOIN {modules} m ON cm.module = m.id
+                LEFT JOIN {block_nudger_visibility} bv ON bv.cmid = cm.id
                 WHERE cm.course = :courseid
                   AND cm.visible = 1
-                  AND cm.added > :twodaysago
+                  AND COALESCE(bv.timevisible, cm.added) > :twodaysago
                   AND m.name IN ('resource', 'folder', 'page', 'url', 'book')
                   AND NOT EXISTS (
                       SELECT 1 FROM {logstore_standard_log} lsl
@@ -316,7 +320,7 @@ class next_steps extends nudge {
                         AND lsl.target = 'course_module'
                         AND lsl.action = 'viewed'
                   )
-                ORDER BY cm.added DESC
+                ORDER BY COALESCE(bv.timevisible, cm.added) DESC
                 LIMIT 1";
 
         $module = $DB->get_record_sql($sql, [

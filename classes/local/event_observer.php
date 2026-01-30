@@ -31,6 +31,7 @@ use block_nudger\nudge\welcome_back;
 use block_nudger\nudge\next_steps;
 use core\event\course_viewed as course_viewed_event;
 use core\event\course_module_viewed;
+use core\event\course_module_updated as course_module_updated_event;
 use core\event\group_member_added as group_member_added_event;
 use mod_forum\event\post_created as forum_post_created_event;
 use mod_assign\event\assessable_submitted;
@@ -316,5 +317,58 @@ class event_observer {
 
         // Deactivate welcome_back nudge on submission.
         welcome_back::deactivate_on_interaction($userid, $courseid);
+    }
+
+    /**
+     * React to course_module_updated events.
+     * Tracks when a course module becomes visible to students.
+     * Records the timestamp in block_nudger_visibility table.
+     *
+     * @param course_module_updated_event $event
+     * @return void
+     */
+    public static function course_module_updated(course_module_updated_event $event): void {
+        global $DB;
+
+        if (during_initial_install()) {
+            return;
+        }
+        if (!get_config('block_nudger', 'version')) {
+            return;
+        }
+
+        $cmid = (int)($event->objectid ?? 0);
+        $courseid = (int)($event->courseid ?? 0);
+
+        if ($cmid <= 0 || $courseid <= 0) {
+            return;
+        }
+
+        // Get the course module record to check current visibility.
+        $cm = $DB->get_record('course_modules', ['id' => $cmid], 'id, visible');
+        if (!$cm) {
+            return;
+        }
+
+        // Only track when module is now visible.
+        if ((int)$cm->visible !== 1) {
+            return;
+        }
+
+        // Check if we already have a visibility record for this module.
+        $existingrecord = $DB->get_record('block_nudger_visibility', ['cmid' => $cmid]);
+
+        if ($existingrecord) {
+            // Already tracked, no need to update (we want the first time it became visible).
+            return;
+        }
+
+        // Insert new visibility tracking record.
+        $record = new \stdClass();
+        $record->cmid = $cmid;
+        $record->courseid = $courseid;
+        $record->timevisible = time();
+
+        $DB->insert_record('block_nudger_visibility', $record);
     }
 }

@@ -5,6 +5,7 @@
 
 import Templates from 'core/templates';
 import {getNudges, getTeamAgreement} from "./repository";
+import {openSettingsModal} from 'block_nudger/settings';
 
 /**
  * Tracks the uniqid given to this nudge wrapper
@@ -33,7 +34,6 @@ export async function init(uniqid, courseId) {
         const reactivateCourseid = wrapperEl?.dataset?.courseid || courseId;
         reactivateBtn.addEventListener('click', async(e) => {
             e.preventDefault();
-            const {openSettingsModal} = await import('block_nudger/settings');
             await openSettingsModal(parseInt(reactivateCourseid, 10), true);
         });
     }
@@ -51,7 +51,6 @@ export async function init(uniqid, courseId) {
     if (settingsBtn) {
         settingsBtn.addEventListener('click', async(e) => {
             e.preventDefault();
-            const {openSettingsModal} = await import('block_nudger/settings');
             // Get current disabled state from wrapper data attribute.
             const currentlyDisabled = wrapperEl?.dataset?.disabled === 'true' || false;
             await openSettingsModal(courseid, currentlyDisabled);

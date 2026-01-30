@@ -116,8 +116,9 @@
 
 .block_nudger_wrapper--disabled {
     background: transparent;
-    margin: 0;
-    padding: 0;
+    margin: calc(-1 * var(--bn-space-md));
+    width: calc(100% + 2 * var(--bn-space-md));
+    box-sizing: border-box;
 }
 
 /* Hide Moodle block chrome when disabled - high specificity to override Bootstrap */
@@ -130,10 +131,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     box-shadow: none;
 }
 
-section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
-.block.card.block_nudger:has(.block_nudger_wrapper--disabled) .card-body {
-    padding: 4px;
-}
 
 /* Disabled card with its own border */
 .block_nudger_disabled_card {
@@ -148,6 +145,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled) .card-body,
     padding: 12px 16px;
     cursor: pointer;
     transition: border-color 200ms ease, box-shadow 200ms ease;
+    box-sizing: border-box;
 }
 
 .block_nudger_disabled_card:hover {

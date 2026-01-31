@@ -9,6 +9,7 @@ import {dismissNudge, saveExamSettings, updateNudgeState} from 'block_nudger/rep
 import {decreaseNudgeCount} from 'block_nudger/wrapper';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
+import {getString} from 'core/str';
 
 /**
  * Initialize the exam prep activate nudge interaction.
@@ -76,6 +77,22 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
             } catch (error) {
                 // eslint-disable-next-line no-console
                 console.error('[block_nudger] Error saving exam settings:', error);
+
+                // Show user-friendly error message.
+                let errorKey = 'exam_prep_error_save_failed';
+                if (error?.debuginfo?.includes('past') || error?.message?.includes('past')) {
+                    errorKey = 'exam_prep_error_date_past';
+                    dateInput.classList.add('is-invalid');
+                }
+
+                const errorMsg = await getString(errorKey, 'block_nudger');
+                let errorDiv = root.querySelector('.block_nudger_error');
+                if (!errorDiv) {
+                    errorDiv = document.createElement('div');
+                    errorDiv.className = 'block_nudger_error alert alert-danger mt-2';
+                    form.appendChild(errorDiv);
+                }
+                errorDiv.textContent = errorMsg;
             } finally {
                 if (document.body.contains(saveButton)) {
                     saveButton.disabled = false;

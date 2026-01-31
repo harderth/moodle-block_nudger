@@ -31,12 +31,12 @@ class forum_reaction extends trigger {
     /**
      * Minimum views of the same discussion.
      */
-    private const MIN_VIEWS = 2;
+    private const MIN_VIEWS = 3;
 
     /**
-     * Minimum time gap between first and last view (seconds).
+     * Time window in hours for counting views (24h window).
      */
-    private const MIN_VIEW_GAP_SECONDS = 14400;
+    private const VIEW_WINDOW_HOURS = 24;
 
     /**
      * Maximum replies allowed (discussion replies, excluding initial post).
@@ -93,8 +93,9 @@ class forum_reaction extends trigger {
      * - Valid course and user IDs
      * - No active forum_reaction nudge exists
      * - Frequency limit not exceeded (1x per week)
-     * - Same discussion viewed >=2 times with >=4h gap
-     * - Discussion has fewer than 3 replies
+     * - Same discussion viewed >=3 times within 24h
+     * - Discussion has fewer than 3 replies (unbeantwortete Frage)
+     * - User has no own reply in the thread
      *
      * @return bool
      */
@@ -206,7 +207,11 @@ class forum_reaction extends trigger {
                 continue;
             }
 
-            if (!$this->has_valid_view_spacing($discussionid)) {
+            if (!$this->views_within_window($discussionid)) {
+                continue;
+            }
+
+            if (!$this->has_no_own_reply($discussionid)) {
                 continue;
             }
 
@@ -225,15 +230,17 @@ class forum_reaction extends trigger {
     }
 
     /**
-     * Check if views of a discussion are properly spaced (>4h between consecutive views).
+     * Check if discussion has been viewed >=MIN_VIEWS times within the last VIEW_WINDOW_HOURS.
      *
      * @param int $discussionid
-     * @return bool True if all consecutive views are >=4h apart
+     * @return bool True if enough views within the time window
      */
-    private function has_valid_view_spacing(int $discussionid): bool {
+    private function views_within_window(int $discussionid): bool {
         global $DB;
 
-        $sql = "SELECT timecreated
+        $windowstart = time() - (self::VIEW_WINDOW_HOURS * HOURSECS);
+
+        $sql = "SELECT COUNT(*)
                   FROM {logstore_standard_log}
                  WHERE userid = :userid
                    AND courseid = :courseid
@@ -241,33 +248,50 @@ class forum_reaction extends trigger {
                    AND action = :action
                    AND target = :target
                    AND objectid = :discussionid
-              ORDER BY timecreated ASC";
+                   AND timecreated >= :windowstart";
 
-        $views = $DB->get_records_sql($sql, [
+        $viewcount = $DB->count_records_sql($sql, [
             'userid' => $this->userid,
             'courseid' => $this->courseid,
             'component' => 'mod_forum',
             'action' => 'viewed',
             'target' => 'discussion',
             'discussionid' => $discussionid,
+            'windowstart' => $windowstart,
         ]);
 
-        if (count($views) < self::MIN_VIEWS) {
+        return $viewcount >= self::MIN_VIEWS;
+    }
+
+    /**
+     * Check if user has no own reply in the discussion thread.
+     *
+     * @param int $discussionid
+     * @return bool True if user has NOT replied (0 own replies)
+     */
+    private function has_no_own_reply(int $discussionid): bool {
+        global $DB;
+
+        // Get the first post ID (initial question) to exclude it.
+        $discussion = $DB->get_record('forum_discussions', ['id' => $discussionid], 'firstpost');
+        if (!$discussion) {
             return false;
         }
 
-        $viewtimes = array_map(function ($view) {
-            return (int)$view->timecreated;
-        }, array_values($views));
+        // Count user's replies (posts that are not the first post).
+        $sql = "SELECT COUNT(*)
+                  FROM {forum_posts}
+                 WHERE discussion = :discussionid
+                   AND userid = :userid
+                   AND id != :firstpost";
 
-        for ($i = 1; $i < count($viewtimes); $i++) {
-            $gap = $viewtimes[$i] - $viewtimes[$i - 1];
-            if ($gap < self::MIN_VIEW_GAP_SECONDS) {
-                return false;
-            }
-        }
+        $replycount = $DB->count_records_sql($sql, [
+            'discussionid' => $discussionid,
+            'userid' => $this->userid,
+            'firstpost' => $discussion->firstpost,
+        ]);
 
-        return true;
+        return $replycount === 0;
     }
 
     /**

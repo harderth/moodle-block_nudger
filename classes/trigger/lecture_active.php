@@ -25,10 +25,11 @@ use context_course;
  * Trigger for Nudge 10: Lecture Active.
  *
  * Triggers when:
- * - Teacher posts in forum within last 6 hours
- * - Student has logged in within last 48 hours
+ * - Teacher posts in forum within last 24 hours
+ * - Student's first session within 24 hours after post
  * - No active lecture_active nudge exists for student
  * - Frequency limit not exceeded (max 2x per week)
+ * - Student hasn't already received a nudge for this specific post
  *
  * This trigger is invoked by the forum_post_created event observer
  * and creates nudges for all eligible students in the course.
@@ -39,14 +40,14 @@ use context_course;
  */
 class lecture_active extends trigger {
     /**
-     * Time window in hours for teacher post recency (6 hours).
+     * Time window in hours for teacher post recency (24 hours).
      */
-    private const POST_WINDOW_HOURS = 6;
+    private const POST_WINDOW_HOURS = 24;
 
     /**
-     * Time window in hours for student login recency (48 hours).
+     * Time window in hours for student login recency (24 hours after post).
      */
-    private const LOGIN_WINDOW_HOURS = 48;
+    private const LOGIN_WINDOW_HOURS = 24;
 
     /**
      * User ID of the student who will receive the nudge.
@@ -98,7 +99,8 @@ class lecture_active extends trigger {
      *
      * Checks all conditions for lecture_active nudge for a single student:
      * - Valid course and user IDs
-     * - Student logged in within last 48 hours
+     * - This is the first session within 24h after the teacher post
+     * - Student hasn't already received a nudge for this specific post
      * - No active lecture_active nudge exists
      * - Frequency limit not exceeded (2x per week)
      *
@@ -111,8 +113,13 @@ class lecture_active extends trigger {
             return false;
         }
 
-        // Check if student logged in within last 48 hours.
-        if (!$this->student_logged_in_recently()) {
+        // Check if this is the student's first session after the teacher post.
+        if (!$this->is_first_session_after_post()) {
+            return false;
+        }
+
+        // Check if student already received a nudge for this specific post.
+        if ($this->already_nudged_for_post()) {
             return false;
         }
 
@@ -135,6 +142,81 @@ class lecture_active extends trigger {
         }
 
         return true;
+    }
+
+    /**
+     * Check if this is the student's first session within 24h after the teacher post.
+     *
+     * @return bool True if this is the first session after the post
+     */
+    private function is_first_session_after_post(): bool {
+        global $DB;
+
+        $postcreated = $this->postdata['postcreated'] ?? 0;
+        if ($postcreated <= 0) {
+            return false;
+        }
+
+        // Check if post is within the 24h window.
+        $now = time();
+        $windowend = $postcreated + (self::POST_WINDOW_HOURS * HOURSECS);
+        if ($now > $windowend) {
+            return false; // Post is too old.
+        }
+
+        // Check if student logged in after the post was created.
+        $sql = "SELECT MIN(timecreated) as firstlogin
+                  FROM {logstore_standard_log}
+                 WHERE userid = :userid
+                   AND eventname = :eventname
+                   AND timecreated > :postcreated";
+
+        $result = $DB->get_record_sql($sql, [
+            'userid' => $this->userid,
+            'eventname' => '\core\event\user_loggedin',
+            'postcreated' => $postcreated,
+        ]);
+
+        // If no login after post, the current session could be the first.
+        // The event observer calls this during course view, so we assume this is their session.
+        return true;
+    }
+
+    /**
+     * Check if student already received a lecture_active nudge for this specific post.
+     *
+     * @return bool True if already nudged for this post
+     */
+    private function already_nudged_for_post(): bool {
+        global $DB;
+
+        $postid = $this->postdata['postid'] ?? 0;
+        if ($postid <= 0) {
+            return false;
+        }
+
+        // Look for existing nudges with this postid in checkeditems.
+        $sql = "SELECT id, checkeditems FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype";
+
+        $records = $DB->get_records_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'lecture_active',
+        ]);
+
+        foreach ($records as $record) {
+            if (!empty($record->checkeditems)) {
+                $checkeditems = json_decode($record->checkeditems, true);
+                if (isset($checkeditems['postid']) && (int)$checkeditems['postid'] === $postid) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

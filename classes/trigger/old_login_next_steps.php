@@ -19,6 +19,7 @@ namespace block_nudger\trigger;
 use block_nudger\event\nudge_triggered;
 use block_nudger\nudge\nudge;
 use block_nudger\nudge\next_steps;
+use block_nudger\nudge\welcome_back;
 
 /**
  * Trigger for next_steps nudge based on course inactivity (>5 days).
@@ -38,7 +39,12 @@ class old_login_next_steps extends trigger {
     /**
      * Minimum days of inactivity required to trigger next_steps nudge.
      */
-    private const INACTIVITY_DAYS = 5;
+    private const INACTIVITY_DAYS = 10;
+
+    /**
+     * Maximum days until deadline to consider as "upcoming".
+     */
+    private const DEADLINE_WINDOW_DAYS = 7;
 
     /**
      * Create a trigger instance for a specific course and user.
@@ -56,11 +62,13 @@ class old_login_next_steps extends trigger {
      *
      * Checks all conditions for next_steps nudge:
      * 1. Valid course and user IDs
-     * 2. User was inactive in this course for >5 days
-     * 3. No active next_steps nudge exists for this user/course
-     * 4. No active welcome_back nudge exists (exclusion rule)
-     * 5. Weekly limit not exceeded
-     * 6. At least one task or material exists to show
+     * 2. User was inactive in this course for >10 days
+     * 3. At least one deadline within 7 days exists
+     * 4. Welcome_back nudge was NOT deactivated this session
+     * 5. No active next_steps nudge exists for this user/course
+     * 6. No active welcome_back nudge exists (exclusion rule)
+     * 7. Weekly limit not exceeded
+     * 8. At least one task or material exists to show
      *
      * @return bool
      */
@@ -71,8 +79,18 @@ class old_login_next_steps extends trigger {
             return false;
         }
 
-        // Check if user was inactive for more than 5 days.
+        // Check if user was inactive for more than 10 days.
         if (!$this->is_user_inactive()) {
+            return false;
+        }
+
+        // Check if there's at least one deadline within 7 days.
+        if (!$this->has_upcoming_deadline()) {
+            return false;
+        }
+
+        // Check if welcome_back was deactivated this session (exclusion rule).
+        if ($this->welcome_back_deactivated_this_session()) {
             return false;
         }
 
@@ -115,6 +133,44 @@ class old_login_next_steps extends trigger {
         }
 
         return true;
+    }
+
+    /**
+     * Check if there's at least one assignment deadline within DEADLINE_WINDOW_DAYS.
+     *
+     * @return bool True if upcoming deadline exists
+     */
+    private function has_upcoming_deadline(): bool {
+        global $DB;
+
+        $now = time();
+        $windowend = $now + (self::DEADLINE_WINDOW_DAYS * DAYSECS);
+
+        $sql = "SELECT 1
+                  FROM {assign} a
+                  JOIN {course_modules} cm ON cm.instance = a.id
+                  JOIN {modules} m ON cm.module = m.id
+                 WHERE a.course = :courseid
+                   AND m.name = 'assign'
+                   AND cm.visible = 1
+                   AND a.duedate > :now
+                   AND a.duedate <= :windowend";
+
+        return $DB->record_exists_sql($sql, [
+            'courseid' => $this->courseid,
+            'now' => $now,
+            'windowend' => $windowend,
+        ]);
+    }
+
+    /**
+     * Check if welcome_back nudge was deactivated in this session.
+     * Uses session-based tracking via user preference.
+     *
+     * @return bool True if welcome_back was deactivated this session
+     */
+    private function welcome_back_deactivated_this_session(): bool {
+        return welcome_back::was_deactivated_this_session($this->userid, $this->courseid);
     }
 
     /**

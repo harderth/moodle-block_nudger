@@ -182,7 +182,43 @@ class welcome_back extends nudge {
             foreach ($records as $record) {
                 $DB->set_field('block_nudger_nudges', 'state', nudge::STATE_INACTIVE, ['id' => $record->id]);
             }
+            // Track that welcome_back was deactivated this session (for next_steps exclusion).
+            self::mark_deactivated_this_session($userid, $courseid);
         }
+    }
+
+    /**
+     * Mark that welcome_back was deactivated in this session.
+     * Used to prevent next_steps from triggering in the same session.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function mark_deactivated_this_session(int $userid, int $courseid): void {
+        $prefname = 'block_nudger_wb_deactivated_' . $courseid;
+        $sessionid = session_id();
+        set_user_preference($prefname, $sessionid, $userid);
+    }
+
+    /**
+     * Check if welcome_back was deactivated in this session.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return bool True if deactivated this session
+     */
+    public static function was_deactivated_this_session(int $userid, int $courseid): bool {
+        $prefname = 'block_nudger_wb_deactivated_' . $courseid;
+        $storedvalue = get_user_preferences($prefname, '', $userid);
+
+        if (empty($storedvalue)) {
+            return false;
+        }
+
+        // Compare with current session ID.
+        $currentsession = session_id();
+        return $storedvalue === $currentsession;
     }
 
     /**
@@ -236,7 +272,7 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return int Number of new resources
      */
-    private static function calculate_new_materials_count(int $userid, int $courseid): int {
+    public static function calculate_new_materials_count(int $userid, int $courseid): int {
         global $DB;
 
         if (self::DEBUG_RELAXED_COUNTS) {

@@ -27,7 +27,8 @@ use block_nudger\nudge\nudge;
  * - Semester week is 1-11 (not in fallback week 12+)
  * - User has no exam settings for this course
  * - No active exam_prep_activate nudge exists
- * - User hasn't snoozed this login session
+ * - User hasn't snoozed (7 days for Phase 1/2a, 1 day for Phase 2b)
+ * - For Phase 2b (weeks 10-11): max 1x per day
  *
  * @package     block_nudger
  * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
@@ -57,10 +58,11 @@ class exam_prep_activate extends trigger {
      *
      * Checks all conditions for exam_prep_activate nudge:
      * 1. Valid course and user IDs
-     * 2. Current phase is 1 or 2 (not fallback/0)
+     * 2. Current phase is 1, 2, or 3 (not fallback/0)
      * 3. No exam settings exist for this user/course
      * 4. No active exam_prep_activate nudge exists
-     * 5. User hasn't snoozed this login session
+     * 5. User hasn't snoozed (7 days for Phase 1/2a, 1 day for Phase 2b)
+     * 6. For Phase 2b: hasn't triggered today yet
      *
      * @return bool
      */
@@ -71,7 +73,7 @@ class exam_prep_activate extends trigger {
             return false;
         }
 
-        // Check if we're in an active phase (1 or 2), not fallback (0).
+        // Check if we're in an active phase (1, 2, or 3), not fallback (0).
         $phase = exam_prep_activate_nudge::get_current_phase();
         if ($phase === 0) {
             return false;
@@ -79,6 +81,11 @@ class exam_prep_activate extends trigger {
 
         // Check if exam settings already exist for this user/course.
         if (exam_prep_activate_nudge::has_exam_settings($this->userid, $this->courseid)) {
+            return false;
+        }
+
+        // For Phase 2b: check daily limit.
+        if ($phase === 3 && $this->triggered_today()) {
             return false;
         }
 
@@ -116,12 +123,12 @@ class exam_prep_activate extends trigger {
         }
 
         if ($existing) {
-            // Check if user has snoozed (time-based: 7 days).
+            // Check if user has snoozed.
             $checkeditems = !empty($existing->checkeditems)
                 ? json_decode($existing->checkeditems, true)
                 : [];
 
-            // Check time-based snooze (1 week = 7 days).
+            // Check time-based snooze (7 days for Phase 1/2a, 1 day for Phase 2b).
             if (isset($checkeditems['snooze_until'])) {
                 $snoozeuntil = (int)$checkeditems['snooze_until'];
                 if (time() < $snoozeuntil) {
@@ -135,6 +142,33 @@ class exam_prep_activate extends trigger {
         }
 
         return true;
+    }
+
+    /**
+     * Check if an exam_prep_activate nudge was already triggered today.
+     * Used for Phase 2b to enforce max 1x/day.
+     *
+     * @return bool True if already triggered today
+     */
+    private function triggered_today(): bool {
+        global $DB;
+
+        // Get the start of today (midnight).
+        $todaystart = strtotime('today midnight');
+
+        $sql = "SELECT 1
+                  FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND timecreated >= :todaystart";
+
+        return $DB->record_exists_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'exam_prep_activate',
+            'todaystart' => $todaystart,
+        ]);
     }
 
     /**

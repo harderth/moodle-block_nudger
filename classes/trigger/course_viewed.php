@@ -49,16 +49,17 @@ class course_viewed extends trigger {
     /**
      * Minimum days of inactivity required to trigger welcome_back nudge.
      */
-    private const INACTIVITY_DAYS = 3;
+    private const INACTIVITY_DAYS = 5;
 
     /**
      * {@inheritDoc}
      *
      * Checks all conditions for welcome_back nudge:
      * 1. Valid course and user IDs
-     * 2. User was inactive in this course for >3 days
-     * 3. No active welcome_back nudge exists for this user/course
-     * 4. Weekly limit not exceeded
+     * 2. User was inactive in this course for >5 days
+     * 3. At least 1 new unopened material exists
+     * 4. No active welcome_back nudge exists for this user/course
+     * 5. Weekly limit not exceeded
      *
      * @return bool
      */
@@ -69,8 +70,13 @@ class course_viewed extends trigger {
             return false;
         }
 
-        // Check if user was inactive for more than 3 days.
+        // Check if user was inactive for more than 5 days.
         if (!$this->is_user_inactive()) {
+            return false;
+        }
+
+        // Check if at least 1 new unopened material exists.
+        if (welcome_back::calculate_new_materials_count($this->userid, $this->courseid) === 0) {
             return false;
         }
 

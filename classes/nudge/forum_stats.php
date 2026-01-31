@@ -152,7 +152,7 @@ class forum_stats extends nudge {
             'nudgetype' => self::get_nudgetype(),
             'icon' => '💬',
             'title' => get_string('forum_stats_title', 'block_nudger'),
-            'triggerdate' => self::format_trigger_date((int)$nudgerecord->timecreated),
+            'triggerdate' => parent::format_trigger_date((int)$nudgerecord->timecreated),
             'updated' => $updated,
             'stats' => $stats,
             'motivation_text' => get_string('forum_stats_motivation', 'block_nudger'),
@@ -460,33 +460,7 @@ class forum_stats extends nudge {
         return (float)$avg;
     }
 
-    /**
-     * Format a human readable trigger date string.
-     *
-     * @param int $timecreated
-     * @return string
-     */
-    private static function format_trigger_date(int $timecreated): string {
-        $then = new DateTimeImmutable("@$timecreated");
-        $now = new DateTimeImmutable("now");
-        $diff = $now->diff($then, true);
-
-        $totalminutes = $diff->days * 24 * 60 + $diff->h * 60 + $diff->i;
-        $totalhours = $diff->days * 24 + $diff->h;
-
-        if ($totalminutes < 60) {
-            $value = $totalminutes;
-            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
-        } else if ($totalhours < 24) {
-            $value = $totalhours;
-            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
-        } else {
-            $value = $diff->days;
-            $unit = $diff->days == 1 ? 'Tag' : 'Tage';
-        }
-
-        return $value . ' ' . $unit;
-    }
+    // Note: format_trigger_date() is inherited from parent::nudge
 
     /**
      * Format a short update duration string (Min./Std./Tg.).

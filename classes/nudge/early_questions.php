@@ -37,22 +37,7 @@ class early_questions extends nudge {
      */
     private const MAX_TRIGGERED = 2;
 
-    /**
-     * Semester length in weeks (used as sliding window).
-     */
-    private const SEMESTER_WEEKS = 15;
-
-    /**
-     * Semester start date (must match exam_prep_activate).
-     * TODO: Make configurable via plugin settings (admin_setting_configtext).
-     * Current: 2025-12-17 (5 weeks ago) for testing - allows testing week 4,9 triggers.
-     */
-    private const SEMESTER_START = '2025-12-17';
-
-    /**
-     * Debug mode: when true, uses debug semester start date.
-     */
-    private const DEBUG_MODE = false;
+    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge
 
     /**
      * User who receives the nudge.
@@ -139,7 +124,7 @@ class early_questions extends nudge {
 
         // Store current week number to prevent duplicate triggers.
         $nudge->checkeditems = json_encode([
-            'week' => self::get_current_semester_week(),
+            'week' => parent::get_current_semester_week(),
         ]);
 
         return $nudge;
@@ -156,7 +141,7 @@ class early_questions extends nudge {
     public static function is_cancelled(): bool {
         global $DB, $USER;
 
-        $semesterago = time() - (self::SEMESTER_WEEKS * WEEKSECS);
+        $semesterago = time() - (parent::SEMESTER_WEEKS * WEEKSECS);
         $where = implode(' AND ', [
             'userid = :userid',
             'component = :component',
@@ -206,7 +191,7 @@ class early_questions extends nudge {
             'nudgetype' => self::get_nudgetype(),
             'icon' => '💬',
             'title' => get_string('early_questions_title', 'block_nudger'),
-            'triggerdate' => self::format_trigger_date((int)$nudgerecord->timecreated),
+            'triggerdate' => parent::format_trigger_date((int)$nudgerecord->timecreated),
             'info_text' => get_string('early_questions_info_text', 'block_nudger'),
             'intro_text' => get_string('early_questions_intro', 'block_nudger'),
             'advantages_title' => get_string('early_questions_advantages_title', 'block_nudger'),
@@ -254,53 +239,7 @@ class early_questions extends nudge {
         ];
     }
 
-    /**
-     * Calculate the current semester week.
-     *
-     * @return int Current week number (0 if semester hasn't started, capped at SEMESTER_WEEKS)
-     */
-    private static function get_current_semester_week(): int {
-        // TODO: Make SEMESTER_START configurable in plugin settings (admin_setting_configtext).
-        $startdate = self::SEMESTER_START;
-        $semesterstart = new DateTimeImmutable($startdate);
-        $now = new DateTimeImmutable("now");
-
-        $diff = $semesterstart->diff($now);
-        $daysdiff = (int)$diff->format('%r%a');
-
-        if ($daysdiff < 0) {
-            return 0;
-        }
-        return min((int)floor($daysdiff / 7) + 1, self::SEMESTER_WEEKS);
-    }
-
-    /**
-     * Format a human readable trigger date string.
-     *
-     * @param int $timecreated
-     * @return string
-     */
-    private static function format_trigger_date(int $timecreated): string {
-        $then = new DateTimeImmutable("@$timecreated");
-        $now = new DateTimeImmutable("now");
-        $diff = $now->diff($then, true);
-
-        $totalminutes = $diff->days * 24 * 60 + $diff->h * 60 + $diff->i;
-        $totalhours = $diff->days * 24 + $diff->h;
-
-        if ($totalminutes < 60) {
-            $value = $totalminutes;
-            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
-        } else if ($totalhours < 24) {
-            $value = $totalhours;
-            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
-        } else {
-            $value = $diff->days;
-            $unit = $diff->days == 1 ? 'Tag' : 'Tagen';
-        }
-
-        return $value . ' ' . $unit;
-    }
+    // Note: get_current_semester_week() and format_trigger_date() are inherited from parent::nudge
 
     /**
      * Get URL to course forum or fallback to course page.

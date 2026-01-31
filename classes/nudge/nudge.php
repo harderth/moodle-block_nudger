@@ -66,6 +66,64 @@ abstract class nudge {
     final public const PRIORITY_NORMAL = 50;
 
     /**
+     * Semester start date (lecture period begins).
+     * All nudges should use this central date for week calculations.
+     */
+    public const SEMESTER_START = '2026-03-23';
+
+    /**
+     * Total weeks in the semester.
+     */
+    public const SEMESTER_WEEKS = 15;
+
+    /**
+     * Calculate the current semester week.
+     *
+     * @return int Current week number (0 if semester hasn't started, capped at SEMESTER_WEEKS)
+     */
+    public static function get_current_semester_week(): int {
+        $semesterstart = new \DateTimeImmutable(self::SEMESTER_START);
+        $now = new \DateTimeImmutable("now");
+
+        $diff = $semesterstart->diff($now);
+        $daysdiff = (int)$diff->format('%r%a');
+
+        if ($daysdiff < 0) {
+            return 0;
+        }
+        return min((int)floor($daysdiff / 7) + 1, self::SEMESTER_WEEKS);
+    }
+
+    /**
+     * Format a timestamp into a human-readable relative time string (German).
+     * Examples: "5 Minuten", "2 Stunden", "3 Tagen"
+     *
+     * @param int $timecreated Timestamp to format
+     * @return string Human readable time difference
+     */
+    public static function format_trigger_date(int $timecreated): string {
+        $then = new \DateTimeImmutable("@$timecreated");
+        $now = new \DateTimeImmutable("now");
+        $diff = $now->diff($then, true);
+
+        $totalminutes = $diff->days * 24 * 60 + $diff->h * 60 + $diff->i;
+        $totalhours = $diff->days * 24 + $diff->h;
+
+        if ($totalminutes < 60) {
+            $value = $totalminutes;
+            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
+        } else if ($totalhours < 24) {
+            $value = $totalhours;
+            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
+        } else {
+            $value = $diff->days;
+            $unit = $diff->days == 1 ? 'Tag' : 'Tagen';
+        }
+
+        return $value . ' ' . $unit;
+    }
+
+    /**
      * Collects data needed for rendering a nudge template.
      * Generic method that invokes the correct method based on the type of nudge.
      * The actual data is collected in inheriting types get_t_data-method.

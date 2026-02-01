@@ -55,14 +55,6 @@ class assignment_progress {
 
         $assignments = $DB->get_records_sql($sql, ['courseid' => $courseid]);
 
-        // Debug logging (can be removed later).
-        debugging("assignment_progress: Found " . count($assignments) . " assignments for course $courseid");
-        if (count($assignments) > 0) {
-            foreach ($assignments as $a) {
-                debugging("  - Assignment: {$a->name} (ID: {$a->id}, CMID: {$a->cmid})");
-            }
-        }
-
         $totalassignments = count($assignments);
         $completed = 0;
         $pendingitems = [];

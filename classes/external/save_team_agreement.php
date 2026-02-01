@@ -100,6 +100,9 @@ class save_team_agreement extends external_api {
             $DB->insert_record('block_nudger_team_agreements', $record);
         }
 
+        // Fire team agreement updated event.
+        \block_nudger\event\team_agreement_updated::create_from_agreement($groupid, 'edited')->trigger();
+
         return true;
     }
 

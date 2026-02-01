@@ -38,17 +38,6 @@ class next_steps extends nudge {
     // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge
 
     /**
-     * Debug mode: when true, returns dummy data for testing.
-     */
-    private const DEBUG_MODE = false;
-
-    /**
-     * Debug semester start date (used when DEBUG_MODE is true).
-     * Set to a date in the past to test semester progress calculation.
-     */
-    private const DEBUG_SEMESTER_START = '2025-10-01';
-
-    /**
      * User who triggered the nudge.
      *
      * @var int
@@ -176,9 +165,7 @@ class next_steps extends nudge {
      */
     private static function get_semester_progress(): array {
         // Use central semester week calculation from parent class.
-        $currentweek = self::DEBUG_MODE
-            ? self::get_debug_semester_week()
-            : parent::get_current_semester_week();
+        $currentweek = parent::get_current_semester_week();
         $totalweeks = parent::SEMESTER_WEEKS;
 
         $percentage = $currentweek > 0
@@ -199,24 +186,6 @@ class next_steps extends nudge {
     }
 
     /**
-     * Calculate semester week using debug start date (for testing only).
-     *
-     * @return int Current week number based on DEBUG_SEMESTER_START
-     */
-    private static function get_debug_semester_week(): int {
-        $semesterstart = new DateTimeImmutable(self::DEBUG_SEMESTER_START);
-        $now = new DateTimeImmutable("now");
-
-        $diff = $semesterstart->diff($now);
-        $daysdiff = (int)$diff->format('%r%a');
-
-        if ($daysdiff < 0) {
-            return 0;
-        }
-        return min((int)floor($daysdiff / 7) + 1, parent::SEMESTER_WEEKS);
-    }
-
-    /**
      * Get upcoming assignments with deadlines in the next 7 days.
      *
      * @param int $courseid Course ID
@@ -225,19 +194,6 @@ class next_steps extends nudge {
      */
     private static function get_upcoming_assignment(int $courseid, int $userid): ?array {
         global $DB;
-
-        if (self::DEBUG_MODE) {
-            // Return dummy data for testing.
-            return [
-                'title' => 'Übungsblatt 3',
-                'deadline_days' => 1,
-                'deadline_text' => get_string('next_steps_deadline', 'block_nudger', 1),
-                'badge_class' => 'block_nudger_item_box_badge--urgent',
-                'label' => get_string('next_steps_task', 'block_nudger'),
-                'url' => '/mod/assign/view.php?id=123',
-                'checked' => false,
-            ];
-        }
 
         $now = time();
         $sevendays = $now + (7 * DAYSECS);
@@ -297,17 +253,6 @@ class next_steps extends nudge {
      */
     private static function get_new_material(int $courseid, int $userid): ?array {
         global $DB;
-
-        if (self::DEBUG_MODE) {
-            // Return dummy data for testing.
-            return [
-                'title' => 'Vorlesung 8 - Datenstrukturen',
-                'label' => get_string('next_steps_material', 'block_nudger'),
-                'new_text' => get_string('next_steps_new', 'block_nudger'),
-                'url' => '/mod/resource/view.php?id=456',
-                'checked' => false,
-            ];
-        }
 
         $now = time();
         $twodaysago = $now - (2 * DAYSECS);
@@ -434,17 +379,6 @@ class next_steps extends nudge {
         if ($courseid > 0) {
             $task = self::get_upcoming_assignment($courseid, $nudgerecord->userid);
             $material = self::get_new_material($courseid, $nudgerecord->userid);
-        }
-
-        // DEBUG: Log what we got.
-        $taskstatus = $task ? 'YES' : 'NULL';
-        $materialstatus = $material ? 'YES' : 'NULL';
-        debugging("[next_steps] courseid={$courseid}, task={$taskstatus}, material={$materialstatus}");
-        if ($task) {
-            debugging("[next_steps] task data: " . json_encode($task));
-        }
-        if ($material) {
-            debugging("[next_steps] material data: " . json_encode($material));
         }
 
         // Add checked state to task and material.

@@ -95,7 +95,4 @@ export function init(uniqid, nudgeid, infoContext) {
 
     // TODO: Implement deactivation after 3 page views in the course.
     // This will require tracking page views and calling a webservice to deactivate the nudge.
-
-    // eslint-disable-next-line no-console
-    console.debug(`[block_nudger] next_steps nudge initialized: uniqid=${uniqid}, nudgeid=${nudgeid}`);
 }

@@ -138,12 +138,8 @@ class forum_stats extends nudge {
      */
     protected static function get_t_data(stdClass $nudgerecord): array {
         $courseid = (int)($nudgerecord->courseid ?? 0);
-        $debugstats = self::get_debug_stats_override($nudgerecord);
-        $stats = $debugstats ? self::format_debug_stats($debugstats) : self::get_stats_context($courseid);
+        $stats = self::get_stats_context($courseid);
         $updated = self::format_update_date((int)$nudgerecord->timecreated);
-        if ($debugstats && !empty($debugstats['updated'])) {
-            $updated = (string)$debugstats['updated'];
-        }
 
         $nudgecontext = [
             'nudgeid' => $nudgerecord->id,
@@ -190,64 +186,6 @@ class forum_stats extends nudge {
             'notice_section' => [
                 'title' => get_string('info_modal_notice_title', 'block_nudger'),
                 'content' => get_string('forum_stats_info_notice', 'block_nudger'),
-            ],
-        ];
-    }
-
-    /**
-     * Read optional debug stats override from checkeditems JSON.
-     *
-     * @param stdClass $nudgerecord
-     * @return array|null
-     */
-    private static function get_debug_stats_override(stdClass $nudgerecord): ?array {
-        if (empty($nudgerecord->checkeditems)) {
-            return null;
-        }
-
-        $checkeditems = json_decode($nudgerecord->checkeditems, true);
-        if (json_last_error() !== JSON_ERROR_NONE) {
-            return null;
-        }
-
-        if (empty($checkeditems['debug_stats']) || !is_array($checkeditems['debug_stats'])) {
-            return null;
-        }
-
-        return $checkeditems['debug_stats'];
-    }
-
-    /**
-     * Format debug stats into the template structure.
-     *
-     * @param array $debugstats
-     * @return array
-     */
-    private static function format_debug_stats(array $debugstats): array {
-        return [
-            [
-                'icon' => '👁️',
-                'variant' => 'blue',
-                'value' => $debugstats['reads'] ?? 0,
-                'label' => get_string('forum_stats_read_label', 'block_nudger'),
-            ],
-            [
-                'icon' => '?',
-                'variant' => 'red',
-                'value' => $debugstats['questions'] ?? 0,
-                'label' => get_string('forum_stats_questions_label', 'block_nudger'),
-            ],
-            [
-                'icon' => '✓',
-                'variant' => 'green',
-                'value' => $debugstats['answers'] ?? 0,
-                'label' => get_string('forum_stats_answers_label', 'block_nudger'),
-            ],
-            [
-                'icon' => '⏱️',
-                'variant' => 'orange',
-                'value' => $debugstats['avg_response'] ?? '-',
-                'label' => get_string('forum_stats_response_label', 'block_nudger'),
             ],
         ];
     }

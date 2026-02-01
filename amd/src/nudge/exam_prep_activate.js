@@ -5,7 +5,7 @@
  * @module block_nudger/nudge/exam_prep_activate
  */
 
-import {dismissNudge, saveExamSettings, updateNudgeState} from 'block_nudger/repository';
+import {dismissNudge, saveExamSettings, updateNudgeState, trackNudgeAction} from 'block_nudger/repository';
 import {decreaseNudgeCount} from 'block_nudger/wrapper';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
@@ -106,6 +106,9 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
 
     if (laterButton) {
         laterButton.addEventListener('click', async() => {
+            // Track snooze (fire and forget).
+            trackNudgeAction(nudgeid, 'snooze').catch(() => {});
+
             laterButton.disabled = true;
             if (saveButton) {
                 saveButton.disabled = true;

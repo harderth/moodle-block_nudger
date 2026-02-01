@@ -70,6 +70,12 @@ class update_user_settings extends external_api {
         // Set preference.
         nudge_rules::set_disabled($USER->id, $params['courseid'], $params['disabled']);
 
+        // Fire preference changed event.
+        \block_nudger\event\nudges_preference_changed::create_from_preference(
+            $params['courseid'],
+            $params['disabled']
+        )->trigger();
+
         return [
             'success' => true,
             'disabled' => $params['disabled'],

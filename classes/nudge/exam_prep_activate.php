@@ -52,11 +52,6 @@ class exam_prep_activate extends nudge {
     private const FALLBACK_WEEK = 12;
 
     /**
-     * Debug mode: when true, uses debug semester start date.
-     */
-    private const DEBUG_MODE = false;
-
-    /**
      * User who triggered the nudge.
      *
      * @var int
@@ -116,11 +111,12 @@ class exam_prep_activate extends nudge {
     /**
      * Determine which phase to show based on current semester week.
      *
+     * @param int|null $timestamp Optional timestamp for testing (defaults to current time)
      * @return int 1 for Phase 1 (weeks 1-6), 2 for Phase 2a (weeks 7-9),
      *             3 for Phase 2b (weeks 10-11), 0 for fallback (week 12+)
      */
-    public static function get_current_phase(): int {
-        $week = self::get_current_semester_week();
+    public static function get_current_phase(?int $timestamp = null): int {
+        $week = self::get_current_semester_week($timestamp);
 
         if ($week === 0) {
             // Semester hasn't started yet - show Phase 1.

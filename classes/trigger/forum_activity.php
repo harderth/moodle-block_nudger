@@ -120,13 +120,30 @@ class forum_activity extends trigger {
     }
 
     /**
+     * Optional timestamp to use for week calculation (for testing).
+     *
+     * @var int|null
+     */
+    private ?int $timestamp = null;
+
+    /**
+     * Set a specific timestamp for semester week calculation (for testing).
+     *
+     * @param int|null $timestamp The timestamp to use, or null for current time
+     * @return void
+     */
+    public function set_timestamp(?int $timestamp): void {
+        $this->timestamp = $timestamp;
+    }
+
+    /**
      * Calculate the current semester week.
      * Uses the central SEMESTER_START from the nudge base class.
      *
      * @return int Current week number (0 if semester hasn't started)
      */
     private function get_current_semester_week(): int {
-        return nudge::get_current_semester_week();
+        return nudge::get_current_semester_week($this->timestamp);
     }
 
     /**

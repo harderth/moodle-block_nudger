@@ -34,11 +34,6 @@ class forum_activity extends nudge {
     private const MAX_TRIGGERED = 1;
 
     /**
-     * Semester length in weeks (used as sliding window).
-     */
-    private const SEMESTER_WEEKS = 15;
-
-    /**
      * User who receives the nudge.
      *
      * @var int

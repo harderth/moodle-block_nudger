@@ -79,11 +79,14 @@ abstract class nudge {
     /**
      * Calculate the current semester week.
      *
+     * @param int|null $timestamp Optional timestamp for testing (defaults to current time)
      * @return int Current week number (0 if semester hasn't started, capped at SEMESTER_WEEKS)
      */
-    public static function get_current_semester_week(): int {
+    public static function get_current_semester_week(?int $timestamp = null): int {
         $semesterstart = new \DateTimeImmutable(self::SEMESTER_START);
-        $now = new \DateTimeImmutable("now");
+        $now = $timestamp !== null
+            ? new \DateTimeImmutable("@$timestamp")
+            : new \DateTimeImmutable("now");
 
         $diff = $semesterstart->diff($now);
         $daysdiff = (int)$diff->format('%r%a');

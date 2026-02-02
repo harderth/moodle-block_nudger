@@ -31,11 +31,74 @@ use stdClass;
  */
 abstract class nudge {
     /**
+     * User id the nudge belongs to.
+     *
+     * @var int|null
+     */
+    protected ?int $userid = null;
+
+    /**
      * Course id the nudge belongs to (null when not course-specific).
      *
      * @var int|null
      */
     protected ?int $courseid = null;
+
+    /**
+     * Group id the nudge belongs to (null when not group-specific).
+     *
+     * @var int|null
+     */
+    protected ?int $groupid = null;
+
+    /**
+     * Information about what triggered this nudge.
+     *
+     * @var string|null
+     */
+    protected ?string $triggerinfo = null;
+
+    /**
+     * Timestamp when the nudge expires (null = no expiration).
+     *
+     * @var int|null
+     */
+    protected ?int $dateexpires = null;
+
+    /**
+     * Current state of the nudge (STATE_ACTIVE or STATE_INACTIVE).
+     *
+     * @var int|null
+     */
+    protected ?int $state = null;
+
+    /**
+     * User id who last modified this nudge.
+     *
+     * @var int|null
+     */
+    protected ?int $usermodified = null;
+
+    /**
+     * Timestamp when the nudge was created.
+     *
+     * @var int|null
+     */
+    protected ?int $timecreated = null;
+
+    /**
+     * Timestamp when the nudge was last modified.
+     *
+     * @var int|null
+     */
+    protected ?int $timemodified = null;
+
+    /**
+     * Serialized data for tracking checked items.
+     *
+     * @var string|null
+     */
+    protected ?string $checkeditems = null;
 
     /**
      * Queue position for this nudge (0 = displayed, >0 = queued).

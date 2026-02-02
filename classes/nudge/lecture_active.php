@@ -39,55 +39,6 @@ class lecture_active extends nudge {
     private const TIME_WINDOW_WEEKS = 1;
 
     /**
-     * User who receives the nudge.
-     *
-     * @var int
-     */
-    private int $userid;
-
-    /**
-     * The type of the trigger that triggered the nudge.
-     *
-     * @var string
-     */
-    private string $triggerinfo;
-
-    /**
-     * Timestamp, date at which the nudge should be disabled automatically (24 hours).
-     *
-     * @var int|null
-     */
-    private ?int $dateexpires;
-
-    /**
-     * The last time the nudge was modified. Required by db.
-     *
-     * @var int
-     */
-    private int $timemodified;
-
-    /**
-     * Time the nudge was created, set on creation.
-     *
-     * @var int
-     */
-    private int $timecreated;
-
-    /**
-     * The user who last modified the nudge.
-     *
-     * @var int
-     */
-    private int $usermodified;
-
-    /**
-     * Value representing the state a nudge is in. Constants are defined in {@see nudge}.
-     *
-     * @var int
-     */
-    private int $state;
-
-    /**
      * Private constructor used internally in static factory methods.
      */
     private function __construct() {

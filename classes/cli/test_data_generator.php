@@ -131,10 +131,6 @@ class test_data_generator {
         }
     }
 
-    // =========================================================================
-    // SETUP METHODS FOR INDIVIDUAL NUDGE TYPES
-    // =========================================================================
-
     /**
      * Setup data for welcome_back nudge.
      *
@@ -555,10 +551,6 @@ class test_data_generator {
         ];
     }
 
-    // =========================================================================
-    // HELPER METHODS - USER AND COURSE SETUP
-    // =========================================================================
-
     /**
      * Create a test user.
      *
@@ -704,10 +696,6 @@ class test_data_generator {
 
         $this->log("Enrolled user $userid in course $courseid as $role", 'success');
     }
-
-    // =========================================================================
-    // HELPER METHODS - DATA MANIPULATION
-    // =========================================================================
 
     /**
      * Set user's last access to course.
@@ -1272,10 +1260,6 @@ class test_data_generator {
             $this->log("User already in group", 'info');
         }
     }
-
-    // =========================================================================
-    // CLEANUP METHODS
-    // =========================================================================
 
     /**
      * Clean up existing nudges of a type.

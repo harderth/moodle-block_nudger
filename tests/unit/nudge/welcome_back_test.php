@@ -29,36 +29,12 @@ use block_nudger\nudge\welcome_back;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\trigger;
 
-/**
- * Mock trigger class for testing from_trigger method.
- *
- * @package    block_nudger
- */
-class mock_trigger extends trigger {
-    /**
-     * Constructor.
-     * @param int $courseid
-     */
-    public function __construct(int $courseid) {
-        $this->courseid = $courseid;
-    }
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
+// Load the mock trigger class.
+require_once(__DIR__ . '/../../fixtures/mock_trigger.php');
+// phpcs:enable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 
-    /**
-     * Check if trigger conditions are met (always true for mock).
-     * @return bool
-     */
-    public function check(): bool {
-        return true;
-    }
-
-    /**
-     * Trigger the nudge (not implemented for mock).
-     * @return int|false
-     */
-    public function trigger_nudge(): int|false {
-        return false;
-    }
-}
+use block_nudger\tests\fixtures\mock_trigger;
 
 /**
  * Unit tests for the welcome_back nudge class.
@@ -393,10 +369,6 @@ final class nudge_welcome_back_test extends \advanced_testcase {
 
         $this->assertFalse($result);
     }
-
-    // =========================================================================
-    // Extended tests for more complex methods.
-    // =========================================================================
 
     /**
      * Test from_trigger creates a nudge with correct properties.

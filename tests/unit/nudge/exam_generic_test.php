@@ -29,52 +29,12 @@ use block_nudger\nudge\exam_generic;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\trigger;
 
-/**
- * Mock trigger class for testing from_trigger method.
- *
- * @package    block_nudger
- */
-class exam_generic_mock_trigger extends trigger {
-    /**
-     * User ID for this trigger.
-     * @var int
-     */
-    private int $userid;
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
+// Load the mock trigger class.
+require_once(__DIR__ . '/../../fixtures/exam_generic_mock_trigger.php');
+// phpcs:enable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 
-    /**
-     * Constructor.
-     * @param int $courseid
-     * @param int $userid
-     */
-    public function __construct(int $courseid, int $userid) {
-        $this->courseid = $courseid;
-        $this->userid = $userid;
-    }
-
-    /**
-     * Get the user ID for this trigger.
-     * @return int
-     */
-    public function get_userid(): int {
-        return $this->userid;
-    }
-
-    /**
-     * Check if trigger conditions are met (always true for mock).
-     * @return bool
-     */
-    public function check(): bool {
-        return true;
-    }
-
-    /**
-     * Trigger the nudge (not implemented for mock).
-     * @return int|false
-     */
-    public function trigger_nudge(): int|false {
-        return false;
-    }
-}
+use block_nudger\tests\fixtures\exam_generic_mock_trigger;
 
 /**
  * Unit tests for the exam_generic nudge class.

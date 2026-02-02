@@ -34,7 +34,7 @@ class behat_block_nudger_generator extends behat_generator_base {
                 'singular' => 'nudge',
                 'datagenerator' => 'nudge',
                 'required' => ['user', 'course', 'nudgetype'],
-                'switchids' => ['user' => 'userid', 'course' => 'courseid'],
+                'switchids' => ['user' => 'userid', 'course' => 'courseid', 'group' => 'groupid'],
             ],
             'exam_settings' => [
                 'singular' => 'exam_setting',
@@ -52,9 +52,31 @@ class behat_block_nudger_generator extends behat_generator_base {
      * @return array Processed data.
      */
     protected function preprocess_nudge(array $data): array {
+        global $DB;
+
         // Convert state string to constant value.
         if (isset($data['state'])) {
             $data['state'] = $this->get_state_value($data['state']);
+        }
+
+        // For create_team nudges, auto-lookup the group if not provided.
+        if (isset($data['nudgetype']) && $data['nudgetype'] === 'create_team') {
+            if (empty($data['groupid']) && !empty($data['userid']) && !empty($data['courseid'])) {
+                // Find the first group the user is in for this course.
+                $sql = "SELECT gm.groupid
+                          FROM {groups_members} gm
+                          JOIN {groups} g ON g.id = gm.groupid
+                         WHERE gm.userid = :userid AND g.courseid = :courseid
+                         ORDER BY gm.id ASC
+                         LIMIT 1";
+                $group = $DB->get_record_sql($sql, [
+                    'userid' => $data['userid'],
+                    'courseid' => $data['courseid'],
+                ]);
+                if ($group) {
+                    $data['groupid'] = $group->groupid;
+                }
+            }
         }
 
         return $data;

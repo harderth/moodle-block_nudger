@@ -5,7 +5,7 @@
  * @module block_nudger/nudge/create_team
  */
 
-import {dismissNudge, saveTeamAgreement} from 'block_nudger/repository';
+import {dismissNudge, saveTeamAgreement, trackNudgeAction} from 'block_nudger/repository';
 import {decreaseNudgeCount, refreshTeamAgreement} from 'block_nudger/wrapper';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
@@ -44,6 +44,9 @@ export function init(uniqid, nudgeid, infoContext) {
             const responsibilities = form.querySelector('textarea[name="responsibilities"]').value.trim();
             const nextMeeting = form.querySelector('input[name="next_meeting"]').value.trim();
 
+            // Track form submit (fire and forget).
+            trackNudgeAction(nudgeid, 'form_submit', 'team_agreement').catch(() => {});
+
             saveButton.disabled = true;
             if (laterButton) {
                 laterButton.disabled = true;
@@ -76,6 +79,10 @@ export function init(uniqid, nudgeid, infoContext) {
                 console.error('[block_nudger] Missing group id for team agreement save.');
                 return;
             }
+
+            // Track snooze/later action (fire and forget).
+            trackNudgeAction(nudgeid, 'snooze', 'team_agreement').catch(() => {});
+
             laterButton.disabled = true;
             if (saveButton) {
                 saveButton.disabled = true;

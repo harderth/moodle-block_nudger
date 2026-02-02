@@ -214,10 +214,6 @@ class create_team extends nudge {
         return $nudgecontext;
     }
 
-    // TODO: Es gibt ganz viele Helperfunktions, die bestenfalls ausgelagert werden können.
-
-    // Note: format_trigger_date() is inherited from parent::nudge.
-
     /**
      * Get information context for the info modal.
      * This method defines what data/purpose/privacy info is shown to users.

@@ -64,6 +64,9 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
             const examDate = Math.floor(new Date(dateInput.value).getTime() / 1000);
             const examType = typeInput.value;
 
+            // Track form submit (fire and forget).
+            trackNudgeAction(nudgeid, 'form_submit', examType).catch(() => {});
+
             saveButton.disabled = true;
             if (laterButton) {
                 laterButton.disabled = true;

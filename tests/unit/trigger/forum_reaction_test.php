@@ -596,10 +596,6 @@ final class trigger_forum_reaction_test extends \advanced_testcase {
         $this->assertEquals($user2->id, $trigger2->get_userid());
     }
 
-    // =========================================================================
-    // Phase 6.5: Same-Discussion Logic Tests.
-    // =========================================================================
-
     /**
      * Test that check() requires exactly 3+ views of the SAME discussion.
      *

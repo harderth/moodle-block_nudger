@@ -29,57 +29,12 @@ use block_nudger\nudge\early_questions;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\trigger;
 
-/**
- * Mock trigger class for testing from_trigger method.
- *
- * @package    block_nudger
- */
-class mock_early_questions_trigger extends trigger {
-    /**
-     * User ID for this trigger.
-     *
-     * @var int
-     */
-    protected int $userid;
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
+// Load the mock trigger class.
+require_once(__DIR__ . '/../../fixtures/mock_early_questions_trigger.php');
+// phpcs:enable moodle.Files.MoodleInternal.MoodleInternalGlobalState
 
-    /**
-     * Constructor.
-     *
-     * @param int $userid
-     * @param int $courseid
-     */
-    public function __construct(int $userid, int $courseid) {
-        $this->userid = $userid;
-        $this->courseid = $courseid;
-    }
-
-    /**
-     * Get the user ID.
-     *
-     * @return int
-     */
-    public function get_userid(): int {
-        return $this->userid;
-    }
-
-    /**
-     * Check if trigger conditions are met (always true for mock).
-     *
-     * @return bool
-     */
-    public function check(): bool {
-        return true;
-    }
-
-    /**
-     * Trigger the nudge (not implemented for mock).
-     *
-     * @return int|false
-     */
-    public function trigger_nudge(): int|false {
-        return false;
-    }
-}
+use block_nudger\tests\fixtures\mock_early_questions_trigger;
 
 /**
  * Unit tests for the early_questions nudge class.

@@ -29,7 +29,6 @@ use block_nudger\trigger\group_inactivity;
  * @covers     \block_nudger\trigger\group_inactivity
  */
 final class trigger_group_inactivity_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid group ID.
      *

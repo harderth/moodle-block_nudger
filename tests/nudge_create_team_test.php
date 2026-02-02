@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\create_team;
@@ -99,7 +101,6 @@ class mock_create_team_trigger extends trigger {
  * @covers     \block_nudger\nudge\create_team
  */
 final class nudge_create_team_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns HIGH priority (30).
      *
@@ -481,11 +482,11 @@ final class nudge_create_team_test extends \advanced_testcase {
         $context = create_team::get_template_data($nudgerecord);
         $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
-        // next_meeting_value should be in ISO format for input.
+        // Next_meeting_value should be in ISO format for input.
         $this->assertNotEmpty($context['next_meeting_value']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $context['next_meeting_value']);
 
-        // next_meeting_display should contain German weekday and 'Uhr'.
+        // Next_meeting_display should contain German weekday and 'Uhr'.
         $this->assertNotEmpty($context['next_meeting_display']);
         $this->assertStringContainsString('Uhr', $context['next_meeting_display']);
     }
@@ -525,7 +526,7 @@ final class nudge_create_team_test extends \advanced_testcase {
         $context = create_team::get_template_data($nudgerecord);
         $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
-        // next_meeting_suggestion should be set and contain 'Uhr'.
+        // Next_meeting_suggestion should be set and contain 'Uhr'.
         $this->assertArrayHasKey('next_meeting_suggestion', $context);
         $this->assertNotEmpty($context['next_meeting_suggestion']);
         $this->assertStringContainsString('Uhr', $context['next_meeting_suggestion']);
@@ -566,7 +567,7 @@ final class nudge_create_team_test extends \advanced_testcase {
         $context = create_team::get_template_data($nudgerecord);
         $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
-        // success_text should contain the group name.
+        // Success_text should contain the group name.
         $this->assertArrayHasKey('success_text', $context);
         $this->assertStringContainsString('Success Team', $context['success_text']);
     }

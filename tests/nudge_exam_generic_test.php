@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\exam_generic;
@@ -85,14 +87,13 @@ class exam_generic_mock_trigger extends trigger {
  * @covers     \block_nudger\nudge\exam_generic
  */
 final class nudge_exam_generic_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns HIGH priority.
      *
      * @covers \block_nudger\nudge\exam_generic::get_priority
      */
     public function test_get_priority(): void {
-        // exam_generic sollte PRIORITY_HIGH (30) zurückgeben.
+        // Exam_generic should return PRIORITY_HIGH (30).
         $priority = exam_generic::get_priority();
 
         $this->assertEquals(nudge::PRIORITY_HIGH, $priority);
@@ -153,7 +154,7 @@ final class nudge_exam_generic_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\exam_generic::is_cancelled
      */
     public function test_is_cancelled(): void {
-        // is_cancelled sollte immer false sein für exam_generic.
+        // Is_cancelled should always return false for exam_generic.
         $result = exam_generic::is_cancelled();
 
         $this->assertFalse($result);

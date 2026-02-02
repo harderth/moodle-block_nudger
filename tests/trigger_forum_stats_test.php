@@ -29,7 +29,6 @@ use block_nudger\trigger\forum_stats;
  * @covers     \block_nudger\trigger\forum_stats
  */
 final class trigger_forum_stats_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid course ID.
      *

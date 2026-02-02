@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\forum_stats;
@@ -85,7 +87,6 @@ class mock_forum_stats_trigger extends trigger {
  * @covers     \block_nudger\nudge\forum_stats
  */
 final class nudge_forum_stats_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns NORMAL priority (default).
      *
@@ -294,10 +295,10 @@ final class nudge_forum_stats_test extends \advanced_testcase {
         }
 
         // Verify stat variants.
-        $this->assertEquals('blue', $context['stats'][0]['variant']); // reads.
-        $this->assertEquals('red', $context['stats'][1]['variant']); // questions.
-        $this->assertEquals('green', $context['stats'][2]['variant']); // answers.
-        $this->assertEquals('orange', $context['stats'][3]['variant']); // response time.
+        $this->assertEquals('blue', $context['stats'][0]['variant']); // Reads.
+        $this->assertEquals('red', $context['stats'][1]['variant']); // Questions.
+        $this->assertEquals('green', $context['stats'][2]['variant']); // Answers.
+        $this->assertEquals('orange', $context['stats'][3]['variant']); // Response time.
     }
 
     /**
@@ -515,9 +516,9 @@ final class nudge_forum_stats_test extends \advanced_testcase {
         $context = forum_stats::get_template_data($nudgerecord);
 
         // With no activity, stats should be 0 or '-'.
-        $this->assertEquals(0, $context['stats'][0]['value']); // reads.
-        $this->assertEquals(0, $context['stats'][1]['value']); // questions.
-        $this->assertEquals(0, $context['stats'][2]['value']); // answers.
-        $this->assertEquals('-', $context['stats'][3]['value']); // response time (no data).
+        $this->assertEquals(0, $context['stats'][0]['value']); // Reads.
+        $this->assertEquals(0, $context['stats'][1]['value']); // Questions.
+        $this->assertEquals(0, $context['stats'][2]['value']); // Answers.
+        $this->assertEquals('-', $context['stats'][3]['value']); // Response time (no data).
     }
 }

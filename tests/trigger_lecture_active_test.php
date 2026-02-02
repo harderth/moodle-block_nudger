@@ -29,7 +29,6 @@ use block_nudger\trigger\lecture_active;
  * @covers     \block_nudger\trigger\lecture_active
  */
 final class trigger_lecture_active_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid course ID.
      *
@@ -499,9 +498,9 @@ final class trigger_lecture_active_test extends \advanced_testcase {
         $count = lecture_active::create_for_eligible_students(
             $course->id,
             $student->id, // Not a teacher.
-            1, // postid.
-            1, // discussionid.
-            1, // forumid.
+            1, // Post ID.
+            1, // Discussion ID.
+            1, // Forum ID.
             time() // postcreated.
         );
 
@@ -527,9 +526,9 @@ final class trigger_lecture_active_test extends \advanced_testcase {
         $count = lecture_active::create_for_eligible_students(
             $course->id,
             $teacher->id,
-            1, // postid.
-            1, // discussionid.
-            1, // forumid.
+            1, // Post ID.
+            1, // Discussion ID.
+            1, // Forum ID.
             time() - (25 * HOURSECS) // Too old.
         );
 

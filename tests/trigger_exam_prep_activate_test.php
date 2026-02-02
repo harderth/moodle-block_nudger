@@ -30,7 +30,6 @@ use block_nudger\trigger\exam_prep_activate;
  * @covers     \block_nudger\trigger\exam_prep_activate
  */
 final class trigger_exam_prep_activate_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid course ID.
      *
@@ -708,7 +707,7 @@ final class trigger_exam_prep_activate_test extends \advanced_testcase {
     }
 
     // ========================================
-    // PHASE 6.3: PHASE ESCALATION TESTS
+    // Phase 6.3: Phase escalation tests.
     // ========================================
 
     /**

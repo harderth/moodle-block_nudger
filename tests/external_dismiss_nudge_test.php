@@ -283,7 +283,7 @@ final class external_dismiss_nudge_test extends \advanced_testcase {
         // Verify nudge was dismissed and has dateexpires set.
         $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertEquals(nudge::STATE_INACTIVE, $nudge->state);
-        // dateexpires should be set for exam_prep_activate (phase-based).
+        // Dateexpires should be set for exam_prep_activate (phase-based).
         $this->assertNotNull($nudge->dateexpires);
         $this->assertGreaterThan(time(), $nudge->dateexpires);
     }

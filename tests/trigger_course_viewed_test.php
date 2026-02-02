@@ -29,7 +29,6 @@ use block_nudger\trigger\course_viewed;
  * @covers     \block_nudger\trigger\course_viewed
  */
 final class trigger_course_viewed_test extends \advanced_testcase {
-
     /**
      * Create a resource (material) in a course.
      *
@@ -330,7 +329,7 @@ final class trigger_course_viewed_test extends \advanced_testcase {
         // 3. Material is <48h old ✓
         // 4. Material hasn't been viewed ✓
         // 5. No active welcome_back nudge exists ✓
-        // 6. Weekly limit not exceeded ✓
+        // 6. Weekly limit not exceeded.
         $this->assertTrue($trigger->check());
     }
 
@@ -514,7 +513,7 @@ final class trigger_course_viewed_test extends \advanced_testcase {
         $trigger1 = new course_viewed($course->id, $user1->id);
         $this->assertFalse($trigger1->check());
 
-        // user2's trigger should not be affected by user1's nudge.
+        // User2's trigger should not be affected by user1's nudge.
         $trigger2 = new course_viewed($course->id, $user2->id);
         // Verify the triggers are for different users.
         $this->assertNotSame($trigger1, $trigger2);

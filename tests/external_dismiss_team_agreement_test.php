@@ -396,7 +396,7 @@ final class external_dismiss_team_agreement_test extends \advanced_testcase {
         // Verify timemodified was updated.
         $record = $DB->get_record('block_nudger_team_agreements', ['id' => $insertid]);
         $this->assertGreaterThanOrEqual($beforedismiss, $record->timemodified);
-        $this->assertEquals($oldtime, $record->timecreated); // timecreated should not change.
+        $this->assertEquals($oldtime, $record->timecreated); // Timecreated should not change.
     }
 
     /**

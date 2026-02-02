@@ -206,8 +206,8 @@ class exam_prep_activate extends nudge {
 
         // Calculate snooze timestamp based on phase.
         // Phase 1/2a: 7 days, Phase 2b: 1 day.
-        $snooze_days = ($phase === 3) ? 1 : 7;
-        $snoozeuntil = time() + ($snooze_days * DAYSECS);
+        $snoozedays = ($phase === 3) ? 1 : 7;
+        $snoozeuntil = time() + ($snoozedays * DAYSECS);
 
         $nudgecontext = [];
         $nudgecontext['nudgeid'] = $nudgerecord->id;

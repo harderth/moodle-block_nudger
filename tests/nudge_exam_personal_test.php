@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\exam_personal;
@@ -85,14 +87,13 @@ class exam_personal_mock_trigger extends trigger {
  * @covers     \block_nudger\nudge\exam_personal
  */
 final class nudge_exam_personal_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns HIGH priority.
      *
      * @covers \block_nudger\nudge\exam_personal::get_priority
      */
     public function test_get_priority_returns_high(): void {
-        // exam_personal sollte PRIORITY_HIGH (30) zurückgeben.
+        // Exam_personal should return PRIORITY_HIGH (30).
         $priority = exam_personal::get_priority();
 
         $this->assertEquals(nudge::PRIORITY_HIGH, $priority);
@@ -195,7 +196,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\exam_personal::is_cancelled
      */
     public function test_is_cancelled(): void {
-        // is_cancelled sollte immer false sein für exam_personal.
+        // Is_cancelled should always return false for exam_personal.
         $result = exam_personal::is_cancelled();
 
         $this->assertFalse($result);
@@ -717,7 +718,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
 
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $data_phase1 = nudge::get_template_data($record);
+        $dataphase1 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Phase 2 (2 Tage).
@@ -729,26 +730,26 @@ final class nudge_exam_personal_test extends \advanced_testcase {
 
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $data_phase2 = nudge::get_template_data($record);
+        $dataphase2 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Prüfe dass sich die Steps unterscheiden.
         $this->assertNotEquals(
-            $data_phase1['recommended_steps'],
-            $data_phase2['recommended_steps'],
+            $dataphase1['recommended_steps'],
+            $dataphase2['recommended_steps'],
             'Recommended steps sollten sich zwischen Phase 1 und Phase 2 unterscheiden'
         );
 
         // Prüfe dass Phase 1 T-14 Steps enthält.
         $this->assertContains(
             get_string('exam_personal_step_t14_1', 'block_nudger'),
-            $data_phase1['recommended_steps']
+            $dataphase1['recommended_steps']
         );
 
         // Prüfe dass Phase 2 T-3 Steps enthält.
         $this->assertContains(
             get_string('exam_personal_step_t3_1', 'block_nudger'),
-            $data_phase2['recommended_steps']
+            $dataphase2['recommended_steps']
         );
     }
 
@@ -793,7 +794,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
 
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $data_klausur_t14 = nudge::get_template_data($record);
+        $dataklausurt14 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Klausur Phase 2.
@@ -804,7 +805,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
         ]);
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $data_klausur_t3 = nudge::get_template_data($record);
+        $dataklausurt3 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Portfolio Phase 1.
@@ -816,7 +817,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
         ]);
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $data_portfolio_t14 = nudge::get_template_data($record);
+        $dataportfoliot14 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Portfolio Phase 2.
@@ -827,15 +828,15 @@ final class nudge_exam_personal_test extends \advanced_testcase {
         ]);
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $data_portfolio_t3 = nudge::get_template_data($record);
+        $dataportfoliot3 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Alle vier Kombinationen sollten unterschiedliche Tips haben.
         $tips = [
-            $data_klausur_t14['tip_box']['content'],
-            $data_klausur_t3['tip_box']['content'],
-            $data_portfolio_t14['tip_box']['content'],
-            $data_portfolio_t3['tip_box']['content'],
+            $dataklausurt14['tip_box']['content'],
+            $dataklausurt3['tip_box']['content'],
+            $dataportfoliot14['tip_box']['content'],
+            $dataportfoliot3['tip_box']['content'],
         ];
 
         $uniquetips = array_unique($tips);

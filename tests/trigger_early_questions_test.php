@@ -29,7 +29,6 @@ use block_nudger\trigger\early_questions;
  * @covers     \block_nudger\trigger\early_questions
  */
 final class trigger_early_questions_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid course ID.
      *
@@ -358,7 +357,7 @@ final class trigger_early_questions_test extends \advanced_testcase {
         $trigger1 = new early_questions($course1->id, $user->id);
         $this->assertFalse($trigger1->check());
 
-        // course2's trigger should not be affected by course1's nudge.
+        // Course2's trigger should not be affected by course1's nudge.
         $trigger2 = new early_questions($course2->id, $user->id);
         $this->assertNotSame($trigger1, $trigger2);
     }
@@ -395,7 +394,7 @@ final class trigger_early_questions_test extends \advanced_testcase {
         $trigger1 = new early_questions($course->id, $user1->id);
         $this->assertFalse($trigger1->check());
 
-        // user2's trigger should not be affected by user1's nudge.
+        // User2's trigger should not be affected by user1's nudge.
         $trigger2 = new early_questions($course->id, $user2->id);
         $this->assertEquals($user2->id, $trigger2->get_userid());
     }

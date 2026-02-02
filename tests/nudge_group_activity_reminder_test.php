@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\group_activity_reminder;
@@ -108,7 +110,6 @@ class mock_group_activity_reminder_trigger extends trigger {
  * @covers     \block_nudger\nudge\group_activity_reminder
  */
 final class nudge_group_activity_reminder_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns HIGH priority (30).
      *

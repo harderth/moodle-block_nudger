@@ -30,7 +30,6 @@ use block_nudger\trigger\forum_activity;
  * @covers     \block_nudger\trigger\forum_activity
  */
 final class trigger_forum_activity_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid course ID.
      *
@@ -414,7 +413,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
     }
 
     // =========================================================================
-    // Phase 6.4 Extensions: Quartile calculation and semester limit tests
+    // Phase 6.4 Extensions: Quartile calculation and semester limit tests.
     // =========================================================================
 
     /**
@@ -463,7 +462,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                 'relateduserid' => null,
                 'anonymous' => 0,
                 'other' => null,
-                'timecreated' => time() - (10 * DAYSECS) - $v, // >7 days ago.
+                'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'realuserid' => null,
@@ -491,7 +490,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                     'relateduserid' => null,
                     'anonymous' => 0,
                     'other' => null,
-                    'timecreated' => time() - (10 * DAYSECS) - $v, // >7 days ago.
+                    'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
                     'origin' => 'web',
                     'ip' => '127.0.0.1',
                     'realuserid' => null,
@@ -568,7 +567,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                 'relateduserid' => null,
                 'anonymous' => 0,
                 'other' => null,
-                'timecreated' => time() - (10 * DAYSECS) - $v, // >7 days ago.
+                'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'realuserid' => null,
@@ -596,7 +595,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                     'relateduserid' => null,
                     'anonymous' => 0,
                     'other' => null,
-                    'timecreated' => time() - (10 * DAYSECS) - $v, // >7 days ago.
+                    'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
                     'origin' => 'web',
                     'ip' => '127.0.0.1',
                     'realuserid' => null,
@@ -675,7 +674,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                     'relateduserid' => null,
                     'anonymous' => 0,
                     'other' => null,
-                    'timecreated' => time() - (10 * DAYSECS) - $v, // >7 days ago.
+                    'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
                     'origin' => 'web',
                     'ip' => '127.0.0.1',
                     'realuserid' => null,
@@ -769,7 +768,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                 'relateduserid' => null,
                 'anonymous' => 0,
                 'other' => null,
-                'timecreated' => time() - (10 * DAYSECS) - $v, // >7 days ago.
+                'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'realuserid' => null,
@@ -795,7 +794,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                 'relateduserid' => null,
                 'anonymous' => 0,
                 'other' => null,
-                'timecreated' => time() - (10 * DAYSECS), // >7 days ago.
+                'timecreated' => time() - (10 * DAYSECS), // More than 7 days ago.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'realuserid' => null,
@@ -874,7 +873,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                 'relateduserid' => null,
                 'anonymous' => 0,
                 'other' => null,
-                'timecreated' => time() - (10 * DAYSECS) - $v, // >7 days ago.
+                'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'realuserid' => null,
@@ -900,7 +899,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                 'relateduserid' => null,
                 'anonymous' => 0,
                 'other' => null,
-                'timecreated' => time() - (10 * DAYSECS), // >7 days ago.
+                'timecreated' => time() - (10 * DAYSECS), // More than 7 days ago.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'realuserid' => null,
@@ -969,7 +968,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                 'relateduserid' => null,
                 'anonymous' => 0,
                 'other' => null,
-                'timecreated' => time() - (10 * DAYSECS) - $v, // >7 days ago.
+                'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'realuserid' => null,
@@ -995,7 +994,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
                 'relateduserid' => null,
                 'anonymous' => 0,
                 'other' => null,
-                'timecreated' => time() - (10 * DAYSECS), // >7 days ago.
+                'timecreated' => time() - (10 * DAYSECS), // More than 7 days ago.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'realuserid' => null,

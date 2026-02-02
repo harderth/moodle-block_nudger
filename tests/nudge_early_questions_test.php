@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\early_questions;
@@ -90,7 +92,6 @@ class mock_early_questions_trigger extends trigger {
  * @covers     \block_nudger\nudge\early_questions
  */
 final class nudge_early_questions_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns PRIORITY_NORMAL.
      *

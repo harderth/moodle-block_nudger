@@ -443,7 +443,7 @@ final class external_save_team_agreement_test extends \advanced_testcase {
         // Verify timemodified was updated.
         $record = $DB->get_record('block_nudger_team_agreements', ['id' => $insertid]);
         $this->assertGreaterThanOrEqual($beforeupdate, $record->timemodified);
-        $this->assertEquals($oldtime, $record->timecreated); // timecreated should not change.
+        $this->assertEquals($oldtime, $record->timecreated); // Timecreated should not change.
     }
 
     /**

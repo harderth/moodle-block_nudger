@@ -33,7 +33,6 @@ use block_nudger\trigger\exam_personal;
  * @covers     \block_nudger\trigger\exam_personal
  */
 final class trigger_exam_personal_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid IDs (course or user).
      *

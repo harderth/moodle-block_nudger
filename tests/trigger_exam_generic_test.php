@@ -30,7 +30,6 @@ use block_nudger\trigger\exam_generic;
  * @covers     \block_nudger\trigger\exam_generic
  */
 final class trigger_exam_generic_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid IDs (both course and user).
      *

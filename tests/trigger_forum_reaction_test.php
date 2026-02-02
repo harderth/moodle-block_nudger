@@ -29,7 +29,6 @@ use block_nudger\trigger\forum_reaction;
  * @covers     \block_nudger\trigger\forum_reaction
  */
 final class trigger_forum_reaction_test extends \advanced_testcase {
-
     /**
      * Test that check() returns false with invalid course ID.
      *
@@ -592,13 +591,13 @@ final class trigger_forum_reaction_test extends \advanced_testcase {
         $trigger1 = new forum_reaction($course->id, $user1->id);
         $this->assertFalse($trigger1->check());
 
-        // user2's trigger should not be affected by user1's nudge.
+        // User2's trigger should not be affected by user1's nudge.
         $trigger2 = new forum_reaction($course->id, $user2->id);
         $this->assertEquals($user2->id, $trigger2->get_userid());
     }
 
     // =========================================================================
-    // Phase 6.5: Same-Discussion Logic Tests
+    // Phase 6.5: Same-Discussion Logic Tests.
     // =========================================================================
 
     /**
@@ -763,8 +762,8 @@ final class trigger_forum_reaction_test extends \advanced_testcase {
         $now = time();
         $context = \context_module::instance($forum->cmid);
         $viewtimes = [
-            $now,                   // Now (0h ago).
-            $now - (8 * HOURSECS),  // 8 hours ago.
+            $now, // Now (0h ago).
+            $now - (8 * HOURSECS), // 8 hours ago.
             $now - (16 * HOURSECS), // 16 hours ago (still within 24h).
         ];
         foreach ($viewtimes as $viewtime) {

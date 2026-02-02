@@ -29,7 +29,6 @@ use block_nudger\nudge\nudge;
  * @covers     \block_nudger\nudge\next_steps
  */
 final class nudge_next_steps_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns HIGH priority.
      *

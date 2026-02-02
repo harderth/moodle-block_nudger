@@ -27,8 +27,6 @@
 
 namespace block_nudger\cli;
 
-defined('MOODLE_INTERNAL') || die();
-
 use stdClass;
 use context_course;
 use context_module;
@@ -39,7 +37,6 @@ use context_module;
  * Generates the required test data for each nudge type to pass trigger validation.
  */
 class test_data_generator {
-
     /** @var bool Whether to output verbose messages */
     private bool $verbose;
 
@@ -1149,7 +1146,14 @@ class test_data_generator {
      * @param int $count Number of entries
      * @param int $daysago Days ago for oldest entry
      */
-    private function create_log_entries(int $userid, int $courseid, string $component, string $action, int $count, int $daysago): void {
+    private function create_log_entries(
+        int $userid,
+        int $courseid,
+        string $component,
+        string $action,
+        int $count,
+        int $daysago
+    ): void {
         global $DB;
 
         $interval = ($daysago * DAYSECS) / max(1, $count);
@@ -1507,7 +1511,7 @@ class test_data_generator {
         }
 
         // Build IN clause.
-        list($insql, $params) = $DB->get_in_or_equal($memberids, SQL_PARAMS_NAMED);
+        [$insql, $params] = $DB->get_in_or_equal($memberids, SQL_PARAMS_NAMED);
         $params['courseid'] = $courseid;
         $params['cutoff'] = time() - (7 * DAYSECS);
 

@@ -29,7 +29,6 @@ use block_nudger\trigger\group_member_added;
  * @covers     \block_nudger\trigger\group_member_added
  */
 final class trigger_group_member_added_test extends \advanced_testcase {
-
     /**
      * Add a user to a group without triggering the event observer.
      *

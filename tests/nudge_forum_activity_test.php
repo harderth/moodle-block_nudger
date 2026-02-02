@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\forum_activity;
@@ -90,7 +92,6 @@ class mock_forum_activity_trigger extends trigger {
  * @covers     \block_nudger\nudge\forum_activity
  */
 final class nudge_forum_activity_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns PRIORITY_NORMAL (20).
      *
@@ -654,7 +655,7 @@ final class nudge_forum_activity_test extends \advanced_testcase {
             ]);
         }
 
-        // forum_activity should NOT be cancelled (only forum_stats triggers present).
+        // Forum_activity should NOT be cancelled (only forum_stats triggers present).
         $result = forum_activity::is_cancelled();
 
         $this->assertFalse($result);

@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\exam_prep_activate;
@@ -85,7 +87,6 @@ class exam_prep_mock_trigger extends trigger {
  * @covers     \block_nudger\nudge\exam_prep_activate
  */
 final class nudge_exam_prep_activate_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns HIGH priority.
      *
@@ -191,21 +192,21 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         // Check properties via reflection (since properties are private).
         $reflection = new \ReflectionClass($nudge);
 
-        $userid_prop = $reflection->getProperty('userid');
-        $userid_prop->setAccessible(true);
-        $this->assertEquals($user->id, $userid_prop->getValue($nudge));
+        $useridprop = $reflection->getProperty('userid');
+        $useridprop->setAccessible(true);
+        $this->assertEquals($user->id, $useridprop->getValue($nudge));
 
-        $courseid_prop = $reflection->getProperty('courseid');
-        $courseid_prop->setAccessible(true);
-        $this->assertEquals($course->id, $courseid_prop->getValue($nudge));
+        $courseidprop = $reflection->getProperty('courseid');
+        $courseidprop->setAccessible(true);
+        $this->assertEquals($course->id, $courseidprop->getValue($nudge));
 
-        $state_prop = $reflection->getProperty('state');
-        $state_prop->setAccessible(true);
-        $this->assertEquals(nudge::STATE_ACTIVE, $state_prop->getValue($nudge));
+        $stateprop = $reflection->getProperty('state');
+        $stateprop->setAccessible(true);
+        $this->assertEquals(nudge::STATE_ACTIVE, $stateprop->getValue($nudge));
 
-        $triggerinfo_prop = $reflection->getProperty('triggerinfo');
-        $triggerinfo_prop->setAccessible(true);
-        $this->assertEquals('exam_prep_mock_trigger', $triggerinfo_prop->getValue($nudge));
+        $triggerinfoprop = $reflection->getProperty('triggerinfo');
+        $triggerinfoprop->setAccessible(true);
+        $this->assertEquals('exam_prep_mock_trigger', $triggerinfoprop->getValue($nudge));
     }
 
     /**

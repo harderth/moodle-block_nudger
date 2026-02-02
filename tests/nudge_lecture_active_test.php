@@ -22,6 +22,8 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+defined('MOODLE_INTERNAL') || die();
+
 namespace block_nudger;
 
 use block_nudger\nudge\lecture_active;
@@ -108,7 +110,6 @@ class mock_lecture_active_trigger extends trigger {
  * @covers     \block_nudger\nudge\lecture_active
  */
 final class nudge_lecture_active_test extends \advanced_testcase {
-
     /**
      * Test that get_priority returns NORMAL priority (20).
      *
@@ -204,7 +205,7 @@ final class nudge_lecture_active_test extends \advanced_testcase {
 
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
 
-        // dateexpires should be approximately now + 24 hours.
+        // Dateexpires should be approximately now + 24 hours.
         $expected24h = 24 * HOURSECS;
         $this->assertGreaterThanOrEqual($beforetime + $expected24h, $record->dateexpires);
         $this->assertLessThanOrEqual($aftertime + $expected24h, $record->dateexpires);

@@ -31,7 +31,6 @@ use block_nudger\trigger\old_login_next_steps;
  * @covers     \block_nudger\trigger\old_login_next_steps
  */
 final class trigger_old_login_next_steps_test extends \advanced_testcase {
-
     /**
      * Set user's last access time for a course.
      *
@@ -611,8 +610,11 @@ final class trigger_old_login_next_steps_test extends \advanced_testcase {
 
         // Verify the preference is stored correctly.
         $storedvalue = get_user_preferences($prefname, '', $user->id);
-        $this->assertEquals($testsessionid, $storedvalue,
-            "Session preference should match mock session ID");
+        $this->assertEquals(
+            $testsessionid,
+            $storedvalue,
+            "Session preference should match mock session ID"
+        );
 
         $trigger = new old_login_next_steps($course->id, $user->id);
 

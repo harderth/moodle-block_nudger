@@ -34,63 +34,6 @@ class create_team extends nudge {
     private const MAX_AVATARS = 3;
 
     /**
-     * User who triggered the nudge.
-     *
-     * @var int
-     */
-    private $userid;
-
-    /**
-     * Group ID the nudge belongs to.
-     *
-     * @var int
-     */
-    private int $groupid;
-
-    /**
-     * The type of the trigger that triggered the nudge.
-     *
-     * @var string
-     */
-    private string $triggerinfo;
-
-    /**
-     * Timestamp, date at which the nudge should be disabled automatically.
-     * Currently unused!
-     *
-     * @var int|null
-     */
-    private $dateexpires;
-
-    /**
-     * The last time the nudge was modified. Required by db.
-     *
-     * @var int
-     */
-    private int $timemodified;
-
-    /**
-     * Time the nudge was created, set on creation.
-     *
-     * @var int
-     */
-    private int $timecreated;
-
-    /**
-     * The user who last modified the nudge.
-     *
-     * @var int
-     */
-    private $usermodified;
-
-    /**
-     * Value representing the state a nudge is in. Constants are defined in {@see nudge}.
-     *
-     * @var int
-     */
-    private int $state;
-
-    /**
      * Private constructor used internally in static factory methods.
      */
     private function __construct() {

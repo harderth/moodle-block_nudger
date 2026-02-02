@@ -112,7 +112,7 @@ class assignment_progress {
                 if ($assign->duedate > 0) {
                     if ($daysleft <= 1) {
                         $badgeclass = 'block_nudger_deadline_badge--urgent';
-                    } elseif ($daysleft <= 3) {
+                    } else if ($daysleft <= 3) {
                         $badgeclass = 'block_nudger_deadline_badge--warning';
                     }
                 }

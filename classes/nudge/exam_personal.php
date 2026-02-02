@@ -156,7 +156,7 @@ class exam_personal extends nudge {
             $value = $totalminutes;
             $unit = ($totalminutes == 1) ? 'Minute' : 'Minuten';
             $triggerdate = $value . ' ' . $unit;
-        } elseif ($totalhours < 24) {
+        } else if ($totalhours < 24) {
             $value = $totalhours;
             $unit = ($totalhours == 1) ? 'Stunde' : 'Stunden';
             $triggerdate = $value . ' ' . $unit;

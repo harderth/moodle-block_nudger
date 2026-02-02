@@ -229,7 +229,7 @@ class next_steps extends nudge {
         $badgeclass = '';
         if ($deadlinedays <= 1) {
             $badgeclass = 'block_nudger_item_box_badge--urgent';
-        } elseif ($deadlinedays <= 3) {
+        } else if ($deadlinedays <= 3) {
             $badgeclass = 'block_nudger_item_box_badge--warning';
         }
 

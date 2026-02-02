@@ -42,52 +42,6 @@ class welcome_back extends nudge {
     private static ?string $mocksessionid = null;
 
     /**
-     * User who triggered the nudge.
-     *
-     * @var int
-     */
-    private $userid;
-
-    /**
-     * The type of the trigger that triggered the nudge.
-     *
-     * @var string
-     */
-    private string $triggerinfo;
-
-    /**
-     * Timestamp, date at which the nudge should be disabled automatically.
-     * Currently unused!
-     *
-     * @var string
-     */
-    private $dateexpires;
-    /**
-     * The last time the nudge was modified. Required by db.
-     *
-     * @var string
-     */
-    private string $timemodified;
-    /**
-     * Time the nudge was created, set on creation.
-     *
-     * @var string
-     */
-    private string $timecreated;
-    /**
-     * The user who last modified the nudge.
-     *
-     * @var int
-     */
-    private $usermodified;
-    /**
-     * Value representing the state a nudge is in. Constants are defined in {@see nudge}.
-     *
-     * @var int
-     */
-    private int $state;
-
-    /**
      * Private constructor used internally in static factory methods.
      */
     private function __construct() {
@@ -374,7 +328,7 @@ class welcome_back extends nudge {
      * @return array Array of material objects
      */
     private static function get_materials_list(int $userid, int $courseid): array {
-        global $DB, $OUTPUT;
+        global $DB;
 
         // Calculate timestamp for 48 hours ago.
         $hours48ago = time() - (48 * HOURSECS);
@@ -418,8 +372,6 @@ class welcome_back extends nudge {
 
         $materials = [];
         foreach ($records as $record) {
-            // Get course module for activity icon.
-            $cm = get_coursemodule_from_id('resource', $record->cmid, 0, false, MUST_EXIST);
             $modname = 'resource';
 
             $materials[] = (object)[
@@ -448,7 +400,7 @@ class welcome_back extends nudge {
      * @return array Array of forum post objects
      */
     private static function get_forum_posts_list(int $userid, int $courseid): array {
-        global $DB, $PAGE;
+        global $DB;
 
         $sql = "SELECT fp.id, fp.subject, fp.message, fp.created,
                        fp.userid as authorid, fd.id as discussionid,
@@ -586,7 +538,7 @@ class welcome_back extends nudge {
         $daysleft = $nextdeadline['days_left'];
         if ($daysleft == 0) {
             $deadlinetext = get_string('welcome_back_deadline_today', 'block_nudger');
-        } elseif ($daysleft == 1) {
+        } else if ($daysleft == 1) {
             $deadlinetext = get_string('welcome_back_deadline_tomorrow', 'block_nudger');
         } else {
             $deadlinetext = get_string('welcome_back_deadline_days', 'block_nudger', $daysleft);
@@ -655,7 +607,7 @@ class welcome_back extends nudge {
             $value = $totalminutes;
             $unit = ($totalminutes == 1) ? 'Minute' : 'Minuten';
             $nudgecontext["triggerdate"] = $value . ' ' . $unit;
-        } elseif ($totalhours < 24) {
+        } else if ($totalhours < 24) {
             $value = $totalhours;
             $unit = ($totalhours == 1) ? 'Stunde' : 'Stunden';
             $nudgecontext["triggerdate"] = $value . ' ' . $unit;

@@ -415,7 +415,7 @@ class read_team_agreement extends external_api {
             $value = max(1, $minutes);
             $unit = ($value == 1) ? 'Minute' : 'Minuten';
             $ago = "vor {$value} {$unit}";
-        } elseif ($hours < 24) {
+        } else if ($hours < 24) {
             $value = max(1, $hours);
             $unit = ($value == 1) ? 'Stunde' : 'Stunden';
             $ago = "vor {$value} {$unit}";

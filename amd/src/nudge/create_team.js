@@ -22,7 +22,6 @@ export function init(uniqid, nudgeid, infoContext) {
         return;
     }
 
-    // Initialize header with info button callback.
     initHeader(uniqid, async() => {
         await openModal(`block_nudger_info_modal_create_team-${uniqid}`, infoContext);
     });
@@ -45,7 +44,9 @@ export function init(uniqid, nudgeid, infoContext) {
             const nextMeeting = form.querySelector('input[name="next_meeting"]').value.trim();
 
             // Track form submit (fire and forget).
-            trackNudgeAction(nudgeid, 'form_submit', 'team_agreement').catch(() => {});
+            trackNudgeAction(nudgeid, 'form_submit', 'team_agreement').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
 
             saveButton.disabled = true;
             if (laterButton) {
@@ -81,7 +82,9 @@ export function init(uniqid, nudgeid, infoContext) {
             }
 
             // Track snooze/later action (fire and forget).
-            trackNudgeAction(nudgeid, 'snooze', 'team_agreement').catch(() => {});
+            trackNudgeAction(nudgeid, 'snooze', 'team_agreement').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
 
             laterButton.disabled = true;
             if (saveButton) {

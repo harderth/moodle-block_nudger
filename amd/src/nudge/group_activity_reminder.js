@@ -56,7 +56,9 @@ export function init(uniqid, nudgeid, infoContext) {
     if (forumButton) {
         forumButton.addEventListener('click', async() => {
             // Track primary click (fire and forget).
-            trackNudgeAction(nudgeid, 'primary_click', 'forum').catch(() => {});
+            trackNudgeAction(nudgeid, 'primary_click', 'forum').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
 
             // Don't prevent default - let link navigate.
             // But dismiss nudge in background.
@@ -75,7 +77,9 @@ export function init(uniqid, nudgeid, infoContext) {
     if (laterButton) {
         laterButton.addEventListener('click', async() => {
             // Track snooze (fire and forget).
-            trackNudgeAction(nudgeid, 'snooze').catch(() => {});
+            trackNudgeAction(nudgeid, 'snooze').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
 
             laterButton.disabled = true;
             if (forumButton) {

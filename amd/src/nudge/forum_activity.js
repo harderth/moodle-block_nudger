@@ -53,7 +53,9 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
     allLinks.forEach(link => {
         link.addEventListener('click', () => {
             const context = link.classList.contains('block_nudger_cta_button') ? 'cta' : 'discussion';
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', context).catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', context).catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         });
     });
 }

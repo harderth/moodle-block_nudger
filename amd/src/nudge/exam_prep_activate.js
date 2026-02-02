@@ -65,7 +65,9 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
             const examType = typeInput.value;
 
             // Track form submit (fire and forget).
-            trackNudgeAction(nudgeid, 'form_submit', examType).catch(() => {});
+            trackNudgeAction(nudgeid, 'form_submit', examType).catch(() => {
+                // Intentionally ignore tracking errors.
+            });
 
             saveButton.disabled = true;
             if (laterButton) {
@@ -110,7 +112,9 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
     if (laterButton) {
         laterButton.addEventListener('click', async() => {
             // Track snooze (fire and forget).
-            trackNudgeAction(nudgeid, 'snooze').catch(() => {});
+            trackNudgeAction(nudgeid, 'snooze').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
 
             laterButton.disabled = true;
             if (saveButton) {

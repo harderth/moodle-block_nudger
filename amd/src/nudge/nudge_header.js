@@ -40,7 +40,9 @@ export function init(uniqid, onInfoClick = null) {
             const nudgeEl = infoButton.closest('[data-nudger-type="nudge"]');
             const nudgeId = nudgeEl?.dataset.nudgeid;
             if (nudgeId) {
-                trackNudgeAction(parseInt(nudgeId, 10), 'info').catch(() => {});
+                trackNudgeAction(parseInt(nudgeId, 10), 'info').catch(() => {
+                    // Intentionally ignore tracking errors.
+                });
             }
 
             await onInfoClick();

@@ -40,7 +40,9 @@ export function init(uniqid, nudgeid, infoContext) {
             // Determine type from URL or parent context.
             const isForum = clickedItem.href.includes('/mod/forum/');
             const type = isForum ? 'forum' : 'materials';
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', type).catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', type).catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         }
     });
 

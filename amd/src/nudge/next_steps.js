@@ -97,7 +97,9 @@ export function init(uniqid, nudgeid, infoContext) {
     const ctaButton = container.querySelector('.block_nudger_cta_button');
     if (ctaButton) {
         ctaButton.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'cta').catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'cta').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         });
     }
 
@@ -107,7 +109,9 @@ export function init(uniqid, nudgeid, infoContext) {
         link.addEventListener('click', () => {
             const itemBox = link.closest('.block_nudger_item_box');
             const type = itemBox?.classList.contains('block_nudger_item_box--task') ? 'task' : 'material';
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', type).catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', type).catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         });
     });
 }

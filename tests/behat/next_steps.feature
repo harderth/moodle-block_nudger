@@ -66,4 +66,3 @@ Feature: Next steps nudge functionality
     When I click on "Show assignment" "link" in the ".block_nudger" "css_element"
     Then I should see "Test Assignment"
     And I should see "Submission status"
-

@@ -52,14 +52,18 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
     const discussionLink = container.querySelector('a[href*="discuss"]');
     if (discussionLink) {
         discussionLink.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'discussion').catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'discussion').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         });
     }
 
     const askLink = container.querySelector('a[href*="forum"]');
     if (askLink && askLink !== discussionLink) {
         askLink.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'ask_question').catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'ask_question').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         });
     }
 }

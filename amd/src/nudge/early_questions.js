@@ -35,7 +35,9 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
             const action = button.getAttribute('data-action');
             // Map data-action to meaningful context: early-questions-forum -> forum, early-questions-profile -> profile.
             const context = action.replace('early-questions-', '');
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', context).catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', context).catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         });
     });
 }

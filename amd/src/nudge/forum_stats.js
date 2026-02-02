@@ -52,7 +52,9 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
     const forumLink = container.querySelector('a[href*="forum"]');
     if (forumLink) {
         forumLink.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'forum').catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'forum').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         });
     }
 }

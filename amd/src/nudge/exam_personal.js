@@ -52,7 +52,9 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
     const itemLinks = container.querySelectorAll('.block_nudger_item_link');
     itemLinks.forEach(link => {
         link.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'resource').catch(() => {});
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'resource').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
         });
     });
 }

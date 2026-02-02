@@ -32,7 +32,7 @@ use block_nudger\trigger\exam_personal;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\exam_personal
  */
-final class trigger_exam_personal_test extends \advanced_testcase {
+final class exam_personal_test extends \advanced_testcase {
     /**
      * Test that check() returns false with invalid IDs (course or user).
      *

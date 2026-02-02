@@ -29,7 +29,7 @@ use block_nudger\trigger\exam_prep_activate;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\exam_prep_activate
  */
-final class trigger_exam_prep_activate_test extends \advanced_testcase {
+final class exam_prep_activate_test extends \advanced_testcase {
     /**
      * Test that check() returns false with invalid course ID.
      *
@@ -706,9 +706,9 @@ final class trigger_exam_prep_activate_test extends \advanced_testcase {
         }
     }
 
-    // ========================================
-    // Phase 6.3: Phase escalation tests.
-    // ========================================
+    /**
+     * Phase 6.3: Phase escalation tests.
+     */
 
     /**
      * Test that Phase 1 (weeks 1-6) enforces max 1x/week frequency.

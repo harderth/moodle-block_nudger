@@ -33,7 +33,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @covers     \block_nudger\external\dismiss_team_agreement
  * @runTestsInSeparateProcesses
  */
-final class external_dismiss_team_agreement_test extends \advanced_testcase {
+final class dismiss_team_agreement_test extends \advanced_testcase {
     /**
      * Test that execute dismisses an existing agreement.
      *

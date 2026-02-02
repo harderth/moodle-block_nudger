@@ -28,7 +28,7 @@ use block_nudger\trigger\forum_reaction;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\forum_reaction
  */
-final class trigger_forum_reaction_test extends \advanced_testcase {
+final class forum_reaction_test extends \advanced_testcase {
     /**
      * Test that check() returns false with invalid course ID.
      *

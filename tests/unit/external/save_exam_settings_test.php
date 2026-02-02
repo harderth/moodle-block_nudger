@@ -34,7 +34,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @covers     \block_nudger\external\save_exam_settings
  * @runTestsInSeparateProcesses
  */
-final class external_save_exam_settings_test extends \advanced_testcase {
+final class save_exam_settings_test extends \advanced_testcase {
     /**
      * Test that execute creates new exam settings when none exist.
      *

@@ -40,7 +40,7 @@ use block_nudger\event\nudge_action_taken;
  * @covers     \block_nudger\event\nudge_dismissed
  * @covers     \block_nudger\event\nudge_action_taken
  */
-final class integration_action_logging_test extends advanced_testcase {
+final class action_logging_test extends advanced_testcase {
     /**
      * Helper method to create a test nudge.
      *

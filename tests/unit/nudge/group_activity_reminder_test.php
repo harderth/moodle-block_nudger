@@ -43,7 +43,7 @@ use block_nudger\tests\fixtures\mock_group_activity_reminder_trigger;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\group_activity_reminder
  */
-final class nudge_group_activity_reminder_test extends \advanced_testcase {
+final class group_activity_reminder_test extends \advanced_testcase {
     /**
      * Test that get_priority returns HIGH priority (30).
      *

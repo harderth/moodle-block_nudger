@@ -28,7 +28,7 @@ use block_nudger\trigger\lecture_active;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\lecture_active
  */
-final class trigger_lecture_active_test extends \advanced_testcase {
+final class lecture_active_test extends \advanced_testcase {
     /**
      * Test that check() returns false with invalid course ID.
      *
@@ -501,7 +501,7 @@ final class trigger_lecture_active_test extends \advanced_testcase {
             1, // Post ID.
             1, // Discussion ID.
             1, // Forum ID.
-            time() // postcreated.
+            time() // Postcreated.
         );
 
         $this->assertEquals(0, $count);

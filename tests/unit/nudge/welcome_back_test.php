@@ -45,7 +45,7 @@ use block_nudger\tests\fixtures\mock_trigger;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\welcome_back
  */
-final class nudge_welcome_back_test extends \advanced_testcase {
+final class welcome_back_test extends \advanced_testcase {
     /**
      * Test that get_priority returns HIGH priority.
      *

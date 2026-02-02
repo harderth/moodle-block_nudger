@@ -34,7 +34,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @covers     \block_nudger\external\dismiss_nudge
  * @runTestsInSeparateProcesses
  */
-final class external_dismiss_nudge_test extends \advanced_testcase {
+final class dismiss_nudge_test extends \advanced_testcase {
     /**
      * Test that execute sets nudge state to inactive.
      *

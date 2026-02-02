@@ -28,7 +28,7 @@ use block_nudger\trigger\group_member_added;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\group_member_added
  */
-final class trigger_group_member_added_test extends \advanced_testcase {
+final class group_member_added_test extends \advanced_testcase {
     /**
      * Add a user to a group without triggering the event observer.
      *

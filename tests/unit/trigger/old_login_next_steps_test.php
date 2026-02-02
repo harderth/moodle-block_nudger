@@ -30,7 +30,7 @@ use block_nudger\trigger\old_login_next_steps;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\old_login_next_steps
  */
-final class trigger_old_login_next_steps_test extends \advanced_testcase {
+final class old_login_next_steps_test extends \advanced_testcase {
     /**
      * Set user's last access time for a course.
      *
@@ -239,7 +239,7 @@ final class trigger_old_login_next_steps_test extends \advanced_testcase {
         // 4. No welcome_back deactivated this session ✓
         // 5. No active next_steps nudge exists ✓
         // 6. Weekly limit not exceeded ✓
-        // 7. Has items to show ✓
+        // 7. Has items to show ✓.
         $this->assertTrue($trigger->check());
     }
 

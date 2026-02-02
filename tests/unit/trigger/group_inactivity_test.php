@@ -28,7 +28,7 @@ use block_nudger\trigger\group_inactivity;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\group_inactivity
  */
-final class trigger_group_inactivity_test extends \advanced_testcase {
+final class group_inactivity_test extends \advanced_testcase {
     /**
      * Test that check() returns false with invalid group ID.
      *

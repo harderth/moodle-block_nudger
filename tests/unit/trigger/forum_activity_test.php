@@ -29,7 +29,7 @@ use block_nudger\trigger\forum_activity;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\forum_activity
  */
-final class trigger_forum_activity_test extends \advanced_testcase {
+final class forum_activity_test extends \advanced_testcase {
     /**
      * Test that check() returns false with invalid course ID.
      *
@@ -412,9 +412,9 @@ final class trigger_forum_activity_test extends \advanced_testcase {
         $this->assertEquals($user2->id, $trigger2->get_userid());
     }
 
-    // =========================================================================
-    // Phase 6.4 Extensions: Quartile calculation and semester limit tests.
-    // =========================================================================
+    /**
+     * Phase 6.4 Extensions: Quartile calculation and semester limit tests.
+     */
 
     /**
      * Test that check() returns false when semester week is less than 6.

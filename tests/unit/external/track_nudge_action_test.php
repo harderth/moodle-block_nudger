@@ -34,7 +34,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @covers     \block_nudger\external\track_nudge_action
  * @runTestsInSeparateProcesses
  */
-final class external_track_nudge_action_test extends \advanced_testcase {
+final class track_nudge_action_test extends \advanced_testcase {
     /**
      * Test that execute tracks primary_click action.
      *

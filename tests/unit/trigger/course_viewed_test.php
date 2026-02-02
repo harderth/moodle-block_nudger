@@ -28,7 +28,7 @@ use block_nudger\trigger\course_viewed;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\course_viewed
  */
-final class trigger_course_viewed_test extends \advanced_testcase {
+final class course_viewed_test extends \advanced_testcase {
     /**
      * Create a resource (material) in a course.
      *

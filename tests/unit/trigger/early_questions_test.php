@@ -28,7 +28,7 @@ use block_nudger\trigger\early_questions;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\early_questions
  */
-final class trigger_early_questions_test extends \advanced_testcase {
+final class early_questions_test extends \advanced_testcase {
     /**
      * Test that check() returns false with invalid course ID.
      *

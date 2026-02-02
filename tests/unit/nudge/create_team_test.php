@@ -45,7 +45,7 @@ use block_nudger\tests\fixtures\mock_create_team_trigger;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\create_team
  */
-final class nudge_create_team_test extends \advanced_testcase {
+final class create_team_test extends \advanced_testcase {
     /**
      * Test that get_priority returns HIGH priority (30).
      *

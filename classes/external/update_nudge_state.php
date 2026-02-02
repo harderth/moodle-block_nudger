@@ -96,6 +96,14 @@ class update_nudge_state extends external_api {
             'timemodified' => time(),
         ]);
 
+        // Fire action tracking event for checkbox update.
+        \block_nudger\event\nudge_action_taken::create_from_action(
+            $nudgeid,
+            $nudge->nudgetype,
+            'checkbox',
+            $checkeditems
+        )->trigger();
+
         return true;
     }
 

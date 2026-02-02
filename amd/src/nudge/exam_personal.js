@@ -24,6 +24,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {trackNudgeAction} from 'block_nudger/repository';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
@@ -47,6 +48,13 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
         await openModal(`block_nudger_info_modal_exam_personal-${uniqid}`, infoContext);
     });
 
-    // Dismiss button is handled by the nudge_header partial.
-    // No additional interaction logic needed for this nudge.
+    // Track clicks on item links.
+    const itemLinks = container.querySelectorAll('.block_nudger_item_link');
+    itemLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'resource').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
+        });
+    });
 }

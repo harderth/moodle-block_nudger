@@ -3,7 +3,7 @@
  * @module block_nudger/nudge/nudge_header
  */
 
-import {dismissNudge} from "../repository";
+import {dismissNudge, trackNudgeAction} from "../repository";
 import {decreaseNudgeCount, showDismissNotice} from "../wrapper";
 
 /**
@@ -35,6 +35,16 @@ export function init(uniqid, onInfoClick = null) {
     if (infoButton && onInfoClick) {
         infoButton.addEventListener('click', async(e) => {
             e.preventDefault();
+
+            // Track info click (fire and forget).
+            const nudgeEl = infoButton.closest('[data-nudger-type="nudge"]');
+            const nudgeId = nudgeEl?.dataset.nudgeid;
+            if (nudgeId) {
+                trackNudgeAction(parseInt(nudgeId, 10), 'info').catch(() => {
+                    // Intentionally ignore tracking errors.
+                });
+            }
+
             await onInfoClick();
         });
     }

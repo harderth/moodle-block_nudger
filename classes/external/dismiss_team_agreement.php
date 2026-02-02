@@ -74,6 +74,9 @@ class dismiss_team_agreement extends external_api {
         $existing->usermodified = $USER->id;
         $DB->update_record('block_nudger_team_agreements', $existing);
 
+        // Fire team agreement updated event.
+        \block_nudger\event\team_agreement_updated::create_from_agreement($groupid, 'dismissed')->trigger();
+
         return true;
     }
 

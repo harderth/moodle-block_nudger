@@ -117,3 +117,19 @@ export const updateUserSettings = (courseid, disabled) => makeCalls([{
         disabled: disabled ? 1 : 0,
     },
 }])[0];
+
+/**
+ * Track a user action on a nudge.
+ * @param {number} nudgeId The nudge ID
+ * @param {string} action The action type
+ * @param {string|null} context Optional context data
+ * @returns {Promise}
+ */
+export const trackNudgeAction = (nudgeId, action, context = null) => makeCalls([{
+    methodname: 'block_nudger_track_nudge_action',
+    args: {
+        nudgeid: nudgeId,
+        action: action,
+        context: context,
+    },
+}])[0];

@@ -102,14 +102,9 @@
                 <a href="{{url}}" class="block_nudger_item_link">
                     <span class="block_nudger_item_icon">📄</span>
                     <span class="block_nudger_item_title">{{title}}</span>
-                    {{#is_overdue}}
-                    <span class="block_nudger_deadline_badge block_nudger_deadline_badge--overdue">{{deadline}}</span>
-                    {{/is_overdue}}
-                    {{^is_overdue}}
                     {{#deadline}}
-                    <span class="block_nudger_deadline_badge">{{deadline}}</span>
+                    <span class="block_nudger_deadline_badge {{badge_class}}">{{deadline}}</span>
                     {{/deadline}}
-                    {{/is_overdue}}
                     <span class="block_nudger_item_chevron">›</span>
                 </a>
             </div>

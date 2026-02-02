@@ -99,6 +99,28 @@ class save_exam_settings extends external_api {
             $DB->insert_record('block_nudger_exam_settings', $record);
         }
 
+        // Track form_submit action if nudge exists.
+        $sql = "SELECT *
+                  FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+        $activenudge = $DB->get_record_sql($sql, [
+            'userid' => $USER->id,
+            'courseid' => $courseid,
+            'nudgetype' => 'exam_prep_activate',
+            'state' => nudge::STATE_ACTIVE,
+        ]);
+        if ($activenudge) {
+            \block_nudger\event\nudge_action_taken::create_from_action(
+                $activenudge->id,
+                'exam_prep_activate',
+                'form_submit',
+                json_encode(['examdate' => $examdate, 'examtype' => $examtype])
+            )->trigger();
+        }
+
         // Dismiss any active exam_prep_activate or exam_generic nudge for this user/course.
         $sql = "UPDATE {block_nudger_nudges}
                    SET state = :newstate, timemodified = :now

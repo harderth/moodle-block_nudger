@@ -19,7 +19,6 @@ namespace block_nudger\trigger;
 use block_nudger\event\nudge_triggered;
 use block_nudger\nudge\early_questions as early_questions_nudge;
 use block_nudger\nudge\nudge;
-use DateTimeImmutable;
 
 /**
  * Trigger for Nudge 9: Early Questions Encouragement.
@@ -40,22 +39,7 @@ class early_questions extends trigger {
      */
     private const TRIGGER_WEEKS = [4, 9];
 
-    /**
-     * Semester start date (must match exam_prep_activate).
-     * TODO: Make configurable via plugin settings (admin_setting_configtext).
-     * Current: 2025-12-17 (5 weeks ago) for testing - allows testing week 4,9 triggers.
-     */
-    private const SEMESTER_START = '2025-12-17';
-
-    /**
-     * Total weeks in the semester.
-     */
-    private const SEMESTER_WEEKS = 15;
-
-    /**
-     * Debug mode: when true, uses debug semester start date.
-     */
-    private const DEBUG_MODE = false;
+    // Note: Uses nudge::SEMESTER_START and nudge::SEMESTER_WEEKS for consistent week calculation.
 
     /**
      * User who viewed the course.
@@ -148,22 +132,12 @@ class early_questions extends trigger {
 
     /**
      * Calculate the current semester week.
+     * Uses the central SEMESTER_START from the nudge base class.
      *
-     * @return int Current week number (0 if semester hasn't started, capped at SEMESTER_WEEKS)
+     * @return int Current week number (0 if semester hasn't started)
      */
     private function get_current_semester_week(): int {
-        // TODO: Make SEMESTER_START configurable in plugin settings (admin_setting_configtext).
-        $startdate = self::SEMESTER_START;
-        $semesterstart = new DateTimeImmutable($startdate);
-        $now = new DateTimeImmutable("now");
-
-        $diff = $semesterstart->diff($now);
-        $daysdiff = (int)$diff->format('%r%a');
-
-        if ($daysdiff < 0) {
-            return 0;
-        }
-        return min((int)floor($daysdiff / 7) + 1, self::SEMESTER_WEEKS);
+        return nudge::get_current_semester_week();
     }
 
     /**

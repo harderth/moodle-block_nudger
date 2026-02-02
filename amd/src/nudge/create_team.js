@@ -5,7 +5,7 @@
  * @module block_nudger/nudge/create_team
  */
 
-import {dismissNudge, saveTeamAgreement} from 'block_nudger/repository';
+import {dismissNudge, saveTeamAgreement, trackNudgeAction} from 'block_nudger/repository';
 import {decreaseNudgeCount, refreshTeamAgreement} from 'block_nudger/wrapper';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
@@ -22,7 +22,6 @@ export function init(uniqid, nudgeid, infoContext) {
         return;
     }
 
-    // Initialize header with info button callback.
     initHeader(uniqid, async() => {
         await openModal(`block_nudger_info_modal_create_team-${uniqid}`, infoContext);
     });
@@ -43,6 +42,11 @@ export function init(uniqid, nudgeid, infoContext) {
             const goal = form.querySelector('textarea[name="goal"]').value.trim();
             const responsibilities = form.querySelector('textarea[name="responsibilities"]').value.trim();
             const nextMeeting = form.querySelector('input[name="next_meeting"]').value.trim();
+
+            // Track form submit (fire and forget).
+            trackNudgeAction(nudgeid, 'form_submit', 'team_agreement').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
 
             saveButton.disabled = true;
             if (laterButton) {
@@ -76,6 +80,12 @@ export function init(uniqid, nudgeid, infoContext) {
                 console.error('[block_nudger] Missing group id for team agreement save.');
                 return;
             }
+
+            // Track snooze/later action (fire and forget).
+            trackNudgeAction(nudgeid, 'snooze', 'team_agreement').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
+
             laterButton.disabled = true;
             if (saveButton) {
                 saveButton.disabled = true;

@@ -5,7 +5,7 @@
  * @module block_nudger/nudge/next_steps
  */
 
-import {updateNudgeState} from 'block_nudger/repository';
+import {updateNudgeState, trackNudgeAction} from 'block_nudger/repository';
 import {exception as displayException} from 'core/notification';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
@@ -65,7 +65,7 @@ export function init(uniqid, nudgeid, infoContext) {
             });
 
             try {
-                // Save to backend
+                // Save to backend (also triggers nudge_action_taken event server-side).
                 await updateNudgeState(parseInt(nudgeid), checkedItems);
             } catch (error) {
                 // Revert UI on error
@@ -93,9 +93,25 @@ export function init(uniqid, nudgeid, infoContext) {
         }
     });
 
-    // TODO: Implement deactivation after 3 page views in the course.
-    // This will require tracking page views and calling a webservice to deactivate the nudge.
+    // Track CTA button clicks.
+    const ctaButton = container.querySelector('.block_nudger_cta_button');
+    if (ctaButton) {
+        ctaButton.addEventListener('click', () => {
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'cta').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
+        });
+    }
 
-    // eslint-disable-next-line no-console
-    console.debug(`[block_nudger] next_steps nudge initialized: uniqid=${uniqid}, nudgeid=${nudgeid}`);
+    // Track item link clicks (task/material).
+    const itemLinks = container.querySelectorAll('.block_nudger_item_box_title');
+    itemLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            const itemBox = link.closest('.block_nudger_item_box');
+            const type = itemBox?.classList.contains('block_nudger_item_box--task') ? 'task' : 'material';
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', type).catch(() => {
+                // Intentionally ignore tracking errors.
+            });
+        });
+    });
 }

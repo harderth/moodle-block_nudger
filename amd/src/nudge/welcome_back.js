@@ -5,7 +5,7 @@
  * @module block_nudger/nudge/welcome_back
  */
 
-import {getWelcomeBackDetail} from 'block_nudger/repository';
+import {getWelcomeBackDetail, trackNudgeAction} from 'block_nudger/repository';
 import Templates from 'core/templates';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
@@ -32,6 +32,19 @@ export function init(uniqid, nudgeid, infoContext) {
     if (!summaryView || !detailView) {
         return;
     }
+
+    // Track clicks on detail items (using event delegation for dynamically rendered items).
+    detailItems.addEventListener('click', (e) => {
+        const clickedItem = e.target.closest('a.block_nudger_listitem');
+        if (clickedItem) {
+            // Determine type from URL or parent context.
+            const isForum = clickedItem.href.includes('/mod/forum/');
+            const type = isForum ? 'forum' : 'materials';
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', type).catch(() => {
+                // Intentionally ignore tracking errors.
+            });
+        }
+    });
 
     // Click on list item -> show detail view
     const listItems = summaryView.querySelectorAll('.block_nudger_listitem--clickable');

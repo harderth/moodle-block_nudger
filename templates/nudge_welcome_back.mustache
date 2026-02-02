@@ -54,8 +54,8 @@
         <div id="block_nudger_summary-{{uniqid}}" class="block_nudger_view">
             {{! Absence Info Section }}
             <div class="block_nudger_nudge_absence">
-                Seit Ihrem letzten Besuch vor:
-                <span class="block_nudger_nudge_absence_days">{{absence_days}} {{#absence_plural}}Tagen{{/absence_plural}}{{^absence_plural}}Tag{{/absence_plural}}</span>
+                {{#str}}welcome_back_absence_prefix, block_nudger{{/str}}
+                <span class="block_nudger_nudge_absence_days">{{absence_days}} {{#absence_plural}}{{#str}}welcome_back_absence_days, block_nudger{{/str}}{{/absence_plural}}{{^absence_plural}}{{#str}}welcome_back_absence_day, block_nudger{{/str}}{{/absence_plural}}</span>
             </div>
 
             {{! Recommended Action (Highlight Box) }}

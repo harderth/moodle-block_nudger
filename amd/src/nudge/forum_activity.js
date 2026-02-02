@@ -24,6 +24,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {trackNudgeAction} from 'block_nudger/repository';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
@@ -47,6 +48,14 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
         await openModal(`block_nudger_info_modal_forum_activity-${uniqid}`, infoContext);
     });
 
-    // Dismiss button is handled by the nudge_header partial.
-    // No additional interaction logic needed for this nudge.
+    // Track clicks on discussion links and CTA button.
+    const allLinks = container.querySelectorAll('a[href*="forum"]');
+    allLinks.forEach(link => {
+        link.addEventListener('click', () => {
+            const context = link.classList.contains('block_nudger_cta_button') ? 'cta' : 'discussion';
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', context).catch(() => {
+                // Intentionally ignore tracking errors.
+            });
+        });
+    });
 }

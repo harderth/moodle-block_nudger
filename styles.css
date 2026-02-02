@@ -766,6 +766,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 
 .block_nudger_button_row--stack .block_nudger_btn {
     width: 100%;
+    text-align: center;
 }
 
 /* ===================
@@ -1003,8 +1004,18 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_item_box_badge--deadline {
+    background: var(--bn-primary-light);
+    color: var(--bn-primary);
+}
+
+.block_nudger_item_box_badge--urgent {
     background: var(--bn-red-light);
     color: var(--bn-red-dark);
+}
+
+.block_nudger_item_box_badge--warning {
+    background: var(--bn-orange-light);
+    color: var(--bn-orange);
 }
 
 .block_nudger_item_box_badge--new {
@@ -2154,8 +2165,13 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     flex-shrink: 0;
 }
 
-.block_nudger_deadline_badge--overdue {
+.block_nudger_deadline_badge--overdue,
+.block_nudger_deadline_badge--urgent {
     background-color: var(--bn-red);
+}
+
+.block_nudger_deadline_badge--warning {
+    background-color: var(--bn-orange);
 }
 
 .block_nudger_item_chevron {

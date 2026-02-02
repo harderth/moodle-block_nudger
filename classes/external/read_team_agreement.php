@@ -72,14 +72,14 @@ class read_team_agreement extends external_api {
 
         if ($agreement->status !== 'saved') {
             $revivalwindow = 14 * DAYSECS;
-            if ($agreement->status === 'dismissed' && ($agreement->timemodified + $revivalwindow) <= time()) {
-                $agreement->status = 'saved';
-                $agreement->timemodified = time();
-                $agreement->usermodified = $USER->id;
-                $DB->update_record('block_nudger_team_agreements', $agreement);
-            } else {
+            if (!($agreement->status === 'dismissed' && ($agreement->timemodified + $revivalwindow) <= time())) {
                 return json_encode(['hasagreement' => false]);
             }
+
+            $agreement->status = 'saved';
+            $agreement->timemodified = time();
+            $agreement->usermodified = $USER->id;
+            $DB->update_record('block_nudger_team_agreements', $agreement);
         }
 
         $group = $DB->get_record('groups', ['id' => $groupid], 'id,name', IGNORE_MISSING);
@@ -413,15 +413,15 @@ class read_team_agreement extends external_api {
 
         if ($minutes < 60) {
             $value = max(1, $minutes);
-            $unit = $value == 1 ? 'Minute' : 'Minuten';
+            $unit = ($value == 1) ? 'Minute' : 'Minuten';
             $ago = "vor {$value} {$unit}";
-        } else if ($hours < 24) {
+        } elseif ($hours < 24) {
             $value = max(1, $hours);
-            $unit = $value == 1 ? 'Stunde' : 'Stunden';
+            $unit = ($value == 1) ? 'Stunde' : 'Stunden';
             $ago = "vor {$value} {$unit}";
         } else {
             $value = max(1, $days);
-            $unit = $value == 1 ? 'Tag' : 'Tage';
+            $unit = ($value == 1) ? 'Tag' : 'Tage';
             $ago = "vor {$value} {$unit}";
         }
 

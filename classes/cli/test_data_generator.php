@@ -30,6 +30,8 @@ namespace block_nudger\cli;
 use stdClass;
 use context_course;
 use context_module;
+use InvalidArgumentException;
+use Exception;
 
 /**
  * Test data generator for nudge CLI testing.
@@ -113,7 +115,7 @@ class test_data_generator {
                 'lecture_active' => $this->setup_lecture_active($userid, $courseid),
                 'create_team' => $this->setup_create_team($userid, $courseid, $groupid),
                 'group_activity_reminder' => $this->setup_group_activity_reminder($userid, $courseid, $groupid),
-                default => throw new \InvalidArgumentException("Unknown nudge type: $type"),
+                default => throw new InvalidArgumentException("Unknown nudge type: $type"),
             };
 
             return [
@@ -121,7 +123,7 @@ class test_data_generator {
                 'messages' => $this->actionlog,
                 'data' => $result,
             ];
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             $this->log($e->getMessage(), 'error');
             return [
                 'success' => false,
@@ -482,13 +484,13 @@ class test_data_generator {
         global $DB;
 
         if (empty($groupid)) {
-            throw new \InvalidArgumentException("--groupid is required for create_team setup");
+            throw new InvalidArgumentException("--groupid is required for create_team setup");
         }
 
         // Verify group exists.
         $group = $DB->get_record('groups', ['id' => $groupid]);
         if (!$group) {
-            throw new \InvalidArgumentException("Group $groupid does not exist");
+            throw new InvalidArgumentException("Group $groupid does not exist");
         }
 
         // Ensure user is member of group.
@@ -526,13 +528,13 @@ class test_data_generator {
         global $DB;
 
         if (empty($groupid)) {
-            throw new \InvalidArgumentException("--groupid is required for group_activity_reminder setup");
+            throw new InvalidArgumentException("--groupid is required for group_activity_reminder setup");
         }
 
         // Verify group exists.
         $group = $DB->get_record('groups', ['id' => $groupid]);
         if (!$group) {
-            throw new \InvalidArgumentException("Group $groupid does not exist");
+            throw new InvalidArgumentException("Group $groupid does not exist");
         }
 
         // Clean up trigger event logs to reset frequency limits.
@@ -689,7 +691,7 @@ class test_data_generator {
         // Get role ID.
         $roleid = $DB->get_field('role', 'id', ['shortname' => $role]);
         if (!$roleid) {
-            throw new \InvalidArgumentException("Role '$role' not found");
+            throw new InvalidArgumentException("Role '$role' not found");
         }
 
         $enrol->enrol_user($manualinstance, $userid, $roleid);
@@ -714,15 +716,17 @@ class test_data_generator {
             'courseid' => $courseid,
         ]);
 
-        if ($record) {
-            $record->timeaccess = $timeaccess;
-            $DB->update_record('user_lastaccess', $record);
-        } else {
+        if (!$record) {
             $record = new stdClass();
             $record->userid = $userid;
             $record->courseid = $courseid;
             $record->timeaccess = $timeaccess;
             $DB->insert_record('user_lastaccess', $record);
+        }
+
+        if ($record) {
+            $record->timeaccess = $timeaccess;
+            $DB->update_record('user_lastaccess', $record);
         }
 
         $this->log("Set user lastaccess to $daysago days ago", 'success');
@@ -917,15 +921,17 @@ class test_data_generator {
 
         $timevisible = time() - ($hoursago * HOURSECS);
 
-        if ($record) {
-            $record->timevisible = $timevisible;
-            $DB->update_record('block_nudger_visibility', $record);
-        } else {
+        if (!$record) {
             $record = new stdClass();
             $record->cmid = $cmid;
             $record->courseid = $courseid;
             $record->timevisible = $timevisible;
             $DB->insert_record('block_nudger_visibility', $record);
+        }
+
+        if ($record) {
+            $record->timevisible = $timevisible;
+            $DB->update_record('block_nudger_visibility', $record);
         }
 
         $this->log("Set visibility timestamp to $hoursago hours ago", 'success');

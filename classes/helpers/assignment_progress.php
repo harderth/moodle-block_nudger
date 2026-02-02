@@ -112,7 +112,7 @@ class assignment_progress {
                 if ($assign->duedate > 0) {
                     if ($daysleft <= 1) {
                         $badgeclass = 'block_nudger_deadline_badge--urgent';
-                    } else if ($daysleft <= 3) {
+                    } elseif ($daysleft <= 3) {
                         $badgeclass = 'block_nudger_deadline_badge--warning';
                     }
                 }
@@ -156,7 +156,7 @@ class assignment_progress {
         }
 
         // Calculate completion percentage.
-        $percentage = $totalassignments > 0
+        $percentage = ($totalassignments > 0)
             ? (int) round(($completed / $totalassignments) * 100)
             : 0;
 

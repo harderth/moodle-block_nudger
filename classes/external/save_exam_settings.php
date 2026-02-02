@@ -23,6 +23,7 @@ use context_course;
 use external_api;
 use external_function_parameters;
 use external_value;
+use invalid_parameter_exception;
 
 global $CFG;
 require_once($CFG->libdir . '/externallib.php');
@@ -59,14 +60,14 @@ class save_exam_settings extends external_api {
 
         // Validate exam type.
         if (!in_array($examtype, self::VALID_EXAM_TYPES, true)) {
-            throw new \invalid_parameter_exception('Invalid exam type. Must be klausur or portfolio.');
+            throw new invalid_parameter_exception('Invalid exam type. Must be klausur or portfolio.');
         }
 
         // Validate exam date is not in the past (allow today).
         // Use start of today as the minimum allowed date.
         $todaystart = strtotime('today');
         if ($examdate < $todaystart) {
-            throw new \invalid_parameter_exception('Exam date cannot be in the past.');
+            throw new invalid_parameter_exception('Exam date cannot be in the past.');
         }
 
         // Security checks.
@@ -80,13 +81,7 @@ class save_exam_settings extends external_api {
             'courseid' => $courseid,
         ]);
 
-        if ($existing) {
-            $existing->exam_date = $examdate;
-            $existing->exam_type = $examtype;
-            $existing->timemodified = $now;
-            $existing->usermodified = $USER->id;
-            $DB->update_record('block_nudger_exam_settings', $existing);
-        } else {
+        if (!$existing) {
             $record = (object)[
                 'userid' => $USER->id,
                 'courseid' => $courseid,
@@ -97,6 +92,14 @@ class save_exam_settings extends external_api {
                 'usermodified' => $USER->id,
             ];
             $DB->insert_record('block_nudger_exam_settings', $record);
+        }
+
+        if ($existing) {
+            $existing->exam_date = $examdate;
+            $existing->exam_type = $examtype;
+            $existing->timemodified = $now;
+            $existing->usermodified = $USER->id;
+            $DB->update_record('block_nudger_exam_settings', $existing);
         }
 
         // Track form_submit action if nudge exists.

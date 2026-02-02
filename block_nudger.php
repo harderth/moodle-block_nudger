@@ -53,14 +53,15 @@ class block_nudger extends block_base {
 
         if (!empty($this->config->text)) {
             $this->content->text = $this->config->text;
-        } else {
-            $context = [
-                'uniqid' => uniqid(),
-                'courseid' => $this->page->course->id,
-                'disabled' => \block_nudger\local\nudge_rules::is_disabled($USER->id, $this->page->course->id),
-            ];
-            $this->content->text = $OUTPUT->render_from_template('block_nudger/components/wrapper', $context);
+            return $this->content;
         }
+
+        $context = [
+            'uniqid' => uniqid(),
+            'courseid' => $this->page->course->id,
+            'disabled' => \block_nudger\local\nudge_rules::is_disabled($USER->id, $this->page->course->id),
+        ];
+        $this->content->text = $OUTPUT->render_from_template('block_nudger/components/wrapper', $context);
         return $this->content;
     }
 
@@ -72,11 +73,9 @@ class block_nudger extends block_base {
     public function specialization() {
 
         // Load user defined title and make sure it's never empty.
-        if (empty($this->config->title)) {
-            $this->title = get_string('pluginname', 'block_nudger');
-        } else {
-            $this->title = $this->config->title;
-        }
+        $this->title = empty($this->config->title)
+            ? get_string('pluginname', 'block_nudger')
+            : $this->config->title;
     }
 
     /**

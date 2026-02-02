@@ -16,6 +16,7 @@
 
 namespace block_nudger\event;
 
+use coding_exception;
 use context_course;
 use context_system;
 use core\event\base;
@@ -58,7 +59,7 @@ class nudge_action_taken extends base {
         global $DB;
 
         if (!in_array($action, self::VALID_ACTIONS, true)) {
-            throw new \coding_exception("Invalid action: {$action}");
+            throw new coding_exception("Invalid action: {$action}");
         }
 
         $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], 'courseid', MUST_EXIST);

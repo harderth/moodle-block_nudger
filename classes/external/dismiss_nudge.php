@@ -23,6 +23,7 @@ use context_course;
 use external_api;
 use external_function_parameters;
 use external_value;
+use moodle_exception;
 
 global $CFG;
 require_once($CFG->libdir . '/externallib.php');
@@ -67,7 +68,7 @@ class dismiss_nudge extends external_api {
         // Ownership check: verify the nudge belongs to the current user.
         $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], '*', MUST_EXIST);
         if ((int)$nudge->userid !== (int)$USER->id) {
-            throw new \moodle_exception('error:cannotdismissnudge', 'block_nudger');
+            throw new moodle_exception('error:cannotdismissnudge', 'block_nudger');
         }
 
         // Security checks using the nudge's course context.
@@ -111,13 +112,9 @@ class dismiss_nudge extends external_api {
         $phase = \block_nudger\nudge\exam_prep_activate::get_current_phase();
         $currentweek = \block_nudger\nudge\exam_prep_activate::get_current_semester_week();
 
-        if ($phase === 1) {
-            // Phase 1: expire at start of week 7.
-            $targetweek = 7;
-        } else {
-            // Phase 2 or later: expire at start of week 12.
-            $targetweek = 12;
-        }
+        // Phase 1: expire at start of week 7.
+        // Phase 2 or later: expire at start of week 12.
+        $targetweek = ($phase === 1) ? 7 : 12;
 
         // Calculate weeks to wait.
         $weekstowait = max(0, $targetweek - $currentweek);

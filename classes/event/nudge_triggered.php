@@ -16,6 +16,7 @@
 
 namespace block_nudger\event;
 
+use coding_exception;
 use context_course;
 use context_system;
 use core\event\base;
@@ -38,13 +39,11 @@ class nudge_triggered extends base {
         global $DB;
         $nudgerec = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         if (!$nudgerec) {
-            throw new \coding_exception("Nudge with id {$nudgeid} does not exist");
+            throw new coding_exception("Nudge with id {$nudgeid} does not exist");
         }
-        if ($nudgerec->courseid == null) {
-            $data['contextid'] = context_system::instance()->id;
-        } else {
-            $data['contextid'] = context_course::instance($nudgerec->courseid)->id;
-        }
+        $data['contextid'] = $nudgerec->courseid == null
+            ? context_system::instance()->id
+            : context_course::instance($nudgerec->courseid)->id;
         $data['objectid'] = $nudgeid;
         $data['other'] = [
                 'nudgetype' => $nudgerec->nudgetype,

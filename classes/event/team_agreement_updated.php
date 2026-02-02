@@ -16,6 +16,7 @@
 
 namespace block_nudger\event;
 
+use coding_exception;
 use context_course;
 use core\event\base;
 
@@ -43,7 +44,7 @@ class team_agreement_updated extends base {
         global $DB;
 
         if (!in_array($action, self::VALID_ACTIONS, true)) {
-            throw new \coding_exception("Invalid action: {$action}");
+            throw new coding_exception("Invalid action: {$action}");
         }
 
         $group = $DB->get_record('groups', ['id' => $groupid], 'id,courseid', MUST_EXIST);

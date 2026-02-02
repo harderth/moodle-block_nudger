@@ -84,7 +84,7 @@ abstract class nudge {
      */
     public static function get_current_semester_week(?int $timestamp = null): int {
         $semesterstart = new \DateTimeImmutable(self::SEMESTER_START);
-        $now = $timestamp !== null
+        $now = ($timestamp !== null)
             ? new \DateTimeImmutable("@$timestamp")
             : new \DateTimeImmutable("now");
 

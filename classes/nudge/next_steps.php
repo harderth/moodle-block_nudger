@@ -168,7 +168,7 @@ class next_steps extends nudge {
         $currentweek = parent::get_current_semester_week();
         $totalweeks = parent::SEMESTER_WEEKS;
 
-        $percentage = $currentweek > 0
+        $percentage = ($currentweek > 0)
             ? round(($currentweek / $totalweeks) * 100)
             : 0;
 
@@ -229,7 +229,7 @@ class next_steps extends nudge {
         $badgeclass = '';
         if ($deadlinedays <= 1) {
             $badgeclass = 'block_nudger_item_box_badge--urgent';
-        } else if ($deadlinedays <= 3) {
+        } elseif ($deadlinedays <= 3) {
             $badgeclass = 'block_nudger_item_box_badge--warning';
         }
 

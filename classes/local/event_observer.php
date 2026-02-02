@@ -35,6 +35,8 @@ use core\event\course_module_updated as course_module_updated_event;
 use core\event\group_member_added as group_member_added_event;
 use mod_forum\event\post_created as forum_post_created_event;
 use mod_assign\event\assessable_submitted;
+use stdClass;
+use context_course;
 
 /**
  * Event observers for block_nudger.
@@ -69,6 +71,21 @@ class event_observer {
             return;
         }
 
+        // Trigger nudges in priority order.
+        self::try_trigger_welcome_back_and_next_steps($userid, $courseid);
+        self::try_trigger_exam_nudges($userid, $courseid);
+        self::try_trigger_forum_nudges($userid, $courseid);
+    }
+
+    /**
+     * Try to trigger welcome_back or next_steps nudges.
+     * Welcome-Back has priority; Next-Steps only triggers if Welcome-Back didn't.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function try_trigger_welcome_back_and_next_steps(int $userid, int $courseid): void {
         // 1. Welcome-Back Trigger first (has priority over Next-Steps).
         $trigger = new course_viewed($courseid, $userid);
         $welcomebacktriggered = false;
@@ -87,33 +104,46 @@ class event_observer {
             // Check if active next_steps nudge should be deactivated after 3 page views.
             next_steps::deactivate_after_page_views($userid, $courseid);
         }
+    }
 
+    /**
+     * Try to trigger exam-related nudges.
+     * Exam nudges are mutually exclusive (only one exam nudge at a time).
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function try_trigger_exam_nudges(int $userid, int $courseid): void {
         // 3. Exam Prep Activate (Nudge 5.0) - prompts for exam date/type.
-        // This runs independently of Welcome-Back and Next-Steps.
-        // Exam group is mutually exclusive (only one exam nudge at a time).
         $triggerexam = new exam_prep_activate_trigger($courseid, $userid);
         if (nudge_rules::can_trigger('exam_prep_activate', $userid, $courseid) && $triggerexam->check()) {
             $triggerexam->trigger_nudge();
         }
 
         // 4. Exam Personal (Nudge 5.1) - T-14 & T-3 milestones.
-        // Only triggers if user has exam settings and is at T-14 or T-3.
         $triggerpersonal = new exam_personal_trigger($courseid, $userid);
         if (nudge_rules::can_trigger('exam_personal', $userid, $courseid) && $triggerpersonal->check()) {
             $triggerpersonal->trigger_nudge();
         }
 
         // 5. Exam Generic (Nudge 5.2) - generic fallback from week 12+.
-        // Only triggers if user has NO exam settings and semester is in phase 0.
         $triggergeneric = new exam_generic_trigger($courseid, $userid);
         if (nudge_rules::can_trigger('exam_generic', $userid, $courseid) && $triggergeneric->check()) {
             $triggergeneric->trigger_nudge();
         }
+    }
 
-        // 6-9. Forum Nudges - special queue handling to ensure max one displayed at a time.
-        // Forum nudges: forum_stats, forum_activity, forum_reaction, early_questions.
-        // If one is active, queue the new one. After dismiss, 48h cooldown before next.
-
+    /**
+     * Try to trigger forum-related nudges with queue handling.
+     * Forum nudges: forum_stats, forum_activity, forum_reaction, early_questions.
+     * Max one displayed at a time; new ones are queued if one is active.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function try_trigger_forum_nudges(int $userid, int $courseid): void {
         // 6. Forum Stats (Nudge 6) - aggregated forum activity.
         $triggerforumstats = new forum_stats_trigger($courseid, $userid);
         if ($triggerforumstats->check()) {
@@ -241,7 +271,7 @@ class event_observer {
         }
 
         // Check if user is a teacher or student.
-        $context = \context_course::instance($courseid);
+        $context = context_course::instance($courseid);
         $isteacher = has_capability('moodle/course:update', $context, $userid);
 
         if ($isteacher) {
@@ -364,7 +394,7 @@ class event_observer {
         }
 
         // Insert new visibility tracking record.
-        $record = new \stdClass();
+        $record = new stdClass();
         $record->cmid = $cmid;
         $record->courseid = $courseid;
         $record->timevisible = time();

@@ -17,6 +17,7 @@
 namespace block_nudger\nudge;
 
 use block_nudger\trigger\trigger;
+use stdClass;
 
 /**
  * Exam Generic Nudge (5.2) - Generic exam preparation.
@@ -82,10 +83,10 @@ class exam_generic extends nudge {
     /**
      * Retrieves template data for this nudge.
      *
-     * @param \stdClass $nudgerecord Nudge database record
+     * @param stdClass $nudgerecord Nudge database record
      * @return array Template context data
      */
-    public static function get_t_data(\stdClass $nudgerecord): array {
+    public static function get_t_data(stdClass $nudgerecord): array {
         $progress = \block_nudger\helpers\assignment_progress::calculate_progress(
             $nudgerecord->userid,
             $nudgerecord->courseid
@@ -106,15 +107,17 @@ class exam_generic extends nudge {
 
         if ($totalminutes < 60) {
             $value = $totalminutes;
-            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
-        } else if ($totalhours < 24) {
+            $unit = ($totalminutes == 1) ? 'Minute' : 'Minuten';
+            $triggerdate = $value . ' ' . $unit;
+        } elseif ($totalhours < 24) {
             $value = $totalhours;
-            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
+            $unit = ($totalhours == 1) ? 'Stunde' : 'Stunden';
+            $triggerdate = $value . ' ' . $unit;
         } else {
             $value = $diff->days;
-            $unit = $diff->days == 1 ? 'Tag' : 'Tage';
+            $unit = ($diff->days == 1) ? 'Tag' : 'Tage';
+            $triggerdate = $value . ' ' . $unit;
         }
-        $triggerdate = $value . ' ' . $unit;
 
         $nudgecontext = [
             'nudgeid' => $nudgerecord->id,
@@ -179,7 +182,7 @@ class exam_generic extends nudge {
      * @return string Tip text
      */
     private static function get_generic_tip(string $phase): string {
-        return $phase === 'early'
+        return ($phase === 'early')
             ? get_string('exam_generic_tip_early', 'block_nudger')
             : get_string('exam_generic_tip_late', 'block_nudger');
     }

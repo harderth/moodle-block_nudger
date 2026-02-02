@@ -17,6 +17,7 @@
 namespace block_nudger\nudge;
 
 use block_nudger\trigger\trigger;
+use stdClass;
 
 /**
  * Exam Personal Nudge (5.1) - Personalized exam preparation.
@@ -81,13 +82,11 @@ class exam_personal extends nudge {
             'courseid' => $nudge->courseid,
         ]);
 
-        if ($settings && $settings->exam_date) {
-            // Expire at end of exam day (exam_date + 1 day - 1 second = 23:59:59 on exam day).
-            $nudge->dateexpires = $settings->exam_date + DAYSECS - 1;
-        } else {
-            // Fallback: no expiry if exam settings are missing (should not happen).
-            $nudge->dateexpires = null;
-        }
+        // Expire at end of exam day (exam_date + 1 day - 1 second = 23:59:59 on exam day).
+        // Fallback: no expiry if exam settings are missing (should not happen).
+        $nudge->dateexpires = ($settings && $settings->exam_date)
+            ? $settings->exam_date + DAYSECS - 1
+            : null;
 
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $trigger->get_userid();
@@ -99,10 +98,10 @@ class exam_personal extends nudge {
     /**
      * Retrieves template data for this nudge.
      *
-     * @param \stdClass $nudgerecord Nudge database record
+     * @param stdClass $nudgerecord Nudge database record
      * @return array Template context data
      */
-    public static function get_t_data(\stdClass $nudgerecord): array {
+    public static function get_t_data(stdClass $nudgerecord): array {
         global $DB;
 
         // Load exam settings.
@@ -155,15 +154,17 @@ class exam_personal extends nudge {
 
         if ($totalminutes < 60) {
             $value = $totalminutes;
-            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
-        } else if ($totalhours < 24) {
+            $unit = ($totalminutes == 1) ? 'Minute' : 'Minuten';
+            $triggerdate = $value . ' ' . $unit;
+        } elseif ($totalhours < 24) {
             $value = $totalhours;
-            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
+            $unit = ($totalhours == 1) ? 'Stunde' : 'Stunden';
+            $triggerdate = $value . ' ' . $unit;
         } else {
             $value = $diff->days;
-            $unit = $diff->days == 1 ? 'Tag' : 'Tage';
+            $unit = ($diff->days == 1) ? 'Tag' : 'Tage';
+            $triggerdate = $value . ' ' . $unit;
         }
-        $triggerdate = $value . ' ' . $unit;
 
         $nudgecontext = [
             'nudgeid' => $nudgerecord->id,
@@ -234,14 +235,15 @@ class exam_personal extends nudge {
      */
     private static function get_tips_for_type(string $type, int $phase): string {
         if ($type === 'klausur') {
-            return $phase === 1
+            return ($phase === 1)
                 ? get_string('exam_personal_tip_klausur_t14', 'block_nudger')
                 : get_string('exam_personal_tip_klausur_t3', 'block_nudger');
-        } else {  // Portfolio.
-            return $phase === 1
-                ? get_string('exam_personal_tip_portfolio_t14', 'block_nudger')
-                : get_string('exam_personal_tip_portfolio_t3', 'block_nudger');
         }
+
+        // Portfolio.
+        return ($phase === 1)
+            ? get_string('exam_personal_tip_portfolio_t14', 'block_nudger')
+            : get_string('exam_personal_tip_portfolio_t3', 'block_nudger');
     }
 
     /**
@@ -251,11 +253,9 @@ class exam_personal extends nudge {
      * @return string Tip title
      */
     private static function get_tip_title(string $type): string {
-        if ($type === 'klausur') {
-            return get_string('exam_personal_tip_klausur_title', 'block_nudger');
-        } else {
-            return get_string('exam_personal_tip_portfolio_title', 'block_nudger');
-        }
+        return ($type === 'klausur')
+            ? get_string('exam_personal_tip_klausur_title', 'block_nudger')
+            : get_string('exam_personal_tip_portfolio_title', 'block_nudger');
     }
 
     /**
@@ -270,11 +270,12 @@ class exam_personal extends nudge {
                 get_string('exam_personal_step_t14_1', 'block_nudger'),
                 get_string('exam_personal_step_t14_2', 'block_nudger'),
             ];
-        } else {  // T-3.
-            return [
-                get_string('exam_personal_step_t3_1', 'block_nudger'),
-                get_string('exam_personal_step_t3_2', 'block_nudger'),
-            ];
         }
+
+        // T-3.
+        return [
+            get_string('exam_personal_step_t3_1', 'block_nudger'),
+            get_string('exam_personal_step_t3_2', 'block_nudger'),
+        ];
     }
 }

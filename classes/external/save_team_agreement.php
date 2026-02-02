@@ -22,6 +22,8 @@ use context_course;
 use external_api;
 use external_function_parameters;
 use external_value;
+use invalid_parameter_exception;
+use moodle_exception;
 
 global $CFG;
 require_once($CFG->libdir . '/externallib.php');
@@ -54,7 +56,7 @@ class save_team_agreement extends external_api {
         ]);
 
         if ($groupid <= 0) {
-            throw new \invalid_parameter_exception('Invalid group id.');
+            throw new invalid_parameter_exception('Invalid group id.');
         }
 
         $group = $DB->get_record('groups', ['id' => $groupid], 'id,courseid', MUST_EXIST);
@@ -67,7 +69,7 @@ class save_team_agreement extends external_api {
 
         // Ensure user is member of the group.
         if (!$DB->record_exists('groups_members', ['groupid' => $groupid, 'userid' => $USER->id])) {
-            throw new \moodle_exception('nopermission', 'block_nudger');
+            throw new moodle_exception('nopermission', 'block_nudger');
         }
 
         $now = time();
@@ -76,15 +78,7 @@ class save_team_agreement extends external_api {
             'groupid' => $groupid,
         ]);
 
-        if ($existing) {
-            $existing->goal = $goal;
-            $existing->responsibilities = $responsibilities;
-            $existing->nextmeeting = $nextmeeting;
-            $existing->status = 'saved';
-            $existing->timemodified = $now;
-            $existing->usermodified = $USER->id;
-            $DB->update_record('block_nudger_team_agreements', $existing);
-        } else {
+        if (!$existing) {
             $record = (object)[
                 'userid' => $USER->id,
                 'groupid' => $groupid,
@@ -98,6 +92,16 @@ class save_team_agreement extends external_api {
                 'usermodified' => $USER->id,
             ];
             $DB->insert_record('block_nudger_team_agreements', $record);
+        }
+
+        if ($existing) {
+            $existing->goal = $goal;
+            $existing->responsibilities = $responsibilities;
+            $existing->nextmeeting = $nextmeeting;
+            $existing->status = 'saved';
+            $existing->timemodified = $now;
+            $existing->usermodified = $USER->id;
+            $DB->update_record('block_nudger_team_agreements', $existing);
         }
 
         // Fire team agreement updated event.

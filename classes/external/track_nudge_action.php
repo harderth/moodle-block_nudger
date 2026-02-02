@@ -24,6 +24,8 @@ use context_system;
 use external_api;
 use external_function_parameters;
 use external_value;
+use invalid_parameter_exception;
+use moodle_exception;
 
 global $CFG;
 require_once($CFG->libdir . '/externallib.php');
@@ -79,13 +81,13 @@ class track_nudge_action extends external_api {
         ]);
 
         if (!in_array($params['action'], self::VALID_ACTIONS, true)) {
-            throw new \invalid_parameter_exception('Invalid action type');
+            throw new invalid_parameter_exception('Invalid action type');
         }
 
         $nudge = $DB->get_record('block_nudger_nudges', ['id' => $params['nudgeid']], '*', MUST_EXIST);
 
         if ($nudge->userid != $USER->id) {
-            throw new \moodle_exception('nopermission', 'block_nudger');
+            throw new moodle_exception('nopermission', 'block_nudger');
         }
 
         $ctx = $nudge->courseid

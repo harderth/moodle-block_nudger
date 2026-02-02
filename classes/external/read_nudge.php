@@ -22,6 +22,8 @@ use context_course;
 use external_api;
 use external_function_parameters;
 use external_value;
+use invalid_parameter_exception;
+use moodle_exception;
 
 global $CFG;
 require_once($CFG->libdir . '/externallib.php');
@@ -51,11 +53,11 @@ class read_nudge extends external_api {
 
         // Validate course ID before creating context.
         if ($courseid <= 0) {
-            throw new \invalid_parameter_exception('Invalid course ID');
+            throw new invalid_parameter_exception('Invalid course ID');
         }
 
         if (!$DB->record_exists('course', ['id' => $courseid])) {
-            throw new \moodle_exception('invalidcourseid', 'error');
+            throw new moodle_exception('invalidcourseid', 'error');
         }
 
         // Security checks.

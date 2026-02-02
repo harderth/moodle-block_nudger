@@ -275,12 +275,10 @@ class welcome_back extends nudge {
             'courseid' => $courseid,
         ]);
 
-        if ($lastaccess && $lastaccess->timeaccess > 0) {
-            $lasttime = $lastaccess->timeaccess;
-        } else {
-            // Fallback to user's last login if no course-specific access found.
-            $lasttime = ($USER->lastlogin ?? 0) > 0 ? $USER->lastlogin : ($USER->lastaccess ?? 0);
-        }
+        // Use course last access if available, otherwise fallback to user's last login.
+        $lasttime = ($lastaccess && $lastaccess->timeaccess > 0)
+            ? $lastaccess->timeaccess
+            : (($USER->lastlogin ?? 0) > 0 ? $USER->lastlogin : ($USER->lastaccess ?? 0));
 
         if ($lasttime <= 0) {
             return 0;
@@ -588,7 +586,7 @@ class welcome_back extends nudge {
         $daysleft = $nextdeadline['days_left'];
         if ($daysleft == 0) {
             $deadlinetext = get_string('welcome_back_deadline_today', 'block_nudger');
-        } else if ($daysleft == 1) {
+        } elseif ($daysleft == 1) {
             $deadlinetext = get_string('welcome_back_deadline_tomorrow', 'block_nudger');
         } else {
             $deadlinetext = get_string('welcome_back_deadline_days', 'block_nudger', $daysleft);
@@ -655,15 +653,17 @@ class welcome_back extends nudge {
         // Display only the most relevant unit.
         if ($totalminutes < 60) {
             $value = $totalminutes;
-            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
-        } else if ($totalhours < 24) {
+            $unit = ($totalminutes == 1) ? 'Minute' : 'Minuten';
+            $nudgecontext["triggerdate"] = $value . ' ' . $unit;
+        } elseif ($totalhours < 24) {
             $value = $totalhours;
-            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
+            $unit = ($totalhours == 1) ? 'Stunde' : 'Stunden';
+            $nudgecontext["triggerdate"] = $value . ' ' . $unit;
         } else {
             $value = $diff->days;
-            $unit = $diff->days == 1 ? 'Tag' : 'Tage';
+            $unit = ($diff->days == 1) ? 'Tag' : 'Tage';
+            $nudgecontext["triggerdate"] = $value . ' ' . $unit;
         }
-        $nudgecontext["triggerdate"] = $value . ' ' . $unit;
         $nudgecontext["userfullname"] = fullname($USER);
         $nudgecontext["title"] = get_string('welcome_back_title', 'block_nudger', fullname($USER));
 
@@ -676,13 +676,12 @@ class welcome_back extends nudge {
         // Generate recommendation box content dynamically based on user's upcoming deadlines.
         $nudgecontext["recommendation"] = self::get_next_deadline_recommendation($USER->id, $courseid);
 
-        if ($courseid > 0) {
-            $materialscount = self::calculate_new_materials_count($nudgerecord->userid, $courseid);
-            $forumpostscount = self::calculate_new_forum_posts_count($nudgerecord->userid, $courseid);
-        } else {
-            $materialscount = 0;
-            $forumpostscount = 0;
-        }
+        $materialscount = ($courseid > 0)
+            ? self::calculate_new_materials_count($nudgerecord->userid, $courseid)
+            : 0;
+        $forumpostscount = ($courseid > 0)
+            ? self::calculate_new_forum_posts_count($nudgerecord->userid, $courseid)
+            : 0;
 
         $nudgecontext["list_items"] = [
             [

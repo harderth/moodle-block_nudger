@@ -22,6 +22,8 @@ use context_course;
 use external_api;
 use external_function_parameters;
 use external_value;
+use invalid_parameter_exception;
+use moodle_exception;
 
 global $CFG;
 require_once($CFG->libdir . '/externallib.php');
@@ -48,7 +50,7 @@ class dismiss_team_agreement extends external_api {
         ]);
 
         if ($groupid <= 0) {
-            throw new \invalid_parameter_exception('Invalid group id.');
+            throw new invalid_parameter_exception('Invalid group id.');
         }
 
         $group = $DB->get_record('groups', ['id' => $groupid], 'id,courseid', MUST_EXIST);
@@ -61,7 +63,7 @@ class dismiss_team_agreement extends external_api {
 
         // Ensure user is member of the group.
         if (!$DB->record_exists('groups_members', ['groupid' => $groupid, 'userid' => $USER->id])) {
-            throw new \moodle_exception('nopermission', 'block_nudger');
+            throw new moodle_exception('nopermission', 'block_nudger');
         }
 
         $existing = $DB->get_record('block_nudger_team_agreements', ['groupid' => $groupid]);

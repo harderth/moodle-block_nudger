@@ -24,6 +24,7 @@ use context_course;
 use external_api;
 use external_function_parameters;
 use external_value;
+use moodle_exception;
 
 global $CFG;
 require_once($CFG->libdir . '/externallib.php');
@@ -54,13 +55,13 @@ class get_welcome_back_detail extends external_api {
         // Validate type.
         $validtypes = ['materials', 'forum'];
         if (!in_array($type, $validtypes)) {
-            throw new \moodle_exception('invalidtype', 'block_nudger');
+            throw new moodle_exception('invalidtype', 'block_nudger');
         }
 
         // Get nudge and verify ownership.
         $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], '*', MUST_EXIST);
         if ($nudge->userid != $USER->id) {
-            throw new \moodle_exception('nopermission', 'block_nudger');
+            throw new moodle_exception('nopermission', 'block_nudger');
         }
 
         // Security checks.

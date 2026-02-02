@@ -55,14 +55,6 @@ class assignment_progress {
 
         $assignments = $DB->get_records_sql($sql, ['courseid' => $courseid]);
 
-        // Debug logging (can be removed later).
-        debugging("assignment_progress: Found " . count($assignments) . " assignments for course $courseid");
-        if (count($assignments) > 0) {
-            foreach ($assignments as $a) {
-                debugging("  - Assignment: {$a->name} (ID: {$a->id}, CMID: {$a->cmid})");
-            }
-        }
-
         $totalassignments = count($assignments);
         $completed = 0;
         $pendingitems = [];
@@ -94,7 +86,11 @@ class assignment_progress {
             } else {
                 // Assignment is pending - add to pending items list.
                 $now = time();
-                $isoverdue = ($assign->duedate > 0 && $assign->duedate < $now);
+
+                // Skip overdue assignments (deadline has passed).
+                if ($assign->duedate > 0 && $assign->duedate < $now) {
+                    continue;
+                }
 
                 // Format deadline for display.
                 $deadlinetext = '';
@@ -108,6 +104,19 @@ class assignment_progress {
                     $daysleft = (int) ceil(($assign->duedate - $now) / DAYSECS);
                 }
 
+                // Determine badge urgency class based on days left.
+                // Urgent (red): today (0 days) or tomorrow (1 day).
+                // Warning (orange): 2-3 days.
+                // Default (blue): 4+ days or no deadline.
+                $badgeclass = '';
+                if ($assign->duedate > 0) {
+                    if ($daysleft <= 1) {
+                        $badgeclass = 'block_nudger_deadline_badge--urgent';
+                    } else if ($daysleft <= 3) {
+                        $badgeclass = 'block_nudger_deadline_badge--warning';
+                    }
+                }
+
                 // Generate URL for assignment.
                 $url = (new \moodle_url('/mod/assign/view.php', ['id' => $assign->cmid]))->out(false);
 
@@ -115,7 +124,7 @@ class assignment_progress {
                     'title' => $assign->name,
                     'deadline' => $deadlinetext,
                     'days_left' => $daysleft,
-                    'is_overdue' => $isoverdue,
+                    'badge_class' => $badgeclass,
                     'url' => $url,
                     'duedate_raw' => $assign->duedate, // For sorting.
                 ];

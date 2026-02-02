@@ -23,9 +23,10 @@ use stdClass;
 /**
  * Nudge 5.0: Prompts students to enter their exam date and type.
  *
- * This nudge has two phases:
- * - Phase 1 (Weeks 1-6): Friendly invitation with blue info box
- * - Phase 2 (Weeks 7-11): Urgent reminder with orange warning box
+ * This nudge has three phases:
+ * - Phase 1 (Weeks 1-6): Friendly invitation with blue info box (1x/week)
+ * - Phase 2a (Weeks 7-9): Urgent reminder with orange warning box (1x/week)
+ * - Phase 2b (Weeks 10-11): Daily login trigger with red warning box (max 1x/day)
  * - Phase 0 (Week 12+): Fallback to generic mode (Nudge 5.2)
  *
  * @package     block_nudger
@@ -33,17 +34,7 @@ use stdClass;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_prep_activate extends nudge {
-    /**
-     * Semester start date (lecture period begins).
-     * TODO: Make configurable via plugin settings (admin_setting_configtext).
-     * Current: 2025-12-17 (5 weeks ago) for testing - allows testing week 4,5,9,12+ nudges.
-     */
-    private const SEMESTER_START = '2025-12-17';
-
-    /**
-     * Total weeks in the semester.
-     */
-    private const SEMESTER_WEEKS = 15;
+    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
 
     /**
      * Last week of Phase 1 (friendly invitation).
@@ -51,14 +42,14 @@ class exam_prep_activate extends nudge {
     private const PHASE1_END_WEEK = 6;
 
     /**
+     * Last week of Phase 2a (weekly warning).
+     */
+    private const PHASE2A_END_WEEK = 9;
+
+    /**
      * Week when fallback to generic mode (Nudge 5.2) occurs.
      */
     private const FALLBACK_WEEK = 12;
-
-    /**
-     * Debug mode: when true, uses debug semester start date.
-     */
-    private const DEBUG_MODE = false;
 
     /**
      * User who triggered the nudge.
@@ -115,33 +106,17 @@ class exam_prep_activate extends nudge {
     private function __construct() {
     }
 
-    /**
-     * Calculate the current semester week.
-     *
-     * @return int Current week number (0 if semester hasn't started, capped at SEMESTER_WEEKS)
-     */
-    public static function get_current_semester_week(): int {
-        // TODO: Make SEMESTER_START configurable in plugin settings (admin_setting_configtext).
-        $startdate = self::SEMESTER_START;
-        $semesterstart = new DateTimeImmutable($startdate);
-        $now = new DateTimeImmutable("now");
-
-        $diff = $semesterstart->diff($now);
-        $daysdiff = (int)$diff->format('%r%a');
-
-        if ($daysdiff < 0) {
-            return 0;
-        }
-        return min((int)floor($daysdiff / 7) + 1, self::SEMESTER_WEEKS);
-    }
+    // Note: get_current_semester_week() is inherited from parent::nudge.
 
     /**
      * Determine which phase to show based on current semester week.
      *
-     * @return int 1 for Phase 1 (weeks 1-6), 2 for Phase 2 (weeks 7-11), 0 for fallback (week 12+)
+     * @param int|null $timestamp Optional timestamp for testing (defaults to current time)
+     * @return int 1 for Phase 1 (weeks 1-6), 2 for Phase 2a (weeks 7-9),
+     *             3 for Phase 2b (weeks 10-11), 0 for fallback (week 12+)
      */
-    public static function get_current_phase(): int {
-        $week = self::get_current_semester_week();
+    public static function get_current_phase(?int $timestamp = null): int {
+        $week = self::get_current_semester_week($timestamp);
 
         if ($week === 0) {
             // Semester hasn't started yet - show Phase 1.
@@ -153,7 +128,10 @@ class exam_prep_activate extends nudge {
         if ($week <= self::PHASE1_END_WEEK) {
             return 1;
         }
-        return 2;
+        if ($week <= self::PHASE2A_END_WEEK) {
+            return 2; // Phase 2a (weeks 7-9).
+        }
+        return 3; // Phase 2b (weeks 10-11).
     }
 
     /**
@@ -226,8 +204,10 @@ class exam_prep_activate extends nudge {
     protected static function get_t_data(stdClass $nudgerecord): array {
         $phase = self::get_current_phase();
 
-        // Calculate snooze timestamp (7 days from now for weekly frequency).
-        $snoozeuntil = time() + (7 * DAYSECS);
+        // Calculate snooze timestamp based on phase.
+        // Phase 1/2a: 7 days, Phase 2b: 1 day.
+        $snoozedays = ($phase === 3) ? 1 : 7;
+        $snoozeuntil = time() + ($snoozedays * DAYSECS);
 
         $nudgecontext = [];
         $nudgecontext['nudgeid'] = $nudgerecord->id;
@@ -235,14 +215,16 @@ class exam_prep_activate extends nudge {
         $nudgecontext['nudgetype'] = self::get_nudgetype();
         $nudgecontext['courseid'] = (int)($nudgerecord->courseid ?? 0);
         $nudgecontext['snoozeuntil'] = $snoozeuntil;
-        $nudgecontext['triggerdate'] = self::format_trigger_date((int)$nudgerecord->timecreated);
+        $nudgecontext['triggerdate'] = parent::format_trigger_date((int)$nudgerecord->timecreated);
 
         // Phase-specific UI elements.
         $nudgecontext['phase'] = $phase;
         $nudgecontext['is_phase1'] = ($phase === 1);
-        $nudgecontext['is_phase2'] = ($phase === 2);
+        // Phase 2a and 2b use the same UI (is_phase2 = true for both).
+        $nudgecontext['is_phase2'] = ($phase === 2 || $phase === 3);
 
         // Titles and icons based on phase.
+        // Note: Phase 2b (week 10-11) uses the same UI as Phase 2a, only frequency differs.
         if ($phase === 1) {
             $nudgecontext['title'] = get_string('exam_prep_activate_title_phase1', 'block_nudger');
             $nudgecontext['icon'] = "\xF0\x9F\x94\xA7"; // Wrench emoji.
@@ -252,6 +234,7 @@ class exam_prep_activate extends nudge {
                 'content' => get_string('exam_prep_activate_info_phase1', 'block_nudger'),
             ];
         } else {
+            // Phase 2a (week 7-9) and Phase 2b (week 10-11): same orange warning UI.
             $nudgecontext['title'] = get_string('exam_prep_activate_title_phase2', 'block_nudger');
             $nudgecontext['icon'] = "\xE2\x9A\xA0\xEF\xB8\x8F"; // Warning emoji.
             $nudgecontext['tip_box'] = [
@@ -287,31 +270,5 @@ class exam_prep_activate extends nudge {
         ];
     }
 
-    /**
-     * Format a human readable trigger date string.
-     *
-     * @param int $timecreated Timestamp when nudge was created
-     * @return string Human readable time difference
-     */
-    private static function format_trigger_date(int $timecreated): string {
-        $then = new DateTimeImmutable("@$timecreated");
-        $now = new DateTimeImmutable("now");
-        $diff = $now->diff($then, true);
-
-        $totalminutes = $diff->days * 24 * 60 + $diff->h * 60 + $diff->i;
-        $totalhours = $diff->days * 24 + $diff->h;
-
-        if ($totalminutes < 60) {
-            $value = $totalminutes;
-            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
-        } else if ($totalhours < 24) {
-            $value = $totalhours;
-            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
-        } else {
-            $value = $diff->days;
-            $unit = $diff->days == 1 ? 'Tag' : 'Tage';
-        }
-
-        return $value . ' ' . $unit;
-    }
+    // Note: format_trigger_date() is inherited from parent::nudge.
 }

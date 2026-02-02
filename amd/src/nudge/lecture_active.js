@@ -9,6 +9,7 @@
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {trackNudgeAction} from 'block_nudger/repository';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
@@ -32,5 +33,18 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
         await openModal(`block_nudger_info_modal_lecture_active-${uniqid}`, infoContext);
     });
 
-    // Optional: Add analytics tracking here if needed in the future.
+    // Track clicks on forum and discussion links.
+    const forumLink = container.querySelector('a[href*="forum/view"]');
+    if (forumLink) {
+        forumLink.addEventListener('click', () => {
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'forum').catch(() => {});
+        });
+    }
+
+    const discussionLink = container.querySelector('a[href*="discuss"]');
+    if (discussionLink) {
+        discussionLink.addEventListener('click', () => {
+            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'discussion').catch(() => {});
+        });
+    }
 }

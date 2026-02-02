@@ -71,6 +71,14 @@ class get_welcome_back_detail extends external_api {
         // Get detail data via the public API method.
         $detailcontext = welcome_back::get_detail_context($nudge, $type);
 
+        // Fire action tracking event for detail expansion.
+        \block_nudger\event\nudge_action_taken::create_from_action(
+            $nudgeid,
+            $nudge->nudgetype,
+            'detail_expand',
+            $type
+        )->trigger();
+
         return json_encode($detailcontext);
     }
 

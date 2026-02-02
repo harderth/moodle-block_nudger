@@ -72,9 +72,13 @@ class nudge_triggered extends base {
         $triggeredby = $this->data['other']['triggeredby'] ??
                        $this->data['other']['triggredby'] ??
                        'unknown';
-        return "The nudge with id {$this->objectid} " .
-            "of type {$this->data['other']['nudgetype']} " .
-            "was triggered by {$triggeredby}.";
+        $nudgetype = $this->data['other']['nudgetype'];
+        $groupinfo = '';
+        if (!empty($this->data['other']['groupid'])) {
+            $groupinfo = " for group {$this->data['other']['groupid']}";
+        }
+        return "Nudge '{$nudgetype}' (id: {$this->objectid}) was created{$groupinfo} " .
+               "for user {$this->userid} by trigger '{$triggeredby}'.";
     }
 
     /**

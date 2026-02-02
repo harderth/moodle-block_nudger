@@ -35,7 +35,7 @@ class nudge_dismissed extends \core\event\base {
      */
     public static function create_from_nudge(int $nudgeid) {
         global $DB;
-        $nudgerec = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], 'courseid');
+        $nudgerec = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], 'courseid, nudgetype');
         if (!$nudgerec) {
             throw new \coding_exception("Nudge with id {$nudgeid} does not exist");
         }
@@ -45,6 +45,9 @@ class nudge_dismissed extends \core\event\base {
             $data['contextid'] = context_course::instance($nudgerec->courseid)->id;
         }
         $data['objectid'] = $nudgeid;
+        $data['other'] = [
+            'nudgetype' => $nudgerec->nudgetype,
+        ];
         return self::create($data);
     }
 
@@ -63,7 +66,8 @@ class nudge_dismissed extends \core\event\base {
      * @return string
      */
     public function get_description() {
-        return "The nudge with id $this->objectid was dismissed by $this->userid.";
+        $nudgetype = $this->data['other']['nudgetype'] ?? 'unknown';
+        return "User {$this->userid} dismissed nudge '{$nudgetype}' (id: {$this->objectid}).";
     }
 
     /**

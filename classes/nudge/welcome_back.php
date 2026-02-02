@@ -33,10 +33,14 @@ class welcome_back extends nudge {
      * Maximum number of times this nudge is allowed to trigger in a week.
      */
     private const MAX_TRIGGERED = 2;
+
     /**
-     * Debug mode: when true, counts ignore time-based filters.
+     * Mock session ID for testing. When set, get_session_id() returns this value.
+     *
+     * @var string|null
      */
-    private const DEBUG_RELAXED_COUNTS = true;
+    private static ?string $mocksessionid = null;
+
     /**
      * User who triggered the nudge.
      *
@@ -182,7 +186,67 @@ class welcome_back extends nudge {
             foreach ($records as $record) {
                 $DB->set_field('block_nudger_nudges', 'state', nudge::STATE_INACTIVE, ['id' => $record->id]);
             }
+            // Track that welcome_back was deactivated this session (for next_steps exclusion).
+            self::mark_deactivated_this_session($userid, $courseid);
         }
+    }
+
+    /**
+     * Set a mock session ID for testing purposes.
+     * Pass null to disable mocking and use the real session_id().
+     *
+     * @param string|null $sessionid The mock session ID or null to disable
+     * @return void
+     */
+    public static function set_mock_session_id(?string $sessionid): void {
+        self::$mocksessionid = $sessionid;
+    }
+
+    /**
+     * Get the current session ID.
+     * Returns the mock session ID if set, otherwise the real session_id().
+     *
+     * @return string Current session ID or empty string in CLI
+     */
+    protected static function get_session_id(): string {
+        if (self::$mocksessionid !== null) {
+            return self::$mocksessionid;
+        }
+        return session_id();
+    }
+
+    /**
+     * Mark that welcome_back was deactivated in this session.
+     * Used to prevent next_steps from triggering in the same session.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function mark_deactivated_this_session(int $userid, int $courseid): void {
+        $prefname = 'block_nudger_wb_deactivated_' . $courseid;
+        $sessionid = static::get_session_id();
+        set_user_preference($prefname, $sessionid, $userid);
+    }
+
+    /**
+     * Check if welcome_back was deactivated in this session.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return bool True if deactivated this session
+     */
+    public static function was_deactivated_this_session(int $userid, int $courseid): bool {
+        $prefname = 'block_nudger_wb_deactivated_' . $courseid;
+        $storedvalue = get_user_preferences($prefname, '', $userid);
+
+        if (empty($storedvalue)) {
+            return false;
+        }
+
+        // Compare with current session ID.
+        $currentsession = static::get_session_id();
+        return $storedvalue === $currentsession;
     }
 
     /**
@@ -236,27 +300,15 @@ class welcome_back extends nudge {
      * @param int $courseid Course ID
      * @return int Number of new resources
      */
-    private static function calculate_new_materials_count(int $userid, int $courseid): int {
+    public static function calculate_new_materials_count(int $userid, int $courseid): int {
         global $DB;
-
-        if (self::DEBUG_RELAXED_COUNTS) {
-            $sql = "SELECT COUNT(DISTINCT cm.id)
-                    FROM {course_modules} cm
-                    WHERE cm.course = :courseid
-                      AND cm.module = (SELECT id FROM {modules} WHERE name = 'resource')
-                      AND cm.visible = 1";
-
-            return (int)$DB->count_records_sql($sql, [
-                'courseid' => $courseid,
-            ]);
-        }
 
         // Calculate timestamp for 48 hours ago.
         $hours48ago = time() - (48 * HOURSECS);
 
         // Use COALESCE to prefer visibility timestamp over modification time.
-        // This way, if we have tracked when content became visible, we use that;
-        // otherwise we fall back to when it was modified.
+        // This way, if we have tracked when content became visible, we use that.
+        // Otherwise we fall back to when it was modified.
         $sql = "SELECT COUNT(DISTINCT cm.id)
                 FROM {course_modules} cm
                 JOIN {resource} r ON cm.instance = r.id
@@ -296,18 +348,6 @@ class welcome_back extends nudge {
     private static function calculate_new_forum_posts_count(int $userid, int $courseid): int {
         global $DB;
 
-        if (self::DEBUG_RELAXED_COUNTS) {
-            $sql = "SELECT COUNT(DISTINCT fp.id)
-                    FROM {forum_posts} fp
-                    JOIN {forum_discussions} fd ON fp.discussion = fd.id
-                    JOIN {forum} f ON fd.forum = f.id
-                    WHERE f.course = :courseid";
-
-            return (int)$DB->count_records_sql($sql, [
-                'courseid' => $courseid,
-            ]);
-        }
-
         $sql = "SELECT COUNT(DISTINCT fp.id)
                 FROM {forum_posts} fp
                 JOIN {forum_discussions} fd ON fp.discussion = fd.id
@@ -329,7 +369,7 @@ class welcome_back extends nudge {
 
     /**
      * Get list of materials in a course.
-     * DEBUG mode: Returns ALL resources. Production: Only new (<48h, ungeöffnet) since last access.
+     * Returns only new materials (<48h old, not yet opened) since user's last access.
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
@@ -338,49 +378,45 @@ class welcome_back extends nudge {
     private static function get_materials_list(int $userid, int $courseid): array {
         global $DB, $OUTPUT;
 
+        // Calculate timestamp for 48 hours ago.
+        $hours48ago = time() - (48 * HOURSECS);
+
         // Use COALESCE to prefer visibility timestamp over modification time.
-        $basequery = "SELECT cm.id as cmid, r.id, r.name, r.timemodified,
-                             COALESCE(bv.timevisible, r.timemodified) as effective_time
-                      FROM {course_modules} cm
-                      JOIN {resource} r ON cm.instance = r.id
-                      JOIN {modules} m ON cm.module = m.id
-                      LEFT JOIN {block_nudger_visibility} bv ON bv.cmid = cm.id
-                      WHERE cm.course = :courseid
-                        AND m.name = 'resource'
-                        AND cm.visible = 1";
+        $sql = "SELECT cm.id as cmid, r.id, r.name, r.timemodified,
+                       COALESCE(bv.timevisible, r.timemodified) as effective_time
+                FROM {course_modules} cm
+                JOIN {resource} r ON cm.instance = r.id
+                JOIN {modules} m ON cm.module = m.id
+                LEFT JOIN {block_nudger_visibility} bv ON bv.cmid = cm.id
+                WHERE cm.course = :courseid
+                  AND m.name = 'resource'
+                  AND cm.visible = 1
+                  AND EXISTS (
+                      SELECT 1 FROM {user_lastaccess} ula
+                      WHERE ula.courseid = cm.course
+                        AND ula.userid = :userid
+                        AND COALESCE(bv.timevisible, r.timemodified) > ula.timeaccess
+                  )
+                  AND COALESCE(bv.timevisible, r.timemodified) >= :hours48ago
+                  AND NOT EXISTS (
+                      SELECT 1 FROM {logstore_standard_log} lsl
+                      WHERE lsl.userid = :userid2
+                        AND lsl.courseid = :courseid2
+                        AND lsl.contextinstanceid = cm.id
+                        AND lsl.target = 'course_module'
+                        AND lsl.action = 'viewed'
+                  )
+                ORDER BY COALESCE(bv.timevisible, r.timemodified) DESC";
 
-        if (!self::DEBUG_RELAXED_COUNTS) {
-            // Calculate timestamp for 48 hours ago.
-            $hours48ago = time() - (48 * HOURSECS);
+        $params = [
+            'courseid' => $courseid,
+            'courseid2' => $courseid,
+            'userid' => $userid,
+            'userid2' => $userid,
+            'hours48ago' => $hours48ago,
+        ];
 
-            $basequery .= " AND EXISTS (
-                            SELECT 1 FROM {user_lastaccess} ula
-                            WHERE ula.courseid = cm.course
-                              AND ula.userid = :userid
-                              AND COALESCE(bv.timevisible, r.timemodified) > ula.timeaccess
-                          )
-                          AND COALESCE(bv.timevisible, r.timemodified) >= :hours48ago
-                          AND NOT EXISTS (
-                              SELECT 1 FROM {logstore_standard_log} lsl
-                              WHERE lsl.userid = :userid2
-                                AND lsl.courseid = :courseid2
-                                AND lsl.contextinstanceid = cm.id
-                                AND lsl.target = 'course_module'
-                                AND lsl.action = 'viewed'
-                          )";
-            $params = [
-                'courseid' => $courseid,
-                'courseid2' => $courseid,
-                'userid' => $userid,
-                'userid2' => $userid,
-                'hours48ago' => $hours48ago,
-            ];
-        } else {
-            $params = ['courseid' => $courseid];
-        }
-
-        $basequery .= " ORDER BY COALESCE(bv.timevisible, r.timemodified) DESC";
-        $records = $DB->get_records_sql($basequery, $params);
+        $records = $DB->get_records_sql($sql, $params);
 
         $materials = [];
         foreach ($records as $record) {
@@ -407,7 +443,7 @@ class welcome_back extends nudge {
 
     /**
      * Get list of forum posts in a course.
-     * DEBUG mode: Returns ALL posts. Production: Only new since last access (excluding own).
+     * Returns only new posts since user's last access (excluding user's own posts).
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
@@ -416,30 +452,25 @@ class welcome_back extends nudge {
     private static function get_forum_posts_list(int $userid, int $courseid): array {
         global $DB, $PAGE;
 
-        $basequery = "SELECT fp.id, fp.subject, fp.message, fp.created,
-                             fp.userid as authorid, fd.id as discussionid,
-                             u.firstname, u.lastname, u.picture, u.email
-                      FROM {forum_posts} fp
-                      JOIN {forum_discussions} fd ON fp.discussion = fd.id
-                      JOIN {forum} f ON fd.forum = f.id
-                      JOIN {user} u ON fp.userid = u.id
-                      WHERE f.course = :courseid";
+        $sql = "SELECT fp.id, fp.subject, fp.message, fp.created,
+                       fp.userid as authorid, fd.id as discussionid,
+                       u.firstname, u.lastname, u.picture, u.email
+                FROM {forum_posts} fp
+                JOIN {forum_discussions} fd ON fp.discussion = fd.id
+                JOIN {forum} f ON fd.forum = f.id
+                JOIN {user} u ON fp.userid = u.id
+                WHERE f.course = :courseid
+                  AND EXISTS (
+                      SELECT 1 FROM {user_lastaccess} ula
+                      WHERE ula.courseid = f.course
+                        AND ula.userid = :userid
+                        AND fp.created > ula.timeaccess
+                  )
+                  AND fp.userid != :userid2
+                ORDER BY fp.created DESC";
 
-        if (!self::DEBUG_RELAXED_COUNTS) {
-            $basequery .= " AND EXISTS (
-                            SELECT 1 FROM {user_lastaccess} ula
-                            WHERE ula.courseid = f.course
-                              AND ula.userid = :userid
-                              AND fp.created > ula.timeaccess
-                          )
-                          AND fp.userid != :userid2";
-            $params = ['courseid' => $courseid, 'userid' => $userid, 'userid2' => $userid];
-        } else {
-            $params = ['courseid' => $courseid];
-        }
-
-        $basequery .= " ORDER BY fp.created DESC";
-        $records = $DB->get_records_sql($basequery, $params);
+        $params = ['courseid' => $courseid, 'userid' => $userid, 'userid2' => $userid];
+        $records = $DB->get_records_sql($sql, $params);
 
         $posts = [];
         foreach ($records as $record) {
@@ -609,9 +640,6 @@ class welcome_back extends nudge {
      */
     protected static function get_t_data(stdClass $nudgerecord): array {
         global $USER;
-        $nudgeid = $nudgerecord->id ?? 'n/a';
-        $userid = $nudgerecord->userid ?? 'n/a';
-        debugging("[block_nudger][welcome_back] test log: nudgeid={$nudgeid}, userid={$userid}");
         $nudgecontext = [];
         $nudgecontext["nudgeid"] = $nudgerecord->id;
         $nudgecontext["userid"] = $nudgerecord->userid;
@@ -659,15 +687,15 @@ class welcome_back extends nudge {
         $nudgecontext["list_items"] = [
             [
                 "icon" => "📄",
-                "title" => "Neue Materialien",
-                "subtitle" => "Zur Übersicht",
+                "title" => get_string('welcome_back_list_materials_title', 'block_nudger'),
+                "subtitle" => get_string('welcome_back_list_materials_subtitle', 'block_nudger'),
                 "counter" => $materialscount,
                 "type" => "materials",
             ],
             [
                 "icon" => "💬",
-                "title" => "Forenbeiträge",
-                "subtitle" => "Zum Forum",
+                "title" => get_string('welcome_back_list_forum_title', 'block_nudger'),
+                "subtitle" => get_string('welcome_back_list_forum_subtitle', 'block_nudger'),
                 "counter" => $forumpostscount,
                 "type" => "forum",
             ],

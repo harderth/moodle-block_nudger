@@ -317,14 +317,12 @@ class nudge_rules {
                         self::GROUP_FORUM
                     )) .
                 ")
-                 ORDER BY timecreated ASC
-                 LIMIT 1",
+                 ORDER BY timecreated ASC",
                 [
                     'userid' => $userid,
                     'courseid' => $courseid,
                     'state' => nudge::STATE_ACTIVE,
-                ],
-                IGNORE_MULTIPLE
+                ]
             );
 
             if ($oldest) {
@@ -367,14 +365,12 @@ class nudge_rules {
                    AND courseid = :courseid
                    AND state = :state
                    AND queueposition > 0
-                 ORDER BY timecreated ASC
-                 LIMIT 1",
+                 ORDER BY timecreated ASC",
                 [
                     'userid' => $userid,
                     'courseid' => $courseid,
                     'state' => nudge::STATE_ACTIVE,
-                ],
-                IGNORE_MULTIPLE
+                ]
             );
 
             if ($oldest) {
@@ -545,14 +541,13 @@ class nudge_rules {
                         self::GROUP_FORUM
                     )) .
                 ")
-                ORDER BY queueposition ASC, timecreated ASC
-                LIMIT 1";
+                ORDER BY queueposition ASC, timecreated ASC";
 
         $nextnudge = $DB->get_record_sql($sql, [
             'userid' => $userid,
             'courseid' => $courseid,
             'state' => nudge::STATE_ACTIVE,
-        ], IGNORE_MULTIPLE);
+        ]);
 
         if (!$nextnudge) {
             return false; // Queue is empty.
@@ -597,14 +592,13 @@ class nudge_rules {
                   AND courseid = :courseid
                   AND state = :state
                   AND queueposition > 0
-                ORDER BY queueposition ASC, timecreated ASC
-                LIMIT 1";
+                ORDER BY queueposition ASC, timecreated ASC";
 
         $nextnudge = $DB->get_record_sql($sql, [
             'userid' => $userid,
             'courseid' => $courseid,
             'state' => nudge::STATE_ACTIVE,
-        ], IGNORE_MULTIPLE);
+        ]);
 
         if (!$nextnudge) {
             return false; // Queue is empty.

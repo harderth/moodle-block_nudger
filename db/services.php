@@ -88,4 +88,11 @@ $functions = [
                 'ajax' => true,
                 'loginrequired' => true,
         ],
+        'block_nudger_track_nudge_action' => [
+                'classname' => 'block_nudger\external\track_nudge_action',
+                'description' => 'Track user actions on nudges for analytics',
+                'type' => 'write',
+                'ajax' => true,
+                'loginrequired' => true,
+        ],
 ];

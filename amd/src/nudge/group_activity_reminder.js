@@ -25,7 +25,7 @@
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {dismissNudge, updateNudgeState} from 'block_nudger/repository';
+import {dismissNudge, updateNudgeState, trackNudgeAction} from 'block_nudger/repository';
 import {decreaseNudgeCount} from 'block_nudger/wrapper';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
@@ -55,6 +55,9 @@ export function init(uniqid, nudgeid, infoContext) {
     // Forum button: Dismiss nudge and navigate to forum.
     if (forumButton) {
         forumButton.addEventListener('click', async() => {
+            // Track primary click (fire and forget).
+            trackNudgeAction(nudgeid, 'primary_click', 'forum').catch(() => {});
+
             // Don't prevent default - let link navigate.
             // But dismiss nudge in background.
             try {
@@ -71,6 +74,9 @@ export function init(uniqid, nudgeid, infoContext) {
     // Later button: Set time-based snooze (3 days).
     if (laterButton) {
         laterButton.addEventListener('click', async() => {
+            // Track snooze (fire and forget).
+            trackNudgeAction(nudgeid, 'snooze').catch(() => {});
+
             laterButton.disabled = true;
             if (forumButton) {
                 forumButton.classList.add('disabled');

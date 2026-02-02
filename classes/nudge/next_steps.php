@@ -35,26 +35,7 @@ class next_steps extends nudge {
      */
     private const MAX_TRIGGERED = 1;
 
-    /**
-     * Semester start date (lecture period begins).
-     */
-    private const SEMESTER_START = '2026-03-23';
-
-    /**
-     * Total weeks in the semester.
-     */
-    private const SEMESTER_WEEKS = 15;
-
-    /**
-     * Debug mode: when true, returns dummy data for testing.
-     */
-    private const DEBUG_MODE = false;
-
-    /**
-     * Debug semester start date (used when DEBUG_MODE is true).
-     * Set to a date in the past to test semester progress calculation.
-     */
-    private const DEBUG_SEMESTER_START = '2025-10-01';
+    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
 
     /**
      * User who triggered the nudge.
@@ -183,34 +164,23 @@ class next_steps extends nudge {
      * @return array Array with current_week, total_weeks, percentage, label, and week_text
      */
     private static function get_semester_progress(): array {
-        $startdate = self::DEBUG_MODE ? self::DEBUG_SEMESTER_START : self::SEMESTER_START;
-        $semesterstart = new DateTimeImmutable($startdate);
-        $now = new DateTimeImmutable("now");
-
-        // Calculate weeks since semester start.
-        $diff = $semesterstart->diff($now);
-        $daysdiff = (int)$diff->format('%r%a');
-
-        if ($daysdiff < 0) {
-            // Semester hasn't started yet.
-            $currentweek = 0;
-        } else {
-            $currentweek = min((int)floor($daysdiff / 7) + 1, self::SEMESTER_WEEKS);
-        }
+        // Use central semester week calculation from parent class.
+        $currentweek = parent::get_current_semester_week();
+        $totalweeks = parent::SEMESTER_WEEKS;
 
         $percentage = $currentweek > 0
-            ? round(($currentweek / self::SEMESTER_WEEKS) * 100)
+            ? round(($currentweek / $totalweeks) * 100)
             : 0;
 
         return [
             'current_week' => $currentweek,
-            'total_weeks' => self::SEMESTER_WEEKS,
+            'total_weeks' => $totalweeks,
             'percentage' => $percentage,
             'label' => get_string('next_steps_semester_progress', 'block_nudger'),
             'week_text' => get_string(
                 'next_steps_week_of',
                 'block_nudger',
-                (object)['current' => $currentweek, 'total' => self::SEMESTER_WEEKS]
+                (object)['current' => $currentweek, 'total' => $totalweeks]
             ),
         ];
     }
@@ -225,18 +195,6 @@ class next_steps extends nudge {
     private static function get_upcoming_assignment(int $courseid, int $userid): ?array {
         global $DB;
 
-        if (self::DEBUG_MODE) {
-            // Return dummy data for testing.
-            return [
-                'title' => 'Übungsblatt 3',
-                'deadline_days' => 1,
-                'deadline_text' => get_string('next_steps_deadline', 'block_nudger', 1),
-                'label' => get_string('next_steps_task', 'block_nudger'),
-                'url' => '/mod/assign/view.php?id=123',
-                'checked' => false,
-            ];
-        }
-
         $now = time();
         $sevendays = $now + (7 * DAYSECS);
 
@@ -250,8 +208,7 @@ class next_steps extends nudge {
                   AND cm.visible = 1
                   AND a.duedate > :now
                   AND a.duedate <= :sevendays
-                ORDER BY a.duedate ASC
-                LIMIT 1";
+                ORDER BY a.duedate ASC";
 
         $assignment = $DB->get_record_sql($sql, [
             'courseid' => $courseid,
@@ -265,10 +222,22 @@ class next_steps extends nudge {
 
         $deadlinedays = (int)ceil(($assignment->duedate - $now) / DAYSECS);
 
+        // Determine badge urgency class based on days left.
+        // Urgent (red): today (0 days) or tomorrow (1 day).
+        // Warning (orange): 2-3 days.
+        // Default (blue): 4+ days.
+        $badgeclass = '';
+        if ($deadlinedays <= 1) {
+            $badgeclass = 'block_nudger_item_box_badge--urgent';
+        } else if ($deadlinedays <= 3) {
+            $badgeclass = 'block_nudger_item_box_badge--warning';
+        }
+
         return [
             'title' => $assignment->name,
             'deadline_days' => $deadlinedays,
             'deadline_text' => get_string('next_steps_deadline', 'block_nudger', $deadlinedays),
+            'badge_class' => $badgeclass,
             'label' => get_string('next_steps_task', 'block_nudger'),
             'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $assignment->cmid]))->out(false),
             'checked' => false,
@@ -285,24 +254,13 @@ class next_steps extends nudge {
     private static function get_new_material(int $courseid, int $userid): ?array {
         global $DB;
 
-        if (self::DEBUG_MODE) {
-            // Return dummy data for testing.
-            return [
-                'title' => 'Vorlesung 8 - Datenstrukturen',
-                'label' => get_string('next_steps_material', 'block_nudger'),
-                'new_text' => get_string('next_steps_new', 'block_nudger'),
-                'url' => '/mod/resource/view.php?id=456',
-                'checked' => false,
-            ];
-        }
-
         $now = time();
         $twodaysago = $now - (2 * DAYSECS);
 
         // Find new materials that became visible in the last 2 days that haven't been viewed yet.
         // Use COALESCE to prefer visibility timestamp over creation time.
-        // This way, if we have tracked when content became visible, we use that;
-        // otherwise we fall back to when it was added.
+        // This way, if we have tracked when content became visible, we use that.
+        // Otherwise we fall back to when it was added.
         $sql = "SELECT cm.id as cmid, cm.module, cm.instance, m.name as modname,
                        COALESCE(bv.timevisible, cm.added) as effective_time
                 FROM {course_modules} cm
@@ -320,8 +278,7 @@ class next_steps extends nudge {
                         AND lsl.target = 'course_module'
                         AND lsl.action = 'viewed'
                   )
-                ORDER BY COALESCE(bv.timevisible, cm.added) DESC
-                LIMIT 1";
+                ORDER BY COALESCE(bv.timevisible, cm.added) DESC";
 
         $module = $DB->get_record_sql($sql, [
             'courseid' => $courseid,
@@ -402,26 +359,7 @@ class next_steps extends nudge {
         $nudgecontext["nudgeid"] = $nudgerecord->id;
         $nudgecontext["userid"] = $nudgerecord->userid;
         $nudgecontext["nudgetype"] = self::get_nudgetype();
-
-        // Calculate time since trigger.
-        $then = new DateTimeImmutable("@$nudgerecord->timecreated");
-        $now = new DateTimeImmutable("now");
-        $diff = $now->diff($then, true);
-
-        $totalminutes = $diff->days * 24 * 60 + $diff->h * 60 + $diff->i;
-        $totalhours = $diff->days * 24 + $diff->h;
-
-        if ($totalminutes < 60) {
-            $value = $totalminutes;
-            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
-        } else if ($totalhours < 24) {
-            $value = $totalhours;
-            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
-        } else {
-            $value = $diff->days;
-            $unit = $diff->days == 1 ? 'Tag' : 'Tage';
-        }
-        $nudgecontext["triggerdate"] = $value . ' ' . $unit;
+        $nudgecontext["triggerdate"] = parent::format_trigger_date((int)$nudgerecord->timecreated);
         $nudgecontext["userfullname"] = fullname($USER);
         $nudgecontext["title"] = get_string('next_steps_title', 'block_nudger');
 
@@ -441,17 +379,6 @@ class next_steps extends nudge {
         if ($courseid > 0) {
             $task = self::get_upcoming_assignment($courseid, $nudgerecord->userid);
             $material = self::get_new_material($courseid, $nudgerecord->userid);
-        }
-
-        // DEBUG: Log what we got.
-        $taskstatus = $task ? 'YES' : 'NULL';
-        $materialstatus = $material ? 'YES' : 'NULL';
-        debugging("[next_steps] courseid={$courseid}, task={$taskstatus}, material={$materialstatus}");
-        if ($task) {
-            debugging("[next_steps] task data: " . json_encode($task));
-        }
-        if ($material) {
-            debugging("[next_steps] material data: " . json_encode($material));
         }
 
         // Add checked state to task and material.
@@ -480,7 +407,18 @@ class next_steps extends nudge {
     }
 
     /**
-     * Deactivate next_steps nudge if user has viewed the course 3+ times since nudge creation.
+     * Minimum page views before fallback deactivation.
+     */
+    private const MIN_PAGE_VIEWS_FALLBACK = 5;
+
+    /**
+     * Deactivate next_steps nudge based on interaction or page view fallback.
+     *
+     * Deactivation occurs when EITHER:
+     * 1. The displayed assignment or material has been viewed by the user, OR
+     * 2. User has viewed the course 5+ times since nudge creation (fallback)
+     *
+     * This mirrors the welcome_back behavior but adapted for next_steps content.
      * Called on course_viewed event.
      *
      * @param int $userid User ID
@@ -510,7 +448,13 @@ class next_steps extends nudge {
         }
 
         foreach ($records as $record) {
-            // Count course views since nudge was created.
+            // Check 1: Has the user interacted with the displayed content?
+            if (self::has_interacted_with_content($userid, $courseid, $record->timecreated)) {
+                $DB->set_field('block_nudger_nudges', 'state', nudge::STATE_INACTIVE, ['id' => $record->id]);
+                continue;
+            }
+
+            // Check 2: Fallback - count course views since nudge was created.
             $sqlcount = "SELECT COUNT(*)
                           FROM {logstore_standard_log}
                           WHERE userid = :userid
@@ -525,10 +469,62 @@ class next_steps extends nudge {
                 'nudge_created' => $record->timecreated,
             ]);
 
-            // Deactivate if 3 or more page views.
-            if ($viewcount >= 3) {
+            // Deactivate if 5 or more page views (fallback).
+            if ($viewcount >= self::MIN_PAGE_VIEWS_FALLBACK) {
                 $DB->set_field('block_nudger_nudges', 'state', nudge::STATE_INACTIVE, ['id' => $record->id]);
             }
         }
+    }
+
+    /**
+     * Check if user has interacted with the content shown in next_steps nudge.
+     *
+     * Checks if the user has viewed either:
+     * - An assignment with deadline within 7 days (the type shown in the nudge)
+     * - A new material from the last 48 hours (the type shown in the nudge)
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @param int $nudgecreated Timestamp when the nudge was created
+     * @return bool True if user has interacted with relevant content
+     */
+    private static function has_interacted_with_content(int $userid, int $courseid, int $nudgecreated): bool {
+        global $DB;
+
+        // Check if user viewed any assignment module since nudge was created.
+        $assignviewed = $DB->record_exists_sql(
+            "SELECT 1 FROM {logstore_standard_log}
+              WHERE userid = :userid
+                AND courseid = :courseid
+                AND component = 'mod_assign'
+                AND action = 'viewed'
+                AND timecreated > :nudgecreated",
+            [
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'nudgecreated' => $nudgecreated,
+            ]
+        );
+
+        if ($assignviewed) {
+            return true;
+        }
+
+        // Check if user viewed any resource/material module since nudge was created.
+        $materialviewed = $DB->record_exists_sql(
+            "SELECT 1 FROM {logstore_standard_log}
+              WHERE userid = :userid
+                AND courseid = :courseid
+                AND component IN ('mod_resource', 'mod_folder', 'mod_page', 'mod_url', 'mod_book')
+                AND action = 'viewed'
+                AND timecreated > :nudgecreated",
+            [
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'nudgecreated' => $nudgecreated,
+            ]
+        );
+
+        return $materialviewed;
     }
 }

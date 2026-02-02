@@ -113,6 +113,28 @@ class exam_personal extends trigger {
             return false;
         }
 
+        // 6. Check if a dismissed or inactive nudge exists that hasn't expired yet.
+        // This prevents immediate re-triggering after dismiss.
+        // Only block if dateexpires exists AND hasn't been reached yet.
+        $sql = "SELECT id, dateexpires FROM {block_nudger_nudges}
+                WHERE userid = :userid
+                  AND courseid = :courseid
+                  AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                  AND state = :state
+                  AND dateexpires IS NOT NULL
+                  AND dateexpires > :now";
+        $dismissed = $DB->get_record_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'exam_personal',
+            'state' => nudge::STATE_INACTIVE,
+            'now' => $now,
+        ], IGNORE_MULTIPLE);
+
+        if ($dismissed) {
+            return false;
+        }
+
         return true;
     }
 

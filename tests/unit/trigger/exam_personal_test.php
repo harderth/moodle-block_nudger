@@ -961,6 +961,127 @@ final class exam_personal_test extends \advanced_testcase {
     }
 
     /**
+     * Test check() returns false when dismissed nudge hasn't expired yet.
+     *
+     * Verifies that exam_personal doesn't re-trigger immediately after dismiss
+     * if the nudge's dateexpires hasn't been reached yet.
+     *
+     * @covers \block_nudger\trigger\exam_personal::check
+     */
+    public function test_check_respects_dismissed_nudge_expiry(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $examdate = time() + (14 * DAYSECS);
+
+        // Create exam settings.
+        $DB->insert_record('block_nudger_exam_settings', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'exam_date' => $examdate,
+            'exam_type' => 'klausur',
+            'usermodified' => $user->id,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+
+        // Create a dismissed nudge that hasn't expired yet.
+        $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'exam_personal',
+            'state' => nudge::STATE_INACTIVE,
+            'triggerinfo' => 'exam_personal',
+            'dateexpires' => $examdate + DAYSECS - 1, // Expires at end of exam day.
+            'timecreated' => time() - 3600, // Created 1 hour ago.
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        // Trigger should not fire because dismissed nudge hasn't expired.
+        $trigger = new exam_personal($course->id, $user->id);
+        $phase = exam_prep_activate_nudge::get_current_phase();
+
+        if ($phase === 0) {
+            // Phase 0: Always false anyway.
+            $this->assertFalse($trigger->check());
+        } else {
+            // In active phases: should respect dismissed nudge expiry.
+            $this->assertFalse(
+                $trigger->check(),
+                'Trigger should return false when dismissed nudge has not expired yet'
+            );
+        }
+    }
+
+    /**
+     * Test check() returns true when dismissed nudge has expired.
+     *
+     * Verifies that exam_personal can re-trigger after the dismissed nudge expires.
+     *
+     * @covers \block_nudger\trigger\exam_personal::check
+     */
+    public function test_check_allows_trigger_after_dismissed_nudge_expires(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $examdate = time() + (14 * DAYSECS);
+
+        // Create exam settings.
+        $DB->insert_record('block_nudger_exam_settings', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'exam_date' => $examdate,
+            'exam_type' => 'klausur',
+            'usermodified' => $user->id,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+
+        // Create a dismissed nudge that has already expired.
+        $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'exam_personal',
+            'state' => nudge::STATE_INACTIVE,
+            'triggerinfo' => 'exam_personal',
+            'dateexpires' => time() - 3600, // Expired 1 hour ago.
+            'timecreated' => time() - 7200, // Created 2 hours ago.
+            'timemodified' => time() - 3600, // Modified (dismissed) 1 hour ago.
+            'usermodified' => $user->id,
+        ]);
+
+        // Trigger should fire because dismissed nudge has expired.
+        $trigger = new exam_personal($course->id, $user->id);
+        $phase = exam_prep_activate_nudge::get_current_phase();
+
+        if ($phase === 0) {
+            // Phase 0: Always false.
+            $this->assertFalse($trigger->check());
+        } else {
+            // In active phases: should allow re-trigger after expiry.
+            $this->assertTrue(
+                $trigger->check(),
+                'Trigger should return true when dismissed nudge has expired'
+            );
+        }
+    }
+
+    /**
      * Test that trigger creates nudge with correct expiry based on exam date.
      *
      * @covers \block_nudger\trigger\exam_personal::trigger_nudge

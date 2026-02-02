@@ -22,7 +22,7 @@ use block_nudger\trigger\trigger;
  * Mock trigger for early_questions nudge testing.
  *
  * @package    block_nudger
- * @copyright  2025 Justus Dieckmann
+ * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class mock_early_questions_trigger extends trigger {

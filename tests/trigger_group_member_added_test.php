@@ -19,8 +19,6 @@ namespace block_nudger;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\group_member_added;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the group_member_added trigger class.
  *
@@ -383,7 +381,7 @@ final class trigger_group_member_added_test extends \advanced_testcase {
         $sink->close();
 
         // Find nudge_triggered event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 

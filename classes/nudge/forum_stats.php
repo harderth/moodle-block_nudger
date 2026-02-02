@@ -398,7 +398,7 @@ class forum_stats extends nudge {
         return (float)$avg;
     }
 
-    // Note: format_trigger_date() is inherited from parent::nudge
+    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Format a short update duration string (Min./Std./Tg.).

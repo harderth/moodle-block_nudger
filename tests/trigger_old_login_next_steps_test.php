@@ -21,8 +21,6 @@ use block_nudger\nudge\nudge;
 use block_nudger\nudge\welcome_back;
 use block_nudger\trigger\old_login_next_steps;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the old_login_next_steps trigger class.
  *
@@ -507,7 +505,7 @@ final class trigger_old_login_next_steps_test extends \advanced_testcase {
         $sink->close();
 
         // Find nudge_triggered event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 
@@ -621,8 +619,10 @@ final class trigger_old_login_next_steps_test extends \advanced_testcase {
         // Should return false because welcome_back was deactivated in THIS session.
         // Rationale: Prevents redundant "Next Steps" nudge immediately after
         // student has engaged with Welcome Back content.
-        $this->assertFalse($trigger->check(),
-            "Trigger should return false when welcome_back was deactivated in the same session");
+        $this->assertFalse(
+            $trigger->check(),
+            "Trigger should return false when welcome_back was deactivated in the same session"
+        );
 
         // Cleanup: Remove mock session ID and user preference.
         welcome_back::set_mock_session_id(null);

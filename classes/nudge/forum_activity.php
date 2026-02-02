@@ -231,7 +231,7 @@ class forum_activity extends nudge {
         ];
     }
 
-    // Note: format_trigger_date() is inherited from parent::nudge
+    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Format week text for the stats line.

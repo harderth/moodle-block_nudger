@@ -14,16 +14,24 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
+/**
+ * Unit tests for the exam_prep_activate nudge class.
+ *
+ * @package    block_nudger
+ * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_nudger;
 
 use block_nudger\nudge\exam_prep_activate;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\trigger;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Mock trigger class for testing from_trigger method.
+ *
+ * @package    block_nudger
  */
 class exam_prep_mock_trigger extends trigger {
     /**
@@ -84,7 +92,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\exam_prep_activate::get_priority
      */
     public function test_get_priority_returns_high(): void {
-        // exam_prep_activate sollte PRIORITY_HIGH (30) zurückgeben.
+        // The exam_prep_activate nudge should return PRIORITY_HIGH (30).
         $priority = exam_prep_activate::get_priority();
 
         $this->assertEquals(nudge::PRIORITY_HIGH, $priority);
@@ -102,7 +110,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
     public function test_get_current_phase_returns_valid_value(): void {
         $phase = exam_prep_activate::get_current_phase();
 
-        // Phase sollte 0, 1, 2, oder 3 sein.
+        // Phase should be 0, 1, 2, or 3.
         $this->assertContains($phase, [0, 1, 2, 3]);
     }
 
@@ -114,13 +122,13 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
     public function test_has_exam_settings_returns_false_without_settings(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Ohne Exam-Settings sollte false zurückkommen.
+        // Without exam settings, it should return false.
         $result = exam_prep_activate::has_exam_settings($user->id, $course->id);
 
         $this->assertFalse($result);
@@ -135,13 +143,13 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle Exam-Settings für diesen User/Kurs.
+        // Create exam settings for this user/course.
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -152,7 +160,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
             'timemodified' => time(),
         ]);
 
-        // Mit Exam-Settings sollte true zurückkommen.
+        // With exam settings, it should return true.
         $result = exam_prep_activate::has_exam_settings($user->id, $course->id);
 
         $this->assertTrue($result);
@@ -166,38 +174,38 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
     public function test_from_trigger_creates_nudge_correctly(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Setze User (from_trigger nutzt global $USER).
+        // Set user (from_trigger uses global $USER).
         $this->setUser($user);
 
-        // Erstelle Mock-Trigger.
+        // Create mock trigger.
         $trigger = new exam_prep_mock_trigger($course->id, $user->id);
 
-        // Erstelle Nudge via Factory-Methode.
+        // Create nudge via factory method.
         $nudge = exam_prep_activate::from_trigger($trigger);
 
-        // Prüfe die Eigenschaften via Reflection (da Properties private sind).
+        // Check properties via reflection (since properties are private).
         $reflection = new \ReflectionClass($nudge);
 
-        $useridProp = $reflection->getProperty('userid');
-        $useridProp->setAccessible(true);
-        $this->assertEquals($user->id, $useridProp->getValue($nudge));
+        $userid_prop = $reflection->getProperty('userid');
+        $userid_prop->setAccessible(true);
+        $this->assertEquals($user->id, $userid_prop->getValue($nudge));
 
-        $courseidProp = $reflection->getProperty('courseid');
-        $courseidProp->setAccessible(true);
-        $this->assertEquals($course->id, $courseidProp->getValue($nudge));
+        $courseid_prop = $reflection->getProperty('courseid');
+        $courseid_prop->setAccessible(true);
+        $this->assertEquals($course->id, $courseid_prop->getValue($nudge));
 
-        $stateProp = $reflection->getProperty('state');
-        $stateProp->setAccessible(true);
-        $this->assertEquals(nudge::STATE_ACTIVE, $stateProp->getValue($nudge));
+        $state_prop = $reflection->getProperty('state');
+        $state_prop->setAccessible(true);
+        $this->assertEquals(nudge::STATE_ACTIVE, $state_prop->getValue($nudge));
 
-        $triggerinfoProp = $reflection->getProperty('triggerinfo');
-        $triggerinfoProp->setAccessible(true);
-        $this->assertEquals('exam_prep_mock_trigger', $triggerinfoProp->getValue($nudge));
+        $triggerinfo_prop = $reflection->getProperty('triggerinfo');
+        $triggerinfo_prop->setAccessible(true);
+        $this->assertEquals('exam_prep_mock_trigger', $triggerinfo_prop->getValue($nudge));
     }
 
     /**
@@ -208,7 +216,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\exam_prep_activate::is_cancelled
      */
     public function test_is_cancelled_always_returns_false(): void {
-        // is_cancelled sollte immer false sein für exam_prep_activate.
+        // The is_cancelled method should always be false for exam_prep_activate.
         $result = exam_prep_activate::is_cancelled();
 
         $this->assertFalse($result);
@@ -222,15 +230,15 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
     public function test_get_info_context_structure(): void {
         $context = exam_prep_activate::get_info_context();
 
-        // Prüfe, dass die erwarteten Sections vorhanden sind.
+        // Check that expected sections are present.
         $this->assertArrayHasKey('purpose_section', $context);
         $this->assertArrayHasKey('notice_section', $context);
 
-        // Prüfe die Struktur der purpose_section.
+        // Check the structure of purpose_section.
         $this->assertArrayHasKey('title', $context['purpose_section']);
         $this->assertArrayHasKey('content', $context['purpose_section']);
 
-        // Prüfe die Struktur der notice_section.
+        // Check the structure of notice_section.
         $this->assertArrayHasKey('title', $context['notice_section']);
         $this->assertArrayHasKey('content', $context['notice_section']);
     }
@@ -244,10 +252,10 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         global $DB, $PAGE;
         $this->resetAfterTest(true);
 
-        // Setze $PAGE->context um Fehler zu vermeiden.
+        // Set $PAGE->context to avoid errors.
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
@@ -255,7 +263,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Erstelle Nudge-Record in DB.
+        // Create nudge record in database.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -269,32 +277,32 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
 
-        // Hole Template-Daten via öffentliche Methode.
+        // Get template data via public method.
         $templatedata = nudge::get_template_data($nudgerecord);
 
-        // Prüfe Basis-Felder.
+        // Check base fields.
         $this->assertArrayHasKey('nudgeid', $templatedata);
         $this->assertArrayHasKey('userid', $templatedata);
         $this->assertArrayHasKey('nudgetype', $templatedata);
         $this->assertArrayHasKey('courseid', $templatedata);
         $this->assertEquals('exam_prep_activate', $templatedata['nudgetype']);
 
-        // Prüfe Phase-bezogene Felder.
+        // Check phase-related fields.
         $this->assertArrayHasKey('phase', $templatedata);
         $this->assertContains($templatedata['phase'], [0, 1, 2, 3]);
 
-        // Prüfe Phase-Flags.
+        // Check phase flags.
         $this->assertArrayHasKey('is_phase1', $templatedata);
         $this->assertArrayHasKey('is_phase2', $templatedata);
 
-        // Prüfe UI-Elemente.
+        // Check UI elements.
         $this->assertArrayHasKey('title', $templatedata);
         $this->assertArrayHasKey('icon', $templatedata);
 
-        // Prüfe Trigger-Datum.
+        // Check trigger date.
         $this->assertArrayHasKey('triggerdate', $templatedata);
 
-        // Prüfe Info-Context JSON.
+        // Check info context JSON.
         $this->assertArrayHasKey('infocontext_json', $templatedata);
         $infocontext = json_decode($templatedata['infocontext_json'], true);
         $this->assertArrayHasKey('purpose_section', $infocontext);
@@ -311,7 +319,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
@@ -319,7 +327,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Erstelle Nudge-Record.
+        // Create nudge record.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -334,13 +342,13 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $templatedata = nudge::get_template_data($nudgerecord);
 
-        // Prüfe tip_box Struktur.
+        // Check tip_box structure.
         $this->assertArrayHasKey('tip_box', $templatedata);
         $this->assertArrayHasKey('variant', $templatedata['tip_box']);
         $this->assertArrayHasKey('icon', $templatedata['tip_box']);
         $this->assertArrayHasKey('content', $templatedata['tip_box']);
 
-        // Variant sollte 'blue' oder 'orange' sein.
+        // Variant should be 'blue' or 'orange'.
         $this->assertContains($templatedata['tip_box']['variant'], ['blue', 'orange']);
     }
 
@@ -355,7 +363,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
@@ -363,7 +371,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Erstelle Nudge-Record.
+        // Create nudge record.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -378,15 +386,15 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $templatedata = nudge::get_template_data($nudgerecord);
 
-        // Prüfe dass snoozeuntil gesetzt ist.
+        // Check that snoozeuntil is set.
         $this->assertArrayHasKey('snoozeuntil', $templatedata);
 
-        // snoozeuntil sollte in der Zukunft liegen.
+        // The snoozeuntil should be in the future.
         $this->assertGreaterThan(time(), $templatedata['snoozeuntil']);
 
-        // snoozeuntil sollte entweder 1 Tag (Phase 2b) oder 7 Tage (Phase 1/2a) in der Zukunft sein.
+        // The snoozeuntil should be either 1 day (Phase 2b) or 7 days (Phase 1/2a) in the future.
         $diffdays = ($templatedata['snoozeuntil'] - time()) / DAYSECS;
-        // Toleranz: 0.9 bis 7.1 Tage (um Sekunden-Rundungsfehler zu berücksichtigen).
+        // Tolerance: 0.9 to 7.1 days (to account for rounding errors in seconds).
         $this->assertGreaterThanOrEqual(0.9, $diffdays);
         $this->assertLessThanOrEqual(7.1, $diffdays);
     }
@@ -404,7 +412,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
@@ -412,7 +420,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Erstelle Nudge-Record.
+        // Create nudge record.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -430,17 +438,17 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         $phase = $templatedata['phase'];
         $variant = $templatedata['tip_box']['variant'];
 
-        // Prüfe Konsistenz zwischen Phase und Variant.
+        // Check consistency between phase and variant.
         if ($phase === 1) {
-            $this->assertEquals('blue', $variant, 'Phase 1 sollte blaue tip_box haben');
+            $this->assertEquals('blue', $variant, 'Phase 1 should have blue tip_box.');
             $this->assertTrue($templatedata['is_phase1']);
             $this->assertFalse($templatedata['is_phase2']);
         } else if ($phase === 2 || $phase === 3) {
-            $this->assertEquals('orange', $variant, 'Phase 2a/2b sollte orange tip_box haben');
+            $this->assertEquals('orange', $variant, 'Phase 2a/2b should have orange tip_box.');
             $this->assertFalse($templatedata['is_phase1']);
             $this->assertTrue($templatedata['is_phase2']);
         }
-        // Phase 0 (Fallback) wird nicht getestet, da Nudge dann nicht aktiv sein sollte.
+        // Phase 0 (fallback) is not tested as the nudge should not be active then.
     }
 
     /**
@@ -454,7 +462,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
@@ -462,7 +470,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Erstelle Nudge-Record.
+        // Create nudge record.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -477,12 +485,12 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $templatedata = nudge::get_template_data($nudgerecord);
 
-        // Wenn nicht Phase 0, sollten die Flags XOR sein.
+        // If not phase 0, the flags should be XOR.
         if ($templatedata['phase'] !== 0) {
             $this->assertNotEquals(
                 $templatedata['is_phase1'],
                 $templatedata['is_phase2'],
-                'is_phase1 und is_phase2 sollten nicht beide true oder beide false sein'
+                'The is_phase1 and is_phase2 should not both be true or both be false.'
             );
         }
     }
@@ -504,14 +512,14 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Test 1: Nudge vor 30 Minuten erstellt -> sollte "Minuten" zeigen.
+        // Test 1: Nudge created 30 minutes ago should show "Minuten".
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'exam_prep_activate',
             'state' => nudge::STATE_ACTIVE,
             'triggerinfo' => 'test',
-            'timecreated' => time() - (30 * 60), // 30 Minuten.
+            'timecreated' => time() - (30 * 60), // 30 minutes.
             'timemodified' => time(),
             'usermodified' => $user->id,
         ]);
@@ -519,7 +527,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         $data = nudge::get_template_data($record);
         $this->assertStringContainsString('Minuten', $data['triggerdate']);
 
-        // Test 2: Nudge vor 5 Stunden erstellt -> sollte "Stunden" zeigen.
+        // Test 2: Nudge created 5 hours ago should show "Stunden".
         $DB->update_record('block_nudger_nudges', (object)[
             'id' => $nudgeid,
             'timecreated' => time() - (5 * HOURSECS),
@@ -528,7 +536,7 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         $data = nudge::get_template_data($record);
         $this->assertStringContainsString('Stunden', $data['triggerdate']);
 
-        // Test 3: Nudge vor 3 Tagen erstellt -> sollte "Tagen" zeigen.
+        // Test 3: Nudge created 3 days ago should show "Tage".
         $DB->update_record('block_nudger_nudges', (object)[
             'id' => $nudgeid,
             'timecreated' => time() - (3 * DAYSECS),

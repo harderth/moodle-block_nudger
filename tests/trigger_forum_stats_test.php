@@ -19,8 +19,6 @@ namespace block_nudger;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\forum_stats;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the forum_stats trigger class.
  *
@@ -347,7 +345,7 @@ final class trigger_forum_stats_test extends \advanced_testcase {
         $sink->close();
 
         // Find nudge_triggered event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 

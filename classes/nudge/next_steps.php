@@ -35,7 +35,7 @@ class next_steps extends nudge {
      */
     private const MAX_TRIGGERED = 1;
 
-    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge
+    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
 
     /**
      * User who triggered the nudge.
@@ -223,9 +223,9 @@ class next_steps extends nudge {
         $deadlinedays = (int)ceil(($assignment->duedate - $now) / DAYSECS);
 
         // Determine badge urgency class based on days left.
-        // urgent (red): today (0 days) or tomorrow (1 day)
-        // warning (orange): 2-3 days
-        // default (blue): 4+ days.
+        // Urgent (red): today (0 days) or tomorrow (1 day).
+        // Warning (orange): 2-3 days.
+        // Default (blue): 4+ days.
         $badgeclass = '';
         if ($deadlinedays <= 1) {
             $badgeclass = 'block_nudger_item_box_badge--urgent';
@@ -259,8 +259,8 @@ class next_steps extends nudge {
 
         // Find new materials that became visible in the last 2 days that haven't been viewed yet.
         // Use COALESCE to prefer visibility timestamp over creation time.
-        // This way, if we have tracked when content became visible, we use that;
-        // otherwise we fall back to when it was added.
+        // This way, if we have tracked when content became visible, we use that.
+        // Otherwise we fall back to when it was added.
         $sql = "SELECT cm.id as cmid, cm.module, cm.instance, m.name as modname,
                        COALESCE(bv.timevisible, cm.added) as effective_time
                 FROM {course_modules} cm

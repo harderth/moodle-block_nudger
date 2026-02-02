@@ -14,16 +14,24 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
+/**
+ * Unit tests for the early_questions nudge class.
+ *
+ * @package    block_nudger
+ * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_nudger;
 
 use block_nudger\nudge\early_questions;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\trigger;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Mock trigger class for testing from_trigger method.
+ *
+ * @package    block_nudger
  */
 class mock_early_questions_trigger extends trigger {
     /**

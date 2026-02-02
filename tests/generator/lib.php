@@ -23,7 +23,6 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class block_nudger_generator extends testing_block_generator {
-
     /**
      * Create a nudge record.
      *

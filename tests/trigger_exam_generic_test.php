@@ -20,8 +20,6 @@ use block_nudger\nudge\exam_prep_activate as exam_prep_activate_nudge;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\exam_generic;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the exam_generic trigger class.
  *
@@ -94,12 +92,16 @@ final class trigger_exam_generic_test extends \advanced_testcase {
 
         if ($phase !== 0) {
             // In Phases 1, 2, 3: Should return false (exam_generic only for Phase 0).
-            $this->assertFalse($trigger->check(),
-                "Phase {$phase} (week {$week}) should return false (exam_generic only for Phase 0)");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}) should return false (exam_generic only for Phase 0)"
+            );
         } else {
             // In Phase 0 (week 12+): Should return true when no settings or active nudge exist.
-            $this->assertTrue($trigger->check(),
-                "Phase 0 (week {$week}) should return true when all conditions met");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return true when all conditions met"
+            );
         }
     }
 
@@ -335,7 +337,7 @@ final class trigger_exam_generic_test extends \advanced_testcase {
         $sink->close();
 
         // Suche nach nudge_triggered Event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 
@@ -608,24 +610,30 @@ final class trigger_exam_generic_test extends \advanced_testcase {
 
         if ($phase !== 0) {
             // In Phases 1-3, exam_generic should always return false.
-            $this->assertFalse($trigger->check(),
-                "Phase {$phase} (week {$week}) should return false (exam_generic only for Phase 0)");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}) should return false (exam_generic only for Phase 0)"
+            );
             // Cannot test nudge creation in non-Phase 0, so test ends here.
             return;
         }
 
         // In Phase 0: Test duplicate prevention.
         // First check should be true.
-        $this->assertTrue($trigger->check(),
-            "Phase 0 (week {$week}) first check should be true");
+        $this->assertTrue(
+            $trigger->check(),
+            "Phase 0 (week {$week}) first check should be true"
+        );
 
         // Create nudge.
         $nudgeid = $trigger->trigger_nudge();
         $this->assertNotFalse($nudgeid);
 
         // Second check should be false (nudge already exists).
-        $this->assertFalse($trigger->check(),
-            "Phase 0 (week {$week}) second check should be false (nudge exists)");
+        $this->assertFalse(
+            $trigger->check(),
+            "Phase 0 (week {$week}) second check should be false (nudge exists)"
+        );
 
         // Verify only one nudge exists.
         $count = $DB->count_records('block_nudger_nudges', [

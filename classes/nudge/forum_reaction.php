@@ -245,7 +245,7 @@ class forum_reaction extends nudge {
         ];
     }
 
-    // Note: format_trigger_date() is inherited from parent::nudge
+    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Decode checkeditems JSON into an array, if available.

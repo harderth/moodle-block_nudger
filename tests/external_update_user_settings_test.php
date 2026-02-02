@@ -34,7 +34,6 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @runTestsInSeparateProcesses
  */
 final class external_update_user_settings_test extends \advanced_testcase {
-
     /**
      * Test that execute enables nudges when disabled=false.
      *

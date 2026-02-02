@@ -279,7 +279,7 @@ class lecture_active extends nudge {
         return (int)floor($diff / HOURSECS);
     }
 
-    // Note: format_trigger_date() is inherited from parent::nudge
+    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Get course module record by module name and instance.

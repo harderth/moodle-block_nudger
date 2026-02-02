@@ -216,7 +216,7 @@ class create_team extends nudge {
 
     // TODO: Es gibt ganz viele Helperfunktions, die bestenfalls ausgelagert werden können.
 
-    // Note: format_trigger_date() is inherited from parent::nudge
+    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Get information context for the info modal.

@@ -34,7 +34,6 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @runTestsInSeparateProcesses
  */
 final class external_save_team_agreement_test extends \advanced_testcase {
-
     /**
      * Test that execute creates a new agreement when none exists.
      *

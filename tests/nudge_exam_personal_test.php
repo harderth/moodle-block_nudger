@@ -14,16 +14,24 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
+/**
+ * Unit tests for the exam_personal nudge class.
+ *
+ * @package    block_nudger
+ * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_nudger;
 
 use block_nudger\nudge\exam_personal;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\trigger;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Mock trigger class for testing exam_personal::from_trigger method.
+ *
+ * @package    block_nudger
  */
 class exam_personal_mock_trigger extends trigger {
     /**
@@ -709,7 +717,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
 
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $dataPhase1 = nudge::get_template_data($record);
+        $data_phase1 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Phase 2 (2 Tage).
@@ -721,26 +729,26 @@ final class nudge_exam_personal_test extends \advanced_testcase {
 
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $dataPhase2 = nudge::get_template_data($record);
+        $data_phase2 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Prüfe dass sich die Steps unterscheiden.
         $this->assertNotEquals(
-            $dataPhase1['recommended_steps'],
-            $dataPhase2['recommended_steps'],
+            $data_phase1['recommended_steps'],
+            $data_phase2['recommended_steps'],
             'Recommended steps sollten sich zwischen Phase 1 und Phase 2 unterscheiden'
         );
 
         // Prüfe dass Phase 1 T-14 Steps enthält.
         $this->assertContains(
             get_string('exam_personal_step_t14_1', 'block_nudger'),
-            $dataPhase1['recommended_steps']
+            $data_phase1['recommended_steps']
         );
 
         // Prüfe dass Phase 2 T-3 Steps enthält.
         $this->assertContains(
             get_string('exam_personal_step_t3_1', 'block_nudger'),
-            $dataPhase2['recommended_steps']
+            $data_phase2['recommended_steps']
         );
     }
 
@@ -785,7 +793,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
 
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $dataKlausurT14 = nudge::get_template_data($record);
+        $data_klausur_t14 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Klausur Phase 2.
@@ -796,7 +804,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
         ]);
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $dataKlausurT3 = nudge::get_template_data($record);
+        $data_klausur_t3 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Portfolio Phase 1.
@@ -808,7 +816,7 @@ final class nudge_exam_personal_test extends \advanced_testcase {
         ]);
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $dataPortfolioT14 = nudge::get_template_data($record);
+        $data_portfolio_t14 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Portfolio Phase 2.
@@ -819,15 +827,15 @@ final class nudge_exam_personal_test extends \advanced_testcase {
         ]);
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
-        $dataPortfolioT3 = nudge::get_template_data($record);
+        $data_portfolio_t3 = nudge::get_template_data($record);
         $this->resetDebugging();
 
         // Alle vier Kombinationen sollten unterschiedliche Tips haben.
         $tips = [
-            $dataKlausurT14['tip_box']['content'],
-            $dataKlausurT3['tip_box']['content'],
-            $dataPortfolioT14['tip_box']['content'],
-            $dataPortfolioT3['tip_box']['content'],
+            $data_klausur_t14['tip_box']['content'],
+            $data_klausur_t3['tip_box']['content'],
+            $data_portfolio_t14['tip_box']['content'],
+            $data_portfolio_t3['tip_box']['content'],
         ];
 
         $uniquetips = array_unique($tips);

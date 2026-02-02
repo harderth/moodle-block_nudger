@@ -19,8 +19,6 @@ namespace block_nudger;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\lecture_active;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the lecture_active trigger class.
  *
@@ -366,7 +364,7 @@ final class trigger_lecture_active_test extends \advanced_testcase {
         $sink->close();
 
         // Find nudge_triggered event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 
@@ -479,7 +477,7 @@ final class trigger_lecture_active_test extends \advanced_testcase {
         $trigger1 = new lecture_active($course->id, $user1->id, $postdata);
         $this->assertFalse($trigger1->check());
 
-        // user2's trigger should not be affected by user1's nudge.
+        // User2's trigger should not be affected by user1's nudge.
         $trigger2 = new lecture_active($course->id, $user2->id, $postdata);
         $this->assertEquals($user2->id, $trigger2->get_userid());
     }
@@ -596,9 +594,11 @@ final class trigger_lecture_active_test extends \advanced_testcase {
 
         $trigger = new lecture_active($course->id, $user->id, $postdata);
 
-        // check() should return false because weekly limit (2x) is reached.
-        $this->assertFalse($trigger->check(),
-            'Trigger should return false when weekly limit of 2x is reached');
+        // The check() should return false because weekly limit (2x) is reached.
+        $this->assertFalse(
+            $trigger->check(),
+            'Trigger should return false when weekly limit of 2x is reached'
+        );
     }
 
     /**
@@ -637,8 +637,10 @@ final class trigger_lecture_active_test extends \advanced_testcase {
         $trigger = new lecture_active($course->id, $user->id, $postdata);
 
         // Should return true - this is the first session after the post.
-        $this->assertTrue($trigger->check(),
-            'Trigger should return true for first session after teacher post');
+        $this->assertTrue(
+            $trigger->check(),
+            'Trigger should return true for first session after teacher post'
+        );
 
         // Scenario 2: Post is too old (outside 24h window).
         // Even if it's the "first session", post must be within 24h.
@@ -652,8 +654,10 @@ final class trigger_lecture_active_test extends \advanced_testcase {
         $triggerold = new lecture_active($course->id, $user->id, $oldpostdata);
 
         // Should return false - post is outside the 24h window.
-        $this->assertFalse($triggerold->check(),
-            'Trigger should return false when post is older than 24 hours');
+        $this->assertFalse(
+            $triggerold->check(),
+            'Trigger should return false when post is older than 24 hours'
+        );
 
         // Scenario 3: No postcreated timestamp provided.
         // Cannot determine if this is the first session without knowing when post was created.
@@ -666,7 +670,9 @@ final class trigger_lecture_active_test extends \advanced_testcase {
         $triggernotime = new lecture_active($course->id, $user->id, $notimedatapost);
 
         // Should return false - cannot verify first session without postcreated.
-        $this->assertFalse($triggernotime->check(),
-            'Trigger should return false when postcreated is missing');
+        $this->assertFalse(
+            $triggernotime->check(),
+            'Trigger should return false when postcreated is missing'
+        );
     }
 }

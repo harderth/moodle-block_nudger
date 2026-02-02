@@ -37,7 +37,7 @@ class early_questions extends nudge {
      */
     private const MAX_TRIGGERED = 2;
 
-    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge
+    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
 
     /**
      * User who receives the nudge.
@@ -239,7 +239,7 @@ class early_questions extends nudge {
         ];
     }
 
-    // Note: get_current_semester_week() and format_trigger_date() are inherited from parent::nudge
+    // Note: get_current_semester_week() and format_trigger_date() are inherited from parent::nudge.
 
     /**
      * Get URL to course forum or fallback to course page.

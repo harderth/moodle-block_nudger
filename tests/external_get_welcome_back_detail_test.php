@@ -36,7 +36,6 @@ require_once($CFG->dirroot . '/mod/forum/lib.php');
  * @runTestsInSeparateProcesses
  */
 final class external_get_welcome_back_detail_test extends \advanced_testcase {
-
     /**
      * Test that execute returns a materials list with correct JSON structure.
      *

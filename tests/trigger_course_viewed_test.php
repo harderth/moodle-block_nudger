@@ -19,8 +19,6 @@ namespace block_nudger;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\course_viewed;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the course_viewed trigger class.
  *
@@ -253,7 +251,7 @@ final class trigger_course_viewed_test extends \advanced_testcase {
         $sink->close();
 
         // Find nudge_triggered event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 

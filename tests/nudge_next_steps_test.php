@@ -19,8 +19,6 @@ namespace block_nudger;
 use block_nudger\nudge\next_steps;
 use block_nudger\nudge\nudge;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the next_steps nudge class.
  *
@@ -38,7 +36,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\next_steps::get_priority
      */
     public function test_get_priority_returns_high(): void {
-        // next_steps sollte PRIORITY_HIGH (30) zurückgeben.
+        // The next_steps nudge should return PRIORITY_HIGH (30).
         $priority = next_steps::get_priority();
 
         $this->assertEquals(nudge::PRIORITY_HIGH, $priority);
@@ -53,15 +51,15 @@ final class nudge_next_steps_test extends \advanced_testcase {
     public function test_has_items_returns_false_when_empty(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Enrolle den User im Kurs.
+        // Enrol the user in the course.
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Ohne Assignments oder neue Materialien sollte has_items false sein.
+        // Without assignments or new materials, has_items should be false.
         $result = next_steps::has_items($course->id, $user->id);
 
         $this->assertFalse($result);
@@ -75,23 +73,23 @@ final class nudge_next_steps_test extends \advanced_testcase {
     public function test_has_items_returns_true_with_upcoming_assignment(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Enrolle den User.
+        // Enrol the user.
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle ein Assignment mit Deadline in 3 Tagen.
+        // Create an assignment with deadline in 3 days.
         $assigngenerator = $generator->get_plugin_generator('mod_assign');
         $assigngenerator->create_instance([
             'course' => $course->id,
             'name' => 'Test Assignment',
-            'duedate' => time() + (3 * DAYSECS), // In 3 Tagen.
+            'duedate' => time() + (3 * DAYSECS), // In 3 days.
         ]);
 
-        // Jetzt sollte has_items true sein.
+        // Now has_items should be true.
         $result = next_steps::has_items($course->id, $user->id);
 
         $this->assertTrue($result);
@@ -106,25 +104,25 @@ final class nudge_next_steps_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle einen aktiven next_steps Nudge direkt in der DB.
+        // Create an active next_steps nudge directly in the database.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'next_steps',
             'state' => nudge::STATE_ACTIVE,
             'triggerinfo' => 'test_trigger',
-            'timecreated' => time() - HOURSECS, // Vor einer Stunde erstellt.
+            'timecreated' => time() - HOURSECS, // Created one hour ago.
             'timemodified' => time(),
             'usermodified' => $user->id,
         ]);
 
-        // Simuliere 5 Course-Views nach Erstellung des Nudges.
+        // Simulate 5 course views after the nudge was created.
         for ($i = 0; $i < 5; $i++) {
             $DB->insert_record('logstore_standard_log', [
                 'eventname' => '\core\event\course_viewed',
@@ -135,7 +133,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
                 'objectid' => $course->id,
                 'courseid' => $course->id,
                 'userid' => $user->id,
-                'timecreated' => time() - ($i * 60), // Verteilt über die letzte Stunde.
+                'timecreated' => time() - ($i * 60), // Spread over the last hour.
                 'contextid' => \context_course::instance($course->id)->id,
                 'contextlevel' => CONTEXT_COURSE,
                 'contextinstanceid' => $course->id,
@@ -146,10 +144,10 @@ final class nudge_next_steps_test extends \advanced_testcase {
             ]);
         }
 
-        // Führe die Deaktivierung aus.
+        // Execute the deactivation.
         next_steps::deactivate_after_page_views($user->id, $course->id);
 
-        // Prüfe, dass der Nudge jetzt inaktiv ist.
+        // Check that the nudge is now inactive.
         $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertEquals(nudge::STATE_INACTIVE, $updatednudge->state);
     }
@@ -163,13 +161,13 @@ final class nudge_next_steps_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle einen aktiven next_steps Nudge.
+        // Create an active next_steps nudge.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -181,7 +179,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Simuliere nur 3 Course-Views (weniger als 5).
+        // Simulate only 3 course views (less than 5).
         for ($i = 0; $i < 3; $i++) {
             $DB->insert_record('logstore_standard_log', [
                 'eventname' => '\core\event\course_viewed',
@@ -203,10 +201,10 @@ final class nudge_next_steps_test extends \advanced_testcase {
             ]);
         }
 
-        // Führe die Deaktivierung aus.
+        // Execute the deactivation.
         next_steps::deactivate_after_page_views($user->id, $course->id);
 
-        // Nudge sollte weiterhin aktiv sein.
+        // Nudge should still be active.
         $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertEquals(nudge::STATE_ACTIVE, $updatednudge->state);
     }
@@ -219,12 +217,12 @@ final class nudge_next_steps_test extends \advanced_testcase {
     public function test_get_info_context_structure(): void {
         $context = next_steps::get_info_context();
 
-        // Prüfe, dass alle erwarteten Sections vorhanden sind.
+        // Check that all expected sections are present.
         $this->assertArrayHasKey('data_section', $context);
         $this->assertArrayHasKey('purpose_section', $context);
         $this->assertArrayHasKey('notice_section', $context);
 
-        // Prüfe die Struktur der data_section.
+        // Check the structure of the data_section.
         $this->assertArrayHasKey('title', $context['data_section']);
         $this->assertArrayHasKey('items', $context['data_section']);
         $this->assertIsArray($context['data_section']['items']);
@@ -240,16 +238,16 @@ final class nudge_next_steps_test extends \advanced_testcase {
         $this->resetAfterTest(true);
         $this->setAdminUser();
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Setze den aktuellen User.
+        // Set the current user.
         $this->setUser($user);
 
-        // Simuliere einen next_steps nudge_triggered Event innerhalb der letzten Woche.
+        // Simulate a next_steps nudge_triggered event within the last week.
         $nudgedata = new \stdClass();
         $nudgedata->nudgetype = 'next_steps';
         $DB->insert_record('logstore_standard_log', [
@@ -261,7 +259,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'objectid' => 1,
             'courseid' => $course->id,
             'userid' => $user->id,
-            'timecreated' => time() - (3 * DAYSECS), // Vor 3 Tagen.
+            'timecreated' => time() - (3 * DAYSECS), // 3 days ago.
             'contextid' => \context_course::instance($course->id)->id,
             'contextlevel' => CONTEXT_COURSE,
             'contextinstanceid' => $course->id,
@@ -272,7 +270,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'other' => json_encode(['nudgetype' => 'next_steps']),
         ]);
 
-        // is_cancelled sollte true zurückgeben, da bereits 1x in der letzten Woche getriggert.
+        // The is_cancelled method should return true since already triggered once in the last week.
         $result = next_steps::is_cancelled();
         $this->assertTrue($result);
     }
@@ -287,16 +285,16 @@ final class nudge_next_steps_test extends \advanced_testcase {
         $this->resetAfterTest(true);
         $this->setAdminUser();
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Setze den aktuellen User.
+        // Set the current user.
         $this->setUser($user);
 
-        // Simuliere einen next_steps nudge_triggered Event vor 8 Tagen (außerhalb der Woche).
+        // Simulate a next_steps nudge_triggered event from 8 days ago (outside the week).
         $nudgedata = new \stdClass();
         $nudgedata->nudgetype = 'next_steps';
         $DB->insert_record('logstore_standard_log', [
@@ -308,7 +306,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'objectid' => 1,
             'courseid' => $course->id,
             'userid' => $user->id,
-            'timecreated' => time() - (8 * DAYSECS), // Vor 8 Tagen (außerhalb 7-Tage-Fenster).
+            'timecreated' => time() - (8 * DAYSECS), // 8 days ago (outside 7-day window).
             'contextid' => \context_course::instance($course->id)->id,
             'contextlevel' => CONTEXT_COURSE,
             'contextinstanceid' => $course->id,
@@ -319,7 +317,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'other' => json_encode(['nudgetype' => 'next_steps']),
         ]);
 
-        // is_cancelled sollte false zurückgeben, da der Trigger über eine Woche her ist.
+        // The is_cancelled method should return false since the trigger was over a week ago.
         $result = next_steps::is_cancelled();
         $this->assertFalse($result);
     }
@@ -333,13 +331,13 @@ final class nudge_next_steps_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle einen aktiven next_steps Nudge.
+        // Create an active next_steps nudge.
         $nudgecreated = time() - HOURSECS;
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
@@ -352,7 +350,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Simuliere einen Assignment-View nach Erstellung des Nudges.
+        // Simulate an assignment view after the nudge was created.
         $DB->insert_record('logstore_standard_log', [
             'eventname' => '\mod_assign\event\course_module_viewed',
             'component' => 'mod_assign',
@@ -362,7 +360,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'objectid' => 1,
             'courseid' => $course->id,
             'userid' => $user->id,
-            'timecreated' => $nudgecreated + 60, // Eine Minute nach Nudge-Erstellung.
+            'timecreated' => $nudgecreated + 60, // One minute after nudge creation.
             'contextid' => \context_course::instance($course->id)->id,
             'contextlevel' => CONTEXT_MODULE,
             'contextinstanceid' => 1,
@@ -372,10 +370,10 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'ip' => '127.0.0.1',
         ]);
 
-        // Führe die Deaktivierung aus.
+        // Execute the deactivation.
         next_steps::deactivate_after_page_views($user->id, $course->id);
 
-        // Prüfe, dass der Nudge jetzt inaktiv ist.
+        // Check that the nudge is now inactive.
         $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertEquals(nudge::STATE_INACTIVE, $updatednudge->state);
     }
@@ -389,13 +387,13 @@ final class nudge_next_steps_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle einen aktiven next_steps Nudge.
+        // Create an active next_steps nudge.
         $nudgecreated = time() - HOURSECS;
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
@@ -408,7 +406,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Simuliere einen Resource-View nach Erstellung des Nudges.
+        // Simulate a resource view after the nudge was created.
         $DB->insert_record('logstore_standard_log', [
             'eventname' => '\mod_resource\event\course_module_viewed',
             'component' => 'mod_resource',
@@ -418,7 +416,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'objectid' => 1,
             'courseid' => $course->id,
             'userid' => $user->id,
-            'timecreated' => $nudgecreated + 60, // Eine Minute nach Nudge-Erstellung.
+            'timecreated' => $nudgecreated + 60, // One minute after nudge creation.
             'contextid' => \context_course::instance($course->id)->id,
             'contextlevel' => CONTEXT_MODULE,
             'contextinstanceid' => 1,
@@ -428,10 +426,10 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'ip' => '127.0.0.1',
         ]);
 
-        // Führe die Deaktivierung aus.
+        // Execute the deactivation.
         next_steps::deactivate_after_page_views($user->id, $course->id);
 
-        // Prüfe, dass der Nudge jetzt inaktiv ist.
+        // Check that the nudge is now inactive.
         $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertEquals(nudge::STATE_INACTIVE, $updatednudge->state);
     }
@@ -444,15 +442,15 @@ final class nudge_next_steps_test extends \advanced_testcase {
     public function test_has_items_deadline_at_7_days(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Enrolle den User.
+        // Enrol the user.
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle ein Assignment mit Deadline genau in 7 Tagen (Boundary-Test).
+        // Create an assignment with deadline exactly in 7 days (boundary test).
         $assigngenerator = $generator->get_plugin_generator('mod_assign');
         $assigngenerator->create_instance([
             'course' => $course->id,
@@ -460,7 +458,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'duedate' => time() + (7 * DAYSECS),
         ]);
 
-        // has_items sollte true sein (7 Tage ist innerhalb des 7-Tage-Fensters).
+        // The has_items method should be true (7 days is within the 7-day window).
         $result = next_steps::has_items($course->id, $user->id);
 
         $this->assertTrue($result);
@@ -474,15 +472,15 @@ final class nudge_next_steps_test extends \advanced_testcase {
     public function test_has_items_deadline_at_8_days(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Enrolle den User.
+        // Enrol the user.
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle ein Assignment mit Deadline in 8 Tagen (außerhalb des 7-Tage-Fensters).
+        // Create an assignment with deadline in 8 days (outside the 7-day window).
         $assigngenerator = $generator->get_plugin_generator('mod_assign');
         $assigngenerator->create_instance([
             'course' => $course->id,
@@ -490,7 +488,7 @@ final class nudge_next_steps_test extends \advanced_testcase {
             'duedate' => time() + (8 * DAYSECS),
         ]);
 
-        // has_items sollte false sein (8 Tage ist außerhalb des 7-Tage-Fensters).
+        // The has_items method should be false (8 days is outside the 7-day window).
         $result = next_steps::has_items($course->id, $user->id);
 
         $this->assertFalse($result);

@@ -307,8 +307,8 @@ class welcome_back extends nudge {
         $hours48ago = time() - (48 * HOURSECS);
 
         // Use COALESCE to prefer visibility timestamp over modification time.
-        // This way, if we have tracked when content became visible, we use that;
-        // otherwise we fall back to when it was modified.
+        // This way, if we have tracked when content became visible, we use that.
+        // Otherwise we fall back to when it was modified.
         $sql = "SELECT COUNT(DISTINCT cm.id)
                 FROM {course_modules} cm
                 JOIN {resource} r ON cm.instance = r.id

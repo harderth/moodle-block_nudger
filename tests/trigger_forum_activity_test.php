@@ -20,8 +20,6 @@ use block_nudger\nudge\forum_activity as forum_activity_nudge;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\forum_activity;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the forum_activity trigger class.
  *
@@ -328,7 +326,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
         $sink->close();
 
         // Find nudge_triggered event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 
@@ -373,8 +371,8 @@ final class trigger_forum_activity_test extends \advanced_testcase {
         // (It may still return false due to other conditions like week check.)
         $trigger2 = new forum_activity($course2->id, $user->id);
         // The nudge in course1 should not block course2.
-        // We can't fully test this without mocking the semester week,
-        // but we can verify the triggers are different instances.
+        // We can't fully test this without mocking the semester week.
+        // We can verify the triggers are different instances.
         $this->assertNotSame($trigger1, $trigger2);
     }
 
@@ -410,7 +408,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
         $trigger1 = new forum_activity($course->id, $user1->id);
         $this->assertFalse($trigger1->check());
 
-        // user2's trigger should not be affected by user1's nudge.
+        // User2's trigger should not be affected by user1's nudge.
         $trigger2 = new forum_activity($course->id, $user2->id);
         $this->assertEquals($user2->id, $trigger2->get_userid());
     }
@@ -1027,7 +1025,7 @@ final class trigger_forum_activity_test extends \advanced_testcase {
             'other' => json_encode(['nudgetype' => 'forum_activity']),
         ]);
 
-        // is_cancelled() should return true (1 trigger already, MAX_TRIGGERED = 1).
+        // The is_cancelled() should return true (1 trigger already, MAX_TRIGGERED = 1).
         $this->assertTrue(
             forum_activity_nudge::is_cancelled(),
             "After 1 trigger within semester, is_cancelled() should return true (MAX_TRIGGERED=1)"

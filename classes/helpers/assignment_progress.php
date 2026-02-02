@@ -105,9 +105,9 @@ class assignment_progress {
                 }
 
                 // Determine badge urgency class based on days left.
-                // urgent (red): today (0 days) or tomorrow (1 day)
-                // warning (orange): 2-3 days
-                // default (blue): 4+ days or no deadline.
+                // Urgent (red): today (0 days) or tomorrow (1 day).
+                // Warning (orange): 2-3 days.
+                // Default (blue): 4+ days or no deadline.
                 $badgeclass = '';
                 if ($assign->duedate > 0) {
                     if ($daysleft <= 1) {

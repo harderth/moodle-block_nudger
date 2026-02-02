@@ -20,8 +20,6 @@ use block_nudger\nudge\exam_prep_activate as exam_prep_activate_nudge;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\exam_personal;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the exam_personal trigger class.
  *
@@ -157,12 +155,16 @@ final class trigger_exam_personal_test extends \advanced_testcase {
 
         if ($phase === 0) {
             // In Phase 0 (Fallback), check() should return false.
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false (uses exam_generic instead)");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false (uses exam_generic instead)"
+            );
         } else {
             // In other phases, with exam settings at T-14, should return true.
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}) should return true at T-14 milestone");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}) should return true at T-14 milestone"
+            );
         }
     }
 
@@ -252,11 +254,15 @@ final class trigger_exam_personal_test extends \advanced_testcase {
         $trigger = new exam_personal($course->id, $user->id);
 
         if ($phase === 0) {
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false even at T-14");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false even at T-14"
+            );
         } else {
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}): 14 days should be in T-14 window (13-15 days)");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}): 14 days should be in T-14 window (13-15 days)"
+            );
         }
 
         // Update to 13 days (lower boundary).
@@ -269,11 +275,15 @@ final class trigger_exam_personal_test extends \advanced_testcase {
         $trigger = new exam_personal($course->id, $user->id);
 
         if ($phase === 0) {
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false even at T-14");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false even at T-14"
+            );
         } else {
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}): 13 days should be in T-14 window (13-15 days)");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}): 13 days should be in T-14 window (13-15 days)"
+            );
         }
 
         // Update to 15 days (upper boundary).
@@ -286,11 +296,15 @@ final class trigger_exam_personal_test extends \advanced_testcase {
         $trigger = new exam_personal($course->id, $user->id);
 
         if ($phase === 0) {
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false even at T-14");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false even at T-14"
+            );
         } else {
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}): 15 days should be in T-14 window (13-15 days)");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}): 15 days should be in T-14 window (13-15 days)"
+            );
         }
     }
 
@@ -330,11 +344,15 @@ final class trigger_exam_personal_test extends \advanced_testcase {
         $trigger = new exam_personal($course->id, $user->id);
 
         if ($phase === 0) {
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false even at T-3");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false even at T-3"
+            );
         } else {
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}): 3 days should be in T-3 window (2-4 days)");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}): 3 days should be in T-3 window (2-4 days)"
+            );
         }
 
         // Update to 2 days (lower boundary).
@@ -347,11 +365,15 @@ final class trigger_exam_personal_test extends \advanced_testcase {
         $trigger = new exam_personal($course->id, $user->id);
 
         if ($phase === 0) {
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false even at T-3");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false even at T-3"
+            );
         } else {
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}): 2 days should be in T-3 window (2-4 days)");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}): 2 days should be in T-3 window (2-4 days)"
+            );
         }
 
         // Update to 4 days (upper boundary).
@@ -364,11 +386,15 @@ final class trigger_exam_personal_test extends \advanced_testcase {
         $trigger = new exam_personal($course->id, $user->id);
 
         if ($phase === 0) {
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false even at T-3");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false even at T-3"
+            );
         } else {
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}): 4 days should be in T-3 window (2-4 days)");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}): 4 days should be in T-3 window (2-4 days)"
+            );
         }
     }
 
@@ -406,8 +432,10 @@ final class trigger_exam_personal_test extends \advanced_testcase {
 
         $trigger = new exam_personal($course->id, $user->id);
         // All phases should return false when outside milestone windows.
-        $this->assertFalse($trigger->check(),
-            "Phase {$phase} (week {$week}): 10 days should be outside both T-14 and T-3 windows");
+        $this->assertFalse(
+            $trigger->check(),
+            "Phase {$phase} (week {$week}): 10 days should be outside both T-14 and T-3 windows"
+        );
 
         // Test 20 Tage (vor T-14 Fenster).
         $DB->update_record('block_nudger_exam_settings', [
@@ -666,7 +694,7 @@ final class trigger_exam_personal_test extends \advanced_testcase {
         $sink->close();
 
         // Suche nach nudge_triggered Event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 
@@ -785,12 +813,16 @@ final class trigger_exam_personal_test extends \advanced_testcase {
 
         if ($phase === 0) {
             // Phase 0: Always false.
-            $this->assertFalse($triggerb->check(),
-                "Phase 0 (week {$week}) should return false even for course B");
+            $this->assertFalse(
+                $triggerb->check(),
+                "Phase 0 (week {$week}) should return false even for course B"
+            );
         } else {
             // Other phases: Should return true for course B (at T-14 milestone).
-            $this->assertTrue($triggerb->check(),
-                "Phase {$phase} (week {$week}) should return true for course B at T-14 milestone");
+            $this->assertTrue(
+                $triggerb->check(),
+                "Phase {$phase} (week {$week}) should return true for course B at T-14 milestone"
+            );
         }
     }
 
@@ -856,12 +888,16 @@ final class trigger_exam_personal_test extends \advanced_testcase {
         // Other nudge types should not affect exam_personal trigger.
         if ($phase === 0) {
             // Phase 0: Always false.
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false"
+            );
         } else {
             // Other phases: Should return true (at T-14 milestone, other nudge types don't block).
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}) should not be affected by other nudge types");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}) should not be affected by other nudge types"
+            );
         }
     }
 
@@ -913,11 +949,15 @@ final class trigger_exam_personal_test extends \advanced_testcase {
 
         // Inactive nudge should not block new trigger (except in Phase 0).
         if ($phase === 0) {
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false"
+            );
         } else {
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}) should allow new trigger when previous nudge is dismissed");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}) should allow new trigger when previous nudge is dismissed"
+            );
         }
     }
 

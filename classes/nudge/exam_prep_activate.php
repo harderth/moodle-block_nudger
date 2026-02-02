@@ -34,7 +34,7 @@ use stdClass;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_prep_activate extends nudge {
-    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge
+    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
 
     /**
      * Last week of Phase 1 (friendly invitation).
@@ -106,7 +106,7 @@ class exam_prep_activate extends nudge {
     private function __construct() {
     }
 
-    // Note: get_current_semester_week() is inherited from parent::nudge
+    // Note: get_current_semester_week() is inherited from parent::nudge.
 
     /**
      * Determine which phase to show based on current semester week.
@@ -206,8 +206,8 @@ class exam_prep_activate extends nudge {
 
         // Calculate snooze timestamp based on phase.
         // Phase 1/2a: 7 days, Phase 2b: 1 day.
-        $snoozeDays = ($phase === 3) ? 1 : 7;
-        $snoozeuntil = time() + ($snoozeDays * DAYSECS);
+        $snooze_days = ($phase === 3) ? 1 : 7;
+        $snoozeuntil = time() + ($snooze_days * DAYSECS);
 
         $nudgecontext = [];
         $nudgecontext['nudgeid'] = $nudgerecord->id;
@@ -270,5 +270,5 @@ class exam_prep_activate extends nudge {
         ];
     }
 
-    // Note: format_trigger_date() is inherited from parent::nudge
+    // Note: format_trigger_date() is inherited from parent::nudge.
 }

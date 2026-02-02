@@ -20,8 +20,6 @@ use block_nudger\nudge\exam_prep_activate as exam_prep_activate_nudge;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\exam_prep_activate;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Unit tests for the exam_prep_activate trigger class.
  *
@@ -493,7 +491,7 @@ final class trigger_exam_prep_activate_test extends \advanced_testcase {
         $sink->close();
 
         // Suche nach nudge_triggered Event.
-        $triggeredevents = array_filter($events, function($event) {
+        $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
 
@@ -838,8 +836,10 @@ final class trigger_exam_prep_activate_test extends \advanced_testcase {
 
         // All phases respect dateexpires, so this should always be false.
         // Phase 0 also returns false, but for different reasons.
-        $this->assertFalse($trigger->check(),
-            "Phase {$phase} (week {$week}) should enforce cooldown when dateexpires is not yet reached");
+        $this->assertFalse(
+            $trigger->check(),
+            "Phase {$phase} (week {$week}) should enforce cooldown when dateexpires is not yet reached"
+        );
     }
 
     /**
@@ -881,8 +881,10 @@ final class trigger_exam_prep_activate_test extends \advanced_testcase {
         $trigger = new exam_prep_activate($course->id, $user->id);
 
         // All phases should return false when an active nudge exists.
-        $this->assertFalse($trigger->check(),
-            "Phase {$phase} (week {$week}) should block when active nudge exists (created 3 hours ago)");
+        $this->assertFalse(
+            $trigger->check(),
+            "Phase {$phase} (week {$week}) should block when active nudge exists (created 3 hours ago)"
+        );
 
         // Now test that it CAN trigger the next day (specific to Phase 2b).
         $DB->delete_records('block_nudger_nudges', ['userid' => $user->id, 'courseid' => $course->id]);
@@ -906,17 +908,23 @@ final class trigger_exam_prep_activate_test extends \advanced_testcase {
         // Assert behavior based on current phase.
         if ($phase === 0) {
             // Phase 0 (week 12+): Always false (fallback mode).
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should always return false (fallback mode)");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should always return false (fallback mode)"
+            );
         } else if ($phase === 3) {
             // Phase 2b (weeks 10-11): Should allow trigger next day (1x/day frequency).
-            $this->assertTrue($trigger->check(),
-                "Phase 2b (week {$week}) should allow trigger next day (max 1x/day, not 1x/week)");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase 2b (week {$week}) should allow trigger next day (max 1x/day, not 1x/week)"
+            );
         } else {
             // Phase 1 or 2a: Depends on when previous nudge was created and dismissed.
             // Since it was yesterday and dateexpires is in the past, should return true.
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}) should allow trigger when cooldown period has passed");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}) should allow trigger when cooldown period has passed"
+            );
         }
     }
 
@@ -945,13 +953,17 @@ final class trigger_exam_prep_activate_test extends \advanced_testcase {
         if ($phase === 0) {
             // In Phase 0 (fallback), check() should always return false.
             // The system switches to exam_generic for week 12+.
-            $this->assertFalse($trigger->check(),
-                "Phase 0 (week {$week}) should return false - switches to exam_generic");
+            $this->assertFalse(
+                $trigger->check(),
+                "Phase 0 (week {$week}) should return false - switches to exam_generic"
+            );
         } else {
             // In other phases (1, 2, 3), check() should return true when conditions are met
             // (no settings, no active nudge, not snoozed).
-            $this->assertTrue($trigger->check(),
-                "Phase {$phase} (week {$week}) should return true when all conditions met");
+            $this->assertTrue(
+                $trigger->check(),
+                "Phase {$phase} (week {$week}) should return true when all conditions met"
+            );
         }
     }
 

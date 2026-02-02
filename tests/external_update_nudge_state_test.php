@@ -35,7 +35,6 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @runTestsInSeparateProcesses
  */
 final class external_update_nudge_state_test extends \advanced_testcase {
-
     /**
      * Test that execute updates checkeditems JSON.
      *

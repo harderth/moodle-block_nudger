@@ -14,16 +14,24 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
+/**
+ * Unit tests for the welcome_back nudge class.
+ *
+ * @package    block_nudger
+ * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
 namespace block_nudger;
 
 use block_nudger\nudge\welcome_back;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\trigger;
 
-defined('MOODLE_INTERNAL') || die();
-
 /**
  * Mock trigger class for testing from_trigger method.
+ *
+ * @package    block_nudger
  */
 class mock_trigger extends trigger {
     /**
@@ -68,7 +76,7 @@ final class nudge_welcome_back_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\welcome_back::get_priority
      */
     public function test_get_priority_returns_high(): void {
-        // welcome_back sollte PRIORITY_HIGH (30) zurückgeben.
+        // The welcome_back nudge should return PRIORITY_HIGH (30).
         $priority = welcome_back::get_priority();
 
         $this->assertEquals(nudge::PRIORITY_HIGH, $priority);
@@ -86,31 +94,31 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Setze User VOR dem Erstellen von Ressourcen (Generator benötigt eingeloggten User).
+        // Set user BEFORE creating resources (generator needs logged-in user).
         $this->setUser($user);
 
-        // Simuliere user_lastaccess (vor 2 Stunden).
+        // Simulate user_lastaccess (2 hours ago).
         $DB->insert_record('user_lastaccess', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'timeaccess' => time() - (2 * HOURSECS),
         ]);
 
-        // Erstelle Ressourcen im Kurs (werden als "neu" erkannt, da nach lastaccess erstellt).
+        // Create resources in the course (will be recognized as new since created after lastaccess).
         $resourcegenerator = $generator->get_plugin_generator('mod_resource');
         $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Test Resource 1']);
         $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Test Resource 2']);
 
-        // Zähle neue Materialien (seit letztem Zugriff, < 48h alt, nicht angesehen).
+        // Count new materials (since last access, less than 48h old, not viewed).
         $count = welcome_back::calculate_new_materials_count($user->id, $course->id);
 
-        // Sollte mindestens 2 sein (unsere erstellten Ressourcen).
+        // Should be at least 2 (our created resources).
         $this->assertGreaterThanOrEqual(2, $count);
     }
 
@@ -122,13 +130,13 @@ final class nudge_welcome_back_test extends \advanced_testcase {
     public function test_calculate_new_materials_count_empty_course(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Kein Inhalt im Kurs.
+        // No content in the course.
         $count = welcome_back::calculate_new_materials_count($user->id, $course->id);
 
         $this->assertEquals(0, $count);
@@ -143,13 +151,13 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle einen aktiven welcome_back Nudge.
+        // Create an active welcome_back nudge.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -161,13 +169,13 @@ final class nudge_welcome_back_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Setze User (wird für deactivate_on_interaction benötigt).
+        // Set user (needed for deactivate_on_interaction).
         $this->setUser($user);
 
-        // Führe Deaktivierung aus (keine neuen Materialien = sollte deaktivieren).
+        // Execute deactivation (no new materials = should deactivate).
         welcome_back::deactivate_on_interaction($user->id, $course->id);
 
-        // Prüfe den Status.
+        // Check the status.
         $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertEquals(nudge::STATE_INACTIVE, $updatednudge->state);
     }
@@ -184,27 +192,27 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Setze User VOR dem Erstellen von Ressourcen (Generator benötigt eingeloggten User).
+        // Set user BEFORE creating resources (generator needs logged-in user).
         $this->setUser($user);
 
-        // Simuliere user_lastaccess (vor 2 Stunden).
+        // Simulate user_lastaccess (2 hours ago).
         $DB->insert_record('user_lastaccess', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'timeaccess' => time() - (2 * HOURSECS),
         ]);
 
-        // Erstelle Ressourcen im Kurs (werden als "neu" erkannt, da nach lastaccess erstellt).
+        // Create resources in the course (will be recognized as new since created after lastaccess).
         $resourcegenerator = $generator->get_plugin_generator('mod_resource');
         $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Test Resource']);
 
-        // Erstelle einen aktiven welcome_back Nudge.
+        // Create an active welcome_back nudge.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -216,13 +224,13 @@ final class nudge_welcome_back_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Setze User.
+        // Set the user.
         $this->setUser($user);
 
-        // Führe Deaktivierung aus (mit Materialien = sollte aktiv bleiben).
+        // Execute deactivation (with materials = should remain active).
         welcome_back::deactivate_on_interaction($user->id, $course->id);
 
-        // Prüfe den Status - sollte weiterhin aktiv sein.
+        // Check the status - should still be active.
         $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertEquals(nudge::STATE_ACTIVE, $updatednudge->state);
     }
@@ -235,17 +243,17 @@ final class nudge_welcome_back_test extends \advanced_testcase {
     public function test_get_info_context_structure(): void {
         $context = welcome_back::get_info_context();
 
-        // Prüfe, dass alle erwarteten Sections vorhanden sind.
+        // Check that all expected sections are present.
         $this->assertArrayHasKey('data_section', $context);
         $this->assertArrayHasKey('purpose_section', $context);
         $this->assertArrayHasKey('notice_section', $context);
 
-        // Prüfe die Struktur der data_section.
+        // Check the structure of data_section.
         $this->assertArrayHasKey('title', $context['data_section']);
         $this->assertArrayHasKey('items', $context['data_section']);
         $this->assertIsArray($context['data_section']['items']);
 
-        // Prüfe die Struktur der purpose_section.
+        // Check the structure of purpose_section.
         $this->assertArrayHasKey('title', $context['purpose_section']);
         $this->assertArrayHasKey('content', $context['purpose_section']);
     }
@@ -258,15 +266,15 @@ final class nudge_welcome_back_test extends \advanced_testcase {
     public function test_was_deactivated_this_session_returns_false_initially(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Setze User für Session-Kontext.
+        // Set user for session context.
         $this->setUser($user);
 
-        // Ohne vorherige Deaktivierung sollte false zurückkommen.
+        // Without prior deactivation, it should return false.
         $result = welcome_back::was_deactivated_this_session($user->id, $course->id);
 
         $this->assertFalse($result);
@@ -281,14 +289,14 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $USER;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
 
-        // Setze User.
+        // Set the user.
         $this->setUser($user);
 
-        // Ohne vorherige Trigger sollte is_cancelled false sein.
+        // Without prior triggers, is_cancelled should be false.
         $result = welcome_back::is_cancelled();
 
         $this->assertFalse($result);
@@ -303,15 +311,15 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Setze User.
+        // Set the user.
         $this->setUser($user);
 
-        // Simuliere 2 vorherige welcome_back Trigger in der letzten Woche.
+        // Simulate 2 previous welcome_back triggers in the last week.
         for ($i = 0; $i < 2; $i++) {
             $DB->insert_record('logstore_standard_log', [
                 'eventname' => '\block_nudger\event\nudge_triggered',
@@ -322,19 +330,19 @@ final class nudge_welcome_back_test extends \advanced_testcase {
                 'objectid' => 1,
                 'courseid' => $course->id,
                 'userid' => $user->id,
-                'timecreated' => time() - ($i * DAYSECS), // Innerhalb der letzten Woche.
+                'timecreated' => time() - ($i * DAYSECS), // Within the last week.
                 'contextid' => \context_course::instance($course->id)->id,
                 'contextlevel' => CONTEXT_COURSE,
                 'contextinstanceid' => $course->id,
-                'edulevel' => 0, // Other level.
-                'crud' => 'c', // Create operation.
+                'edulevel' => 0, // Other level - system level events.
+                'crud' => 'c', // Create operation for triggering events.
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
                 'other' => json_encode(['nudgetype' => 'welcome_back']),
             ]);
         }
 
-        // Nach 2 Triggern sollte is_cancelled true sein.
+        // After 2 triggers, is_cancelled should be true.
         $result = welcome_back::is_cancelled();
 
         $this->assertTrue($result);
@@ -349,15 +357,15 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Setze User.
+        // Set the user.
         $this->setUser($user);
 
-        // Simuliere 3 vorherige next_steps Trigger (nicht welcome_back!).
+        // Simulate 3 previous next_steps triggers (not welcome_back!).
         for ($i = 0; $i < 3; $i++) {
             $DB->insert_record('logstore_standard_log', [
                 'eventname' => '\block_nudger\event\nudge_triggered',
@@ -376,18 +384,18 @@ final class nudge_welcome_back_test extends \advanced_testcase {
                 'crud' => 'c',
                 'origin' => 'web',
                 'ip' => '127.0.0.1',
-                'other' => json_encode(['nudgetype' => 'next_steps']), // Anderer Typ!
+                'other' => json_encode(['nudgetype' => 'next_steps']), // Different type!
             ]);
         }
 
-        // welcome_back sollte NICHT cancelled sein (nur next_steps Trigger vorhanden).
+        // The welcome_back should NOT be cancelled (only next_steps triggers present).
         $result = welcome_back::is_cancelled();
 
         $this->assertFalse($result);
     }
 
     // =========================================================================
-    // Erweiterte Tests für komplexere Methoden
+    // Extended tests for more complex methods.
     // =========================================================================
 
     /**
@@ -398,38 +406,38 @@ final class nudge_welcome_back_test extends \advanced_testcase {
     public function test_from_trigger_creates_nudge_correctly(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Setze User (from_trigger nutzt global $USER).
+        // Set user (from_trigger uses global $USER).
         $this->setUser($user);
 
-        // Erstelle Mock-Trigger.
+        // Create mock trigger.
         $trigger = new mock_trigger($course->id);
 
-        // Erstelle Nudge via Factory-Methode.
+        // Create nudge via factory method.
         $nudge = welcome_back::from_trigger($trigger);
 
-        // Prüfe die Eigenschaften via Reflection (da Properties private sind).
+        // Check properties via reflection (since properties are private).
         $reflection = new \ReflectionClass($nudge);
 
-        $useridProp = $reflection->getProperty('userid');
-        $useridProp->setAccessible(true);
-        $this->assertEquals($user->id, $useridProp->getValue($nudge));
+        $userid_prop = $reflection->getProperty('userid');
+        $userid_prop->setAccessible(true);
+        $this->assertEquals($user->id, $userid_prop->getValue($nudge));
 
-        $courseidProp = $reflection->getProperty('courseid');
-        $courseidProp->setAccessible(true);
-        $this->assertEquals($course->id, $courseidProp->getValue($nudge));
+        $courseid_prop = $reflection->getProperty('courseid');
+        $courseid_prop->setAccessible(true);
+        $this->assertEquals($course->id, $courseid_prop->getValue($nudge));
 
-        $stateProp = $reflection->getProperty('state');
-        $stateProp->setAccessible(true);
-        $this->assertEquals(nudge::STATE_ACTIVE, $stateProp->getValue($nudge));
+        $state_prop = $reflection->getProperty('state');
+        $state_prop->setAccessible(true);
+        $this->assertEquals(nudge::STATE_ACTIVE, $state_prop->getValue($nudge));
 
-        $triggerinfoProp = $reflection->getProperty('triggerinfo');
-        $triggerinfoProp->setAccessible(true);
-        $this->assertEquals('mock_trigger', $triggerinfoProp->getValue($nudge));
+        $triggerinfo_prop = $reflection->getProperty('triggerinfo');
+        $triggerinfo_prop->setAccessible(true);
+        $this->assertEquals('mock_trigger', $triggerinfo_prop->getValue($nudge));
     }
 
     /**
@@ -441,28 +449,28 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Setze User.
+        // Set the user.
         $this->setUser($user);
 
-        // Simuliere user_lastaccess (vor 2 Stunden).
+        // Simulate user_lastaccess (2 hours ago).
         $DB->insert_record('user_lastaccess', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'timeaccess' => time() - (2 * HOURSECS),
         ]);
 
-        // Erstelle Ressourcen (werden als "neu" erkannt, da nach lastaccess erstellt).
+        // Create resources (will be recognized as new since created after lastaccess).
         $resourcegenerator = $generator->get_plugin_generator('mod_resource');
         $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Test Material 1']);
         $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Test Material 2']);
 
-        // Erstelle Nudge-Record (als stdClass wie aus DB).
+        // Create nudge record (as stdClass like from database).
         $nudgerecord = (object)[
             'id' => 1,
             'userid' => $user->id,
@@ -472,25 +480,25 @@ final class nudge_welcome_back_test extends \advanced_testcase {
             'timecreated' => time() - HOURSECS,
         ];
 
-        // Hole Detail-Kontext für Materials.
+        // Get detail context for materials.
         $context = welcome_back::get_detail_context($nudgerecord, 'materials');
 
-        // Prüfe Struktur.
+        // Check structure.
         $this->assertArrayHasKey('type', $context);
         $this->assertArrayHasKey('title', $context);
         $this->assertArrayHasKey('items', $context);
         $this->assertArrayHasKey('hasitems', $context);
         $this->assertArrayHasKey('emptystring', $context);
 
-        // Prüfe Type-Flags.
+        // Check type flags.
         $this->assertTrue($context['type']['materials']);
         $this->assertFalse($context['type']['forum']);
 
-        // Prüfe dass Items vorhanden sind (neue Materials seit lastaccess).
+        // Check that items are present (new materials since lastaccess).
         $this->assertTrue($context['hasitems']);
         $this->assertGreaterThanOrEqual(2, count($context['items']));
 
-        // Prüfe Item-Struktur.
+        // Check item structure.
         $firstitem = $context['items'][0];
         $this->assertObjectHasProperty('name', $firstitem);
         $this->assertObjectHasProperty('url', $firstitem);
@@ -505,10 +513,10 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $DB, $PAGE;
         $this->resetAfterTest(true);
 
-        // Unterdrücke debugging()-Meldungen von user_picture (fehlende Felder).
+        // Suppress debugging() messages from user_picture (missing fields).
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $otheruser = $generator->create_user();
@@ -516,21 +524,21 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $generator->enrol_user($otheruser->id, $course->id, 'student');
 
-        // Setze User.
+        // Set the user.
         $this->setUser($user);
 
-        // Simuliere user_lastaccess (vor 2 Stunden).
+        // Simulate user_lastaccess (2 hours ago).
         $DB->insert_record('user_lastaccess', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'timeaccess' => time() - (2 * HOURSECS),
         ]);
 
-        // Erstelle Forum mit Diskussion und Posts.
+        // Create forum with discussion and posts.
         $forumgenerator = $generator->get_plugin_generator('mod_forum');
         $forum = $forumgenerator->create_instance(['course' => $course->id, 'name' => 'Test Forum']);
 
-        // Erstelle Diskussion als anderer User (nach lastaccess, also "neu").
+        // Create discussion as other user (after lastaccess, so it is new).
         $this->setUser($otheruser);
         $discussion = $forumgenerator->create_discussion([
             'course' => $course->id,
@@ -540,10 +548,10 @@ final class nudge_welcome_back_test extends \advanced_testcase {
             'message' => 'Test message content',
         ]);
 
-        // Wechsle zurück zum Test-User.
+        // Switch back to the test user.
         $this->setUser($user);
 
-        // Erstelle Nudge-Record.
+        // Create nudge record.
         $nudgerecord = (object)[
             'id' => 1,
             'userid' => $user->id,
@@ -553,17 +561,17 @@ final class nudge_welcome_back_test extends \advanced_testcase {
             'timecreated' => time() - HOURSECS,
         ];
 
-        // Hole Detail-Kontext für Forum (debugging-Meldungen können auftreten).
+        // Get detail context for forum (debugging messages may occur).
         $this->resetDebugging();
         $context = welcome_back::get_detail_context($nudgerecord, 'forum');
-        $this->resetDebugging(); // Ignoriere debugging-Meldungen.
+        $this->resetDebugging(); // Ignore debugging messages.
 
-        // Prüfe Struktur.
+        // Check structure.
         $this->assertArrayHasKey('type', $context);
         $this->assertTrue($context['type']['forum']);
         $this->assertFalse($context['type']['materials']);
 
-        // Prüfe dass Items vorhanden sind (neue Posts seit lastaccess).
+        // Check that items are present (new posts since lastaccess).
         $this->assertTrue($context['hasitems']);
         $this->assertGreaterThanOrEqual(1, count($context['items']));
     }
@@ -576,14 +584,14 @@ final class nudge_welcome_back_test extends \advanced_testcase {
     public function test_get_detail_context_invalid_type(): void {
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
 
         $this->setUser($user);
 
-        // Erstelle Nudge-Record.
+        // Create nudge record.
         $nudgerecord = (object)[
             'id' => 1,
             'userid' => $user->id,
@@ -593,10 +601,10 @@ final class nudge_welcome_back_test extends \advanced_testcase {
             'timecreated' => time(),
         ];
 
-        // Hole Detail-Kontext für ungültigen Typ.
+        // Get detail context for invalid type.
         $context = welcome_back::get_detail_context($nudgerecord, 'invalid_type');
 
-        // Sollte leere Items zurückgeben.
+        // Should return empty items.
         $this->assertFalse($context['hasitems']);
         $this->assertEmpty($context['items']);
         $this->assertEmpty($context['title']);
@@ -612,7 +620,7 @@ final class nudge_welcome_back_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
 
-        // Erstelle User und Kurs.
+        // Create user and course.
         $user = $generator->create_user([
             'firstname' => 'Test',
             'lastname' => 'User',
@@ -620,32 +628,32 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         $course = $generator->create_course(['fullname' => 'Test Course']);
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Setze User.
+        // Set the user.
         $this->setUser($user);
 
-        // Simuliere letzten Kurs-Zugriff vor 3 Tagen.
+        // Simulate last course access 3 days ago.
         $DB->insert_record('user_lastaccess', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'timeaccess' => time() - (3 * DAYSECS),
         ]);
 
-        // Erstelle Ressourcen.
+        // Create resources.
         $resourcegenerator = $generator->get_plugin_generator('mod_resource');
         $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Lecture Notes']);
 
-        // Erstelle Forum mit Posts.
+        // Create forum with posts.
         $forumgenerator = $generator->get_plugin_generator('mod_forum');
         $forum = $forumgenerator->create_instance(['course' => $course->id]);
 
-        // Erstelle Nudge-Record in DB.
+        // Create nudge record in database.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'welcome_back',
             'state' => nudge::STATE_ACTIVE,
             'triggerinfo' => 'test_trigger',
-            'timecreated' => time() - (2 * HOURSECS), // Vor 2 Stunden erstellt.
+            'timecreated' => time() - (2 * HOURSECS), // Created 2 hours ago.
             'timemodified' => time(),
             'usermodified' => $user->id,
         ]);
@@ -671,57 +679,57 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         global $DB, $PAGE;
         $this->resetAfterTest(true);
 
-        // Setze $PAGE->context um Fehler zu vermeiden.
+        // Set $PAGE->context to avoid errors.
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle vollständige Testumgebung.
+        // Create complete test environment.
         $env = $this->create_full_test_environment();
 
-        // Hole Template-Daten via öffentliche Methode.
-        // get_template_data ist in der Basis-Klasse und ruft get_t_data auf.
-        // debugging()-Aufrufe werden erwartet (test log, assignment_progress).
+        // Get template data via public method.
+        // The get_template_data is in the base class and calls get_t_data.
+        // The debugging() calls are expected (test log, assignment_progress).
         $this->resetDebugging();
         $templatedata = nudge::get_template_data($env['nudgerecord']);
-        $this->resetDebugging(); // Ignoriere debugging-Meldungen.
+        $this->resetDebugging(); // Ignore debugging messages.
 
-        // Prüfe Basis-Felder.
+        // Check base fields.
         $this->assertArrayHasKey('nudgeid', $templatedata);
         $this->assertArrayHasKey('userid', $templatedata);
         $this->assertArrayHasKey('nudgetype', $templatedata);
         $this->assertEquals('welcome_back', $templatedata['nudgetype']);
 
-        // Prüfe User-bezogene Felder.
+        // Check user-related fields.
         $this->assertArrayHasKey('userfullname', $templatedata);
         $this->assertArrayHasKey('title', $templatedata);
 
-        // Prüfe Trigger-Datum.
+        // Check trigger date.
         $this->assertArrayHasKey('triggerdate', $templatedata);
         $this->assertStringContainsString('Stunden', $templatedata['triggerdate']);
 
-        // Prüfe Abwesenheits-Felder.
+        // Check absence-related fields.
         $this->assertArrayHasKey('absence_days', $templatedata);
         $this->assertArrayHasKey('absence_plural', $templatedata);
 
-        // Prüfe Recommendation.
+        // Check recommendation.
         $this->assertArrayHasKey('recommendation', $templatedata);
         $this->assertArrayHasKey('icon', $templatedata['recommendation']);
         $this->assertArrayHasKey('label', $templatedata['recommendation']);
 
-        // Prüfe List-Items (Materials + Forum).
+        // Check list items (materials and forum).
         $this->assertArrayHasKey('list_items', $templatedata);
         $this->assertCount(2, $templatedata['list_items']);
 
-        // Prüfe erstes Item (Materials).
+        // Check first item (materials).
         $materialsitem = $templatedata['list_items'][0];
         $this->assertEquals('materials', $materialsitem['type']);
         $this->assertArrayHasKey('counter', $materialsitem);
         $this->assertGreaterThanOrEqual(1, $materialsitem['counter']);
 
-        // Prüfe zweites Item (Forum).
+        // Check second item (forum).
         $forumitem = $templatedata['list_items'][1];
         $this->assertEquals('forum', $forumitem['type']);
 
-        // Prüfe Info-Context JSON.
+        // Check info context JSON.
         $this->assertArrayHasKey('infocontext_json', $templatedata);
         $infocontext = json_decode($templatedata['infocontext_json'], true);
         $this->assertArrayHasKey('data_section', $infocontext);
@@ -744,24 +752,24 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Test 1: Nudge vor 30 Minuten erstellt -> sollte "Minuten" zeigen.
+        // Test 1: Nudge created 30 minutes ago should show "Minuten".
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'welcome_back',
             'state' => nudge::STATE_ACTIVE,
             'triggerinfo' => 'test',
-            'timecreated' => time() - (30 * 60), // 30 Minuten.
+            'timecreated' => time() - (30 * 60), // 30 minutes.
             'timemodified' => time(),
             'usermodified' => $user->id,
         ]);
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
         $data = nudge::get_template_data($record);
-        $this->resetDebugging(); // Ignoriere debugging-Meldungen.
+        $this->resetDebugging(); // Ignore debugging messages.
         $this->assertStringContainsString('Minuten', $data['triggerdate']);
 
-        // Test 2: Nudge vor 5 Stunden erstellt -> sollte "Stunden" zeigen.
+        // Test 2: Nudge created 5 hours ago should show "Stunden".
         $DB->update_record('block_nudger_nudges', (object)[
             'id' => $nudgeid,
             'timecreated' => time() - (5 * HOURSECS),
@@ -772,7 +780,7 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         $this->resetDebugging();
         $this->assertStringContainsString('Stunden', $data['triggerdate']);
 
-        // Test 3: Nudge vor 3 Tagen erstellt -> sollte "Tage" zeigen.
+        // Test 3: Nudge created 3 days ago should show "Tage".
         $DB->update_record('block_nudger_nudges', (object)[
             'id' => $nudgeid,
             'timecreated' => time() - (3 * DAYSECS),
@@ -801,14 +809,14 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Simuliere letzten Zugriff vor 5 Tagen.
+        // Simulate last access 5 days ago.
         $DB->insert_record('user_lastaccess', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'timeaccess' => time() - (5 * DAYSECS),
         ]);
 
-        // Erstelle Nudge.
+        // Create nudge.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -822,10 +830,10 @@ final class nudge_welcome_back_test extends \advanced_testcase {
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->resetDebugging();
         $data = nudge::get_template_data($record);
-        $this->resetDebugging(); // Ignoriere debugging-Meldungen.
+        $this->resetDebugging(); // Ignore debugging messages.
 
-        // Sollte 5 Tage Abwesenheit zeigen.
+        // Should show 5 days absence.
         $this->assertEquals(5, $data['absence_days']);
-        $this->assertTrue($data['absence_plural']); // 5 != 1, also plural.
+        $this->assertTrue($data['absence_plural']); // 5 is not equal to 1, so plural.
     }
 }

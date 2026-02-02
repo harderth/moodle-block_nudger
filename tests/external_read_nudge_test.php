@@ -35,7 +35,6 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  * @runTestsInSeparateProcesses
  */
 final class external_read_nudge_test extends \advanced_testcase {
-
     /**
      * Test that execute returns active nudges for a user.
      *

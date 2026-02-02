@@ -238,7 +238,7 @@ class group_activity_reminder extends nudge {
         ];
     }
 
-    // Note: format_trigger_date() is inherited from parent::nudge
+    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Calculate days of inactivity for a group.

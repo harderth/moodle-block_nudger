@@ -79,7 +79,7 @@ Ermutigt "stille Leser" aus dem Top-Quartil zur aktiven Teilnahme nach längerer
 ### 8. Forum Reaction
 Erscheint nach mehrfachem Lesen derselben unbeantworteten Frage mit Einstiegspunkten für eine Antwort.
 
-**Trigger:** ≥3 Views derselben Frage in 24h + 0 eigener Beitrag + Frage hat <3 Antworten | Max. 1x/Woche
+**Trigger:** ≥3 Views derselben Frage in 24h + 0 eigener Beitrag + Frage hat < 3 Antworten | Max. 1x/Woche
 
 ### 9. Early Questions
 Ermutigt in zwei Semesterphasen zum frühzeitigen Fragenstellen mit konkreten Vorteilen.
@@ -139,7 +139,7 @@ Für Tests können Nudges über ein CLI-Script ausgelöst werden:
 
 ```bash
 # Von der Moodle-Root aus
-php blocks/nudger/cli/trigger_nudge.php --setup --type=welcome_back --userid=3 --courseid=2
+php blocks/nudger/cli/trigger_nudge.php --setup --type=welcome_back --userid=2 --courseid=3
 ```
 
 **Optionen:**
@@ -149,16 +149,16 @@ php blocks/nudger/cli/trigger_nudge.php --setup --type=welcome_back --userid=3 -
 php blocks/nudger/cli/trigger_nudge.php --help
 
 # Setup mit automatischer Testdaten-Erstellung
-php blocks/nudger/cli/trigger_nudge.php --setup --type=next_steps --userid=3 --courseid=2
+php blocks/nudger/cli/trigger_nudge.php --setup --type=next_steps --userid=2 --courseid=3
 
 # Nudge ohne Bedingungsprüfung erzwingen
-php blocks/nudger/cli/trigger_nudge.php --force --type=forum_stats --userid=3 --courseid=2
+php blocks/nudger/cli/trigger_nudge.php --force --type=forum_stats --userid=2 --courseid=3
 
 # Gruppen-Nudges (benötigen --groupid)
-php blocks/nudger/cli/trigger_nudge.php --setup --type=create_team --userid=3 --courseid=2 --groupid=5
+php blocks/nudger/cli/trigger_nudge.php --setup --type=create_team --userid=2 --courseid=3 --groupid=5
 
 # Alle Nudges aufräumen
-php blocks/nudger/cli/trigger_nudge.php --cleanup-all --userid=3 --courseid=2
+php blocks/nudger/cli/trigger_nudge.php --cleanup-all --userid=2 --courseid=3
 ```
 
 **Was macht `--setup`?**

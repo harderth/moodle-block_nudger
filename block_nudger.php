@@ -99,6 +99,19 @@ class block_nudger extends block_base {
     }
 
     /**
+     * Sets the default weight to ensure the block appears at the top.
+     *
+     * @return bool True if the instance was created successfully.
+     */
+    public function instance_create() {
+        global $DB;
+        if ($this->instance && !empty($this->instance->id)) {
+            $DB->set_field('block_instances', 'weight', -10, ['id' => $this->instance->id]);
+        }
+        return true;
+    }
+
+    /**
      * Hide the block header to use custom header in template.
      *
      * @return bool True to hide the default block header.

@@ -68,18 +68,20 @@ class assignment_progress {
             ];
         }
 
+        // Batch-load all submitted assignments for this user to avoid N+1 queries.
+        $assignids = array_keys($assignments);
+        [$insql, $inparams] = $DB->get_in_or_equal($assignids, SQL_PARAMS_NAMED);
+        $inparams['userid'] = $userid;
+        $submittedassignments = $DB->get_records_sql(
+            "SELECT assignment
+             FROM {assign_submission}
+             WHERE assignment $insql AND userid = :userid AND status = 'submitted'",
+            $inparams
+        );
+
         // Check submission status for each assignment.
         foreach ($assignments as $assign) {
-            $sqlsubmit = "SELECT id
-                          FROM {assign_submission}
-                          WHERE assignment = :assignid
-                            AND userid = :userid
-                            AND status = 'submitted'";
-
-            $submitted = $DB->get_record_sql($sqlsubmit, [
-                'assignid' => $assign->id,
-                'userid' => $userid,
-            ], IGNORE_MULTIPLE);
+            $submitted = isset($submittedassignments[$assign->id]);
 
             if ($submitted) {
                 $completed++;
@@ -199,18 +201,24 @@ class assignment_progress {
 
         $assignmentswithstatus = [];
 
+        // Batch-load all submitted assignments for this user to avoid N+1 queries.
+        if (!empty($assignments)) {
+            $assignids = array_keys($assignments);
+            [$insql, $inparams] = $DB->get_in_or_equal($assignids, SQL_PARAMS_NAMED);
+            $inparams['userid'] = $userid;
+            $submittedassignments = $DB->get_records_sql(
+                "SELECT assignment
+                 FROM {assign_submission}
+                 WHERE assignment $insql AND userid = :userid AND status = 'submitted'",
+                $inparams
+            );
+        } else {
+            $submittedassignments = [];
+        }
+
         foreach ($assignments as $assign) {
             // Check if submitted.
-            $sqlsubmit = "SELECT id
-                          FROM {assign_submission}
-                          WHERE assignment = :assignid
-                            AND userid = :userid
-                            AND status = 'submitted'";
-
-            $submitted = $DB->get_record_sql($sqlsubmit, [
-                'assignid' => $assign->id,
-                'userid' => $userid,
-            ], IGNORE_MULTIPLE);
+            $submitted = isset($submittedassignments[$assign->id]);
 
             // Generate URL.
             $url = (new \moodle_url('/mod/assign/view.php', ['id' => $assign->cmid]))->out(false);

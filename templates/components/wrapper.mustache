@@ -57,10 +57,10 @@
         <div id="block_nudger_header_heading" class="block_nudger_wrapper_header_heading">
             <h3>{{#str}}wrapper_title, block_nudger{{/str}}</h3>
             <div id="block_nudger_header_clickables" class="block_nudger_wrapper_header_actions">
-                <a id="block_nudger_wrapper_info_button" class="block_nudger_btn block_nudger_btn--icon">
+                <a id="block_nudger_wrapper_info_button" class="block_nudger_btn block_nudger_btn--icon" aria-label="{{#str}}info_button_label, block_nudger{{/str}}">
                     <i class="fa fa-circle-info"></i>
                 </a>
-                <a id="block_nudger_wrapper_cog_button" class="block_nudger_btn block_nudger_btn--icon">
+                <a id="block_nudger_wrapper_cog_button" class="block_nudger_btn block_nudger_btn--icon" aria-label="{{#str}}settings_button_label, block_nudger{{/str}}">
                     <i class="fa fa-gear"></i>
                 </a>
             </div>
@@ -96,6 +96,6 @@
 
 {{#js}}
     require(['block_nudger/wrapper'], function(module) {
-    module.init("{{uniqid}}", {{courseid}});
+    module.init("{{uniqid}}", {{courseid}}, {{{infocontext_json}}});
     });
 {{/js}}

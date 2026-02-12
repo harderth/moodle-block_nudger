@@ -431,9 +431,9 @@ final class create_team_test extends \advanced_testcase {
         $this->assertNotEmpty($context['next_meeting_value']);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $context['next_meeting_value']);
 
-        // Next_meeting_display should contain German weekday and 'Uhr'.
+        // Next_meeting_display should contain weekday and localized 'o'clock'.
         $this->assertNotEmpty($context['next_meeting_display']);
-        $this->assertStringContainsString('Uhr', $context['next_meeting_display']);
+        $this->assertStringContainsString('o\'clock', $context['next_meeting_display']);
     }
 
     /**
@@ -471,10 +471,10 @@ final class create_team_test extends \advanced_testcase {
         $context = create_team::get_template_data($nudgerecord);
         $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
-        // Next_meeting_suggestion should be set and contain 'Uhr'.
+        // Next_meeting_suggestion should be set and contain localized 'o'clock'.
         $this->assertArrayHasKey('next_meeting_suggestion', $context);
         $this->assertNotEmpty($context['next_meeting_suggestion']);
-        $this->assertStringContainsString('Uhr', $context['next_meeting_suggestion']);
+        $this->assertStringContainsString('o\'clock', $context['next_meeting_suggestion']);
     }
 
     /**

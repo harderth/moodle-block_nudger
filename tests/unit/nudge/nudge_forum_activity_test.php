@@ -690,7 +690,7 @@ final class nudge_forum_activity_test extends \advanced_testcase {
 
         // Triggerdate should show relative time (hours).
         $this->assertNotEmpty($context['triggerdate']);
-        $this->assertStringContainsString('Stunde', $context['triggerdate']);
+        $this->assertStringContainsString('hour', $context['triggerdate']);
     }
 
     /**

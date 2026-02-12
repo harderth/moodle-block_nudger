@@ -66,7 +66,7 @@ class dismiss_team_agreement extends external_api {
             throw new moodle_exception('nopermission', 'block_nudger');
         }
 
-        $existing = $DB->get_record('block_nudger_team_agreements', ['groupid' => $groupid]);
+        $existing = $DB->get_record('block_nudger_team_agreements', ['groupid' => $groupid, 'userid' => $USER->id]);
         if (!$existing) {
             return true;
         }

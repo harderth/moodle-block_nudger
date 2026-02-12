@@ -358,26 +358,17 @@ class read_team_agreement extends external_api {
     }
 
     /**
-     * Format next meeting display with German weekday.
+     * Format next meeting display with localized weekday.
      *
      * @param int $timestamp
      * @return string
      */
     private static function format_meeting_display(int $timestamp): string {
-        $weekdayindex = (int)userdate($timestamp, '%w');
-        $weekdays = [
-            0 => 'Sonntag',
-            1 => 'Montag',
-            2 => 'Dienstag',
-            3 => 'Mittwoch',
-            4 => 'Donnerstag',
-            5 => 'Freitag',
-            6 => 'Samstag',
-        ];
-        $weekday = $weekdays[$weekdayindex] ?? '';
+        $weekday = userdate($timestamp, '%A');
         $datepart = userdate($timestamp, '%d.%m., %H:%M');
+        $oclock = get_string('time_oclock', 'block_nudger');
 
-        return trim($weekday . ', ' . $datepart) . ' Uhr';
+        return trim($weekday . ', ' . $datepart) . ' ' . $oclock;
     }
 
     /**
@@ -413,18 +404,19 @@ class read_team_agreement extends external_api {
 
         if ($minutes < 60) {
             $value = max(1, $minutes);
-            $unit = ($value == 1) ? 'Minute' : 'Minuten';
-            $ago = "vor {$value} {$unit}";
+            $key = ($value == 1) ? 'time_minute_singular' : 'time_minute_plural';
+            $timestr = get_string($key, 'block_nudger', $value);
         } else if ($hours < 24) {
             $value = max(1, $hours);
-            $unit = ($value == 1) ? 'Stunde' : 'Stunden';
-            $ago = "vor {$value} {$unit}";
+            $key = ($value == 1) ? 'time_hour_singular' : 'time_hour_plural';
+            $timestr = get_string($key, 'block_nudger', $value);
         } else {
             $value = max(1, $days);
-            $unit = ($value == 1) ? 'Tag' : 'Tage';
-            $ago = "vor {$value} {$unit}";
+            $key = ($value == 1) ? 'time_day_singular' : 'time_day_plural';
+            $timestr = get_string($key, 'block_nudger', $value);
         }
 
+        $ago = get_string('time_ago_short', 'block_nudger', $timestr);
         return get_string('create_team_last_activity', 'block_nudger', $ago);
     }
 }

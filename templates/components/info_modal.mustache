@@ -78,6 +78,13 @@
                 <p class="block_nudger_info_modal_text">{{notice_section.content}}</p>
             </div>
             {{/has_notice_section}}
+
+            {{#sections}}
+            <div class="block_nudger_info_modal_section">
+                <h4 class="block_nudger_info_modal_section_title">{{title}}</h4>
+                <p class="block_nudger_info_modal_text">{{content}}</p>
+            </div>
+            {{/sections}}
         </div>
 
         <div class="block_nudger_modal_footer block_nudger_info_modal_footer">

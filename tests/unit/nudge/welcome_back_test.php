@@ -676,7 +676,7 @@ final class welcome_back_test extends \advanced_testcase {
 
         // Check trigger date.
         $this->assertArrayHasKey('triggerdate', $templatedata);
-        $this->assertStringContainsString('Stunden', $templatedata['triggerdate']);
+        $this->assertStringContainsString('hours', $templatedata['triggerdate']);
 
         // Check absence-related fields.
         $this->assertArrayHasKey('absence_days', $templatedata);
@@ -724,7 +724,7 @@ final class welcome_back_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Test 1: Nudge created 30 minutes ago should show "Minuten".
+        // Test 1: Nudge created 30 minutes ago should show "minutes".
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -739,9 +739,9 @@ final class welcome_back_test extends \advanced_testcase {
         $this->resetDebugging();
         $data = nudge::get_template_data($record);
         $this->resetDebugging(); // Ignore debugging messages.
-        $this->assertStringContainsString('Minuten', $data['triggerdate']);
+        $this->assertStringContainsString('minutes', $data['triggerdate']);
 
-        // Test 2: Nudge created 5 hours ago should show "Stunden".
+        // Test 2: Nudge created 5 hours ago should show "hours".
         $DB->update_record('block_nudger_nudges', (object)[
             'id' => $nudgeid,
             'timecreated' => time() - (5 * HOURSECS),
@@ -750,9 +750,9 @@ final class welcome_back_test extends \advanced_testcase {
         $this->resetDebugging();
         $data = nudge::get_template_data($record);
         $this->resetDebugging();
-        $this->assertStringContainsString('Stunden', $data['triggerdate']);
+        $this->assertStringContainsString('hours', $data['triggerdate']);
 
-        // Test 3: Nudge created 3 days ago should show "Tage".
+        // Test 3: Nudge created 3 days ago should show "days".
         $DB->update_record('block_nudger_nudges', (object)[
             'id' => $nudgeid,
             'timecreated' => time() - (3 * DAYSECS),
@@ -761,7 +761,7 @@ final class welcome_back_test extends \advanced_testcase {
         $this->resetDebugging();
         $data = nudge::get_template_data($record);
         $this->resetDebugging();
-        $this->assertStringContainsString('Tage', $data['triggerdate']);
+        $this->assertStringContainsString('days', $data['triggerdate']);
     }
 
     /**

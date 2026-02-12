@@ -964,7 +964,7 @@ final class exam_personal_test extends \advanced_testcase {
      * Test check() returns false when dismissed nudge hasn't expired yet.
      *
      * Verifies that exam_personal doesn't re-trigger immediately after dismiss
-     * if the nudge's dateexpires hasn't been reached yet.
+     * if the nudge's dateexpires (set to end of milestone window) hasn't been reached yet.
      *
      * @covers \block_nudger\trigger\exam_personal::check
      */
@@ -992,20 +992,22 @@ final class exam_personal_test extends \advanced_testcase {
             'timemodified' => time(),
         ]);
 
-        // Create a dismissed nudge that hasn't expired yet.
+        // Create a dismissed nudge with dateexpires at end of T-14 window
+        // (12 days before exam). This is what dismiss_nudge sets for T-14 dismissals.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'exam_personal',
             'state' => nudge::STATE_INACTIVE,
             'triggerinfo' => 'exam_personal',
-            'dateexpires' => $examdate + DAYSECS - 1, // Expires at end of exam day.
+            'dateexpires' => $examdate - (12 * DAYSECS), // End of T-14 window.
             'timecreated' => time() - 3600, // Created 1 hour ago.
             'timemodified' => time(),
             'usermodified' => $user->id,
         ]);
 
-        // Trigger should not fire because dismissed nudge hasn't expired.
+        // Trigger should not fire because dismissed nudge hasn't expired
+        // (we're still at T-14, dateexpires is ~2 days in the future).
         $trigger = new exam_personal($course->id, $user->id);
         $phase = exam_prep_activate_nudge::get_current_phase();
 
@@ -1079,6 +1081,142 @@ final class exam_personal_test extends \advanced_testcase {
                 'Trigger should return true when dismissed nudge has expired'
             );
         }
+    }
+
+    /**
+     * Test that T-14 dismiss does NOT block T-3 trigger (milestone window expiry).
+     *
+     * This is the key end-to-end test: a user dismisses at T-14, the dateexpires
+     * is set to end of T-14 window (12 days before exam), and when T-3 comes
+     * the trigger fires again because the old dismiss has expired.
+     *
+     * @covers \block_nudger\trigger\exam_personal::check
+     */
+    public function test_t14_dismiss_does_not_block_t3_trigger(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $phase = exam_prep_activate_nudge::get_current_phase();
+        if ($phase === 0) {
+            $this->markTestSkipped('Test requires non-zero phase (semester not in week 12+)');
+        }
+
+        // Exam is 14 days away (T-14 window).
+        $examdate = time() + (14 * DAYSECS);
+
+        $DB->insert_record('block_nudger_exam_settings', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'exam_date' => $examdate,
+            'exam_type' => 'klausur',
+            'usermodified' => $user->id,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+
+        // Step 1: T-14 triggers successfully.
+        $trigger = new exam_personal($course->id, $user->id);
+        $this->assertTrue($trigger->check(), 'T-14 should trigger');
+
+        // Step 2: Simulate dismiss — dateexpires set to end of T-14 window (12 days before exam).
+        // This is what dismiss_nudge::calculate_exam_personal_expiry() does.
+        $t14windowend = $examdate - (12 * DAYSECS);
+        $dismissedid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'exam_personal',
+            'state' => nudge::STATE_INACTIVE,
+            'triggerinfo' => 'exam_personal',
+            'dateexpires' => $t14windowend,
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        // Step 3: Still at T-14, trigger should be blocked by the dismissed nudge.
+        $trigger = new exam_personal($course->id, $user->id);
+        $this->assertFalse($trigger->check(), 'T-14 re-trigger should be blocked by dismiss');
+
+        // Step 4: Simulate time passing — now at T-3 (3 days before exam).
+        $settingsid = $DB->get_field('block_nudger_exam_settings', 'id', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+        ]);
+        $DB->update_record('block_nudger_exam_settings', [
+            'id' => $settingsid,
+            'exam_date' => time() + (3 * DAYSECS),
+            'timemodified' => time(),
+        ]);
+
+        // The dismissed nudge's dateexpires (T-14 window end) is now in the past.
+        $DB->update_record('block_nudger_nudges', [
+            'id' => $dismissedid,
+            'dateexpires' => time() - DAYSECS,
+        ]);
+
+        // Step 5: T-3 should trigger — the T-14 dismiss has expired.
+        $trigger = new exam_personal($course->id, $user->id);
+        $this->assertTrue($trigger->check(), 'T-3 should trigger after T-14 dismiss has expired');
+    }
+
+    /**
+     * Test that T-3 dismiss blocks re-triggering within T-3 window.
+     *
+     * @covers \block_nudger\trigger\exam_personal::check
+     */
+    public function test_t3_dismiss_blocks_retrigger_within_window(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $phase = exam_prep_activate_nudge::get_current_phase();
+        if ($phase === 0) {
+            $this->markTestSkipped('Test requires non-zero phase (semester not in week 12+)');
+        }
+
+        // Exam is 3 days away (T-3 window).
+        $examdate = time() + (3 * DAYSECS);
+
+        $DB->insert_record('block_nudger_exam_settings', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'exam_date' => $examdate,
+            'exam_type' => 'klausur',
+            'usermodified' => $user->id,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+
+        // Dismissed nudge with dateexpires at 1 day before exam (end of T-3 window).
+        // This is what dismiss_nudge::calculate_exam_personal_expiry() sets for T-3.
+        $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'exam_personal',
+            'state' => nudge::STATE_INACTIVE,
+            'triggerinfo' => 'exam_personal',
+            'dateexpires' => $examdate - DAYSECS, // 1 day before exam.
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        // Should be blocked — still within T-3 window and dismiss hasn't expired.
+        $trigger = new exam_personal($course->id, $user->id);
+        $this->assertFalse($trigger->check(), 'T-3 re-trigger should be blocked after dismiss');
     }
 
     /**

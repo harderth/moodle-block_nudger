@@ -40,18 +40,26 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     // Convert disabled state to enabled state for positive logic UI.
     const currentlyEnabled = !currentlyDisabled;
 
+    // Fetch all language strings in parallel to avoid sequential network roundtrips.
+    const [title, toggleActive, toggleInactive, hintDeactivate, hintActivate, explanation, saveText] =
+        await Promise.all([
+            getString('pluginname', 'block_nudger'),
+            getString('settings_toggle_active', 'block_nudger'),
+            getString('settings_toggle_inactive', 'block_nudger'),
+            getString('settings_toggle_hint_deactivate', 'block_nudger'),
+            getString('settings_toggle_hint_activate', 'block_nudger'),
+            getString('settings_enable_explanation', 'block_nudger'),
+            getString('settings_done', 'block_nudger'),
+        ]);
+
     /* eslint-disable camelcase */
     const context = {
         uniqid: modalId,
-        title: await getString('pluginname', 'block_nudger'),
-        toggle_label: currentlyEnabled
-            ? await getString('settings_toggle_active', 'block_nudger')
-            : await getString('settings_toggle_inactive', 'block_nudger'),
-        toggle_hint: currentlyEnabled
-            ? await getString('settings_toggle_hint_deactivate', 'block_nudger')
-            : await getString('settings_toggle_hint_activate', 'block_nudger'),
-        explanation: await getString('settings_enable_explanation', 'block_nudger'),
-        save_text: await getString('settings_done', 'block_nudger'),
+        title: title,
+        toggle_label: currentlyEnabled ? toggleActive : toggleInactive,
+        toggle_hint: currentlyEnabled ? hintDeactivate : hintActivate,
+        explanation: explanation,
+        save_text: saveText,
         enabled: currentlyEnabled,
     };
     /* eslint-enable camelcase */
@@ -80,22 +88,19 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     modal.style.display = 'flex';
 
     // Toggle row click handler (toggle the checkbox and update UI).
-    toggleRow.addEventListener('click', async() => {
+    // Strings are already fetched above, reuse them.
+    toggleRow.addEventListener('click', () => {
         toggleInput.checked = !toggleInput.checked;
         toggleRow.classList.toggle('block_nudger_toggle_row--active', toggleInput.checked);
 
-        // Update toggle label and hint text.
+        // Update toggle label and hint text using pre-fetched strings.
         const labelEl = toggleRow.querySelector('.block_nudger_toggle_row_label');
         const hintEl = toggleRow.querySelector('.block_nudger_toggle_row_hint');
         if (labelEl) {
-            labelEl.textContent = toggleInput.checked
-                ? await getString('settings_toggle_active', 'block_nudger')
-                : await getString('settings_toggle_inactive', 'block_nudger');
+            labelEl.textContent = toggleInput.checked ? toggleActive : toggleInactive;
         }
         if (hintEl) {
-            hintEl.textContent = toggleInput.checked
-                ? await getString('settings_toggle_hint_deactivate', 'block_nudger')
-                : await getString('settings_toggle_hint_activate', 'block_nudger');
+            hintEl.textContent = toggleInput.checked ? hintDeactivate : hintActivate;
         }
     });
 

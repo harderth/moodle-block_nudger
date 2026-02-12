@@ -7,6 +7,7 @@
 
 import {getWelcomeBackDetail, trackNudgeAction} from 'block_nudger/repository';
 import Templates from 'core/templates';
+import {get_string as getString} from 'core/str';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
@@ -103,9 +104,10 @@ export function init(uniqid, nudgeid, infoContext) {
 
                 // Add "Show more" button if there are more items
                 if (hasMore) {
+                    const remaining = data.items.length - initialLimit;
                     const showMoreBtn = document.createElement('button');
                     showMoreBtn.className = 'block_nudger_btn block_nudger_btn--secondary block_nudger_btn--showmore';
-                    showMoreBtn.textContent = 'Mehr anzeigen (' + (data.items.length - initialLimit) + ' weitere)';
+                    showMoreBtn.textContent = await getString('show_more_items', 'block_nudger', remaining);
                     showMoreBtn.style.width = '100%';
                     showMoreBtn.style.marginTop = 'var(--bn-space-xs)';
 

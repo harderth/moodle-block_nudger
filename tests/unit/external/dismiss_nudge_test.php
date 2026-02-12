@@ -361,6 +361,142 @@ final class dismiss_nudge_test extends \advanced_testcase {
     }
 
     /**
+     * Test that dismiss of exam_personal at T-14 sets expiry to end of T-14 window.
+     *
+     * Dismissing at T-14 (13-15 days before exam) should set dateexpires to
+     * 12 days before exam, so the T-3 milestone can still trigger later.
+     *
+     * @covers \block_nudger\external\dismiss_nudge::execute
+     */
+    public function test_execute_exam_personal_t14_expires_at_window_end(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        // Grant capability.
+        $coursecontext = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        // Exam is 14 days from now (T-14 window).
+        $examdate = time() + (14 * DAYSECS);
+
+        // Create exam settings.
+        $DB->insert_record('block_nudger_exam_settings', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'exam_date' => $examdate,
+            'exam_type' => 'klausur',
+            'usermodified' => $user->id,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+
+        // Create active exam_personal nudge (as if triggered at T-14).
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'exam_personal',
+            'state' => nudge::STATE_ACTIVE,
+            'queueposition' => 0,
+            'priority' => nudge::PRIORITY_HIGH,
+            'triggerinfo' => 'exam_personal',
+            'dateexpires' => $examdate + DAYSECS - 1,
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        dismiss_nudge::execute($nudgeid);
+
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertEquals(nudge::STATE_INACTIVE, (int)$nudge->state);
+        $this->assertNotNull($nudge->dateexpires, 'dateexpires must be set after dismissal');
+
+        // Expiry should be at 12 days before exam (end of T-14 window),
+        // NOT at exam day. This allows T-3 to trigger later.
+        $expectedexpiry = $examdate - (12 * DAYSECS);
+        $this->assertEquals($expectedexpiry, (int)$nudge->dateexpires);
+
+        // Verify: expiry is before T-3 window (4 days before exam).
+        $t3windowstart = $examdate - (4 * DAYSECS);
+        $this->assertLessThan(
+            $t3windowstart,
+            (int)$nudge->dateexpires,
+            'T-14 expiry must end before T-3 window starts'
+        );
+    }
+
+    /**
+     * Test that dismiss of exam_personal at T-3 sets expiry to end of T-3 window.
+     *
+     * @covers \block_nudger\external\dismiss_nudge::execute
+     */
+    public function test_execute_exam_personal_t3_expires_at_window_end(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        // Grant capability.
+        $coursecontext = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        // Exam is 3 days from now (T-3 window).
+        $examdate = time() + (3 * DAYSECS);
+
+        // Create exam settings.
+        $DB->insert_record('block_nudger_exam_settings', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'exam_date' => $examdate,
+            'exam_type' => 'klausur',
+            'usermodified' => $user->id,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+
+        // Create active exam_personal nudge (as if triggered at T-3).
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'exam_personal',
+            'state' => nudge::STATE_ACTIVE,
+            'queueposition' => 0,
+            'priority' => nudge::PRIORITY_HIGH,
+            'triggerinfo' => 'exam_personal',
+            'dateexpires' => $examdate + DAYSECS - 1,
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        dismiss_nudge::execute($nudgeid);
+
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertEquals(nudge::STATE_INACTIVE, (int)$nudge->state);
+        $this->assertNotNull($nudge->dateexpires, 'dateexpires must be set after dismissal');
+
+        // Expiry should be at 1 day before exam (end of T-3 window).
+        $expectedexpiry = $examdate - DAYSECS;
+        $this->assertEquals($expectedexpiry, (int)$nudge->dateexpires);
+    }
+
+    /**
      * Test that execute_parameters returns correct structure.
      *
      * @covers \block_nudger\external\dismiss_nudge::execute_parameters

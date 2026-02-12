@@ -278,26 +278,17 @@ class create_team extends nudge {
     }
 
     /**
-     * Format next meeting display with German weekday.
+     * Format next meeting display with localized weekday.
      *
      * @param int $timestamp
      * @return string
      */
     private static function format_meeting_display(int $timestamp): string {
-        $weekdayindex = (int)userdate($timestamp, '%w');
-        $weekdays = [
-            0 => 'Sonntag',
-            1 => 'Montag',
-            2 => 'Dienstag',
-            3 => 'Mittwoch',
-            4 => 'Donnerstag',
-            5 => 'Freitag',
-            6 => 'Samstag',
-        ];
-        $weekday = $weekdays[$weekdayindex] ?? '';
+        $weekday = userdate($timestamp, '%A');
         $datepart = userdate($timestamp, '%d.%m., %H:%M');
+        $oclock = get_string('time_oclock', 'block_nudger');
 
-        return trim($weekday . ', ' . $datepart) . ' Uhr';
+        return trim($weekday . ', ' . $datepart) . ' ' . $oclock;
     }
 
     /**

@@ -299,14 +299,14 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Test 1: Nudge vor 30 Minuten erstellt -> sollte "Minuten" zeigen.
+        // Test 1: Nudge created 30 minutes ago -> should show "minutes".
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'exam_generic',
             'state' => nudge::STATE_ACTIVE,
             'triggerinfo' => 'test',
-            'timecreated' => time() - (30 * 60), // 30 Minuten.
+            'timecreated' => time() - (30 * 60), // 30 minutes.
             'timemodified' => time(),
             'usermodified' => $user->id,
         ]);
@@ -314,9 +314,9 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $this->resetDebugging();
         $data = nudge::get_template_data($record);
         $this->resetDebugging();
-        $this->assertStringContainsString('Minuten', $data['triggerdate']);
+        $this->assertStringContainsString('minutes', $data['triggerdate']);
 
-        // Test 2: Nudge vor 5 Stunden erstellt -> sollte "Stunden" zeigen.
+        // Test 2: Nudge created 5 hours ago -> should show "hours".
         $DB->update_record('block_nudger_nudges', (object)[
             'id' => $nudgeid,
             'timecreated' => time() - (5 * HOURSECS),
@@ -325,9 +325,9 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $this->resetDebugging();
         $data = nudge::get_template_data($record);
         $this->resetDebugging();
-        $this->assertStringContainsString('Stunden', $data['triggerdate']);
+        $this->assertStringContainsString('hours', $data['triggerdate']);
 
-        // Test 3: Nudge vor 3 Tagen erstellt -> sollte "Tage" zeigen.
+        // Test 3: Nudge created 3 days ago -> should show "days".
         $DB->update_record('block_nudger_nudges', (object)[
             'id' => $nudgeid,
             'timecreated' => time() - (3 * DAYSECS),
@@ -336,7 +336,7 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $this->resetDebugging();
         $data = nudge::get_template_data($record);
         $this->resetDebugging();
-        $this->assertStringContainsString('Tage', $data['triggerdate']);
+        $this->assertStringContainsString('days', $data['triggerdate']);
     }
 
     /**

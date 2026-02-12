@@ -76,18 +76,22 @@ class dismiss_nudge extends external_api {
         self::validate_context($context);
         require_capability('block/nudger:editnudge', $context);
 
-        // Special handling for exam_prep_activate: phase-based expiry.
-        $dateexpires = null;
-        if ($nudge->nudgetype === 'exam_prep_activate') {
-            $dateexpires = self::calculate_exam_prep_activate_expiry();
-        }
-
-        $DB->update_record('block_nudger_nudges', [
+        // Build the update record.
+        $update = [
             'id' => $nudgeid,
             'state' => nudge::STATE_INACTIVE,
-            'dateexpires' => $dateexpires,
             'timemodified' => time(),
-        ]);
+        ];
+
+        // Special handling for phase/milestone-based nudges: set expiry to end of current window.
+        // This prevents re-triggering within the same window but allows the next milestone to fire.
+        if ($nudge->nudgetype === 'exam_prep_activate') {
+            $update['dateexpires'] = self::calculate_exam_prep_activate_expiry();
+        } else if ($nudge->nudgetype === 'exam_personal') {
+            $update['dateexpires'] = self::calculate_exam_personal_expiry($nudge);
+        }
+
+        $DB->update_record('block_nudger_nudges', $update);
 
         nudge_dismissed::create_from_nudge($nudgeid)->trigger();
 
@@ -120,6 +124,43 @@ class dismiss_nudge extends external_api {
         $weekstowait = max(0, $targetweek - $currentweek);
 
         return time() + ($weekstowait * 7 * DAYSECS);
+    }
+
+    /**
+     * Calculate expiry time for exam_personal nudge based on current milestone window.
+     *
+     * Milestones (from trigger/exam_personal.php):
+     * - T-14 window: 13-15 days before exam → expire when window ends (12 days before exam)
+     * - T-3 window: 2-4 days before exam → expire when window ends (1 day before exam)
+     *
+     * This allows dismissing at T-14 without blocking the T-3 trigger.
+     *
+     * @param \stdClass $nudge The nudge record
+     * @return int Timestamp when the dismissed nudge expires
+     */
+    private static function calculate_exam_personal_expiry(\stdClass $nudge): int {
+        global $DB;
+
+        $settings = $DB->get_record('block_nudger_exam_settings', [
+            'userid' => $nudge->userid,
+            'courseid' => $nudge->courseid,
+        ]);
+
+        if (!$settings || !$settings->exam_date) {
+            // Fallback: expire in 7 days if no exam settings found.
+            return time() + (7 * DAYSECS);
+        }
+
+        $now = time();
+        $daysleft = (int) floor(($settings->exam_date - $now) / DAYSECS);
+
+        if ($daysleft >= 13) {
+            // Currently in T-14 window (13-15 days) → expire at 12 days before exam.
+            return $settings->exam_date - (12 * DAYSECS);
+        }
+
+        // Currently in T-3 window (2-4 days) or later → expire at 1 day before exam.
+        return $settings->exam_date - DAYSECS;
     }
 
     /**

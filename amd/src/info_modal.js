@@ -19,12 +19,20 @@ let previousFocus = null;
  * @returns {Promise<void>}
  */
 export async function openModal(modalId, context) {
-    // Add default values if not provided.
-    if (!context.title) {
-        context.title = await getString('info_modal_title', 'block_nudger');
-    }
-    if (!context.footerText && !context.footer_text) {
-        context.footerText = await getString('info_modal_footer', 'block_nudger');
+    // Fetch missing default strings in parallel to avoid sequential network roundtrips.
+    const needsTitle = !context.title;
+    const needsFooter = !context.footerText && !context.footer_text;
+    if (needsTitle || needsFooter) {
+        const [defaultTitle, defaultFooter] = await Promise.all([
+            needsTitle ? getString('info_modal_title', 'block_nudger') : Promise.resolve(null),
+            needsFooter ? getString('info_modal_footer', 'block_nudger') : Promise.resolve(null),
+        ]);
+        if (needsTitle) {
+            context.title = defaultTitle;
+        }
+        if (needsFooter) {
+            context.footerText = defaultFooter;
+        }
     }
 
     // Ensure modalId is set (use camelCase internally, convert to snake_case for template).

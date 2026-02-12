@@ -594,28 +594,7 @@ class welcome_back extends nudge {
         $nudgecontext["nudgeid"] = $nudgerecord->id;
         $nudgecontext["userid"] = $nudgerecord->userid;
         $nudgecontext["nudgetype"] = self::get_nudgetype();
-        $then = new DateTimeImmutable("@$nudgerecord->timecreated");
-        $now = new DateTimeImmutable("now");
-        $diff = $now->diff($then, true);
-
-        // Calculate total time in different units.
-        $totalminutes = $diff->days * 24 * 60 + $diff->h * 60 + $diff->i;
-        $totalhours = $diff->days * 24 + $diff->h;
-
-        // Display only the most relevant unit.
-        if ($totalminutes < 60) {
-            $value = $totalminutes;
-            $unit = ($totalminutes == 1) ? 'Minute' : 'Minuten';
-            $nudgecontext["triggerdate"] = $value . ' ' . $unit;
-        } else if ($totalhours < 24) {
-            $value = $totalhours;
-            $unit = ($totalhours == 1) ? 'Stunde' : 'Stunden';
-            $nudgecontext["triggerdate"] = $value . ' ' . $unit;
-        } else {
-            $value = $diff->days;
-            $unit = ($diff->days == 1) ? 'Tag' : 'Tage';
-            $nudgecontext["triggerdate"] = $value . ' ' . $unit;
-        }
+        $nudgecontext["triggerdate"] = parent::format_trigger_date((int)$nudgerecord->timecreated);
         $nudgecontext["userfullname"] = fullname($USER);
         $nudgecontext["title"] = get_string('welcome_back_title', 'block_nudger', fullname($USER));
 

@@ -352,7 +352,7 @@ class forum_stats extends nudge {
     // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
-     * Format a short update duration string (Min./Std./Tg.).
+     * Format a short update duration string.
      *
      * @param int $timecreated
      * @return string
@@ -362,20 +362,20 @@ class forum_stats extends nudge {
         $minutes = (int)floor($diffseconds / MINSECS);
 
         if ($minutes < 60) {
-            return $minutes . ' Min.';
+            return get_string('time_minute_short', 'block_nudger', $minutes);
         }
 
         $hours = (int)floor($diffseconds / HOURSECS);
         if ($hours < 24) {
-            return $hours . ' Std.';
+            return get_string('time_hour_short', 'block_nudger', $hours);
         }
 
         $days = (int)floor($diffseconds / DAYSECS);
-        return $days . ' Tg.';
+        return get_string('time_day_short', 'block_nudger', $days);
     }
 
     /**
-     * Format a duration value into "xh" or "y Min.".
+     * Format a duration value into a short localized string.
      *
      * @param float|null $seconds
      * @return string
@@ -386,12 +386,12 @@ class forum_stats extends nudge {
         }
 
         if ($seconds < HOURSECS) {
-            $minutes = (int)round($seconds / MINSECS);
-            return max(1, $minutes) . ' Min.';
+            $minutes = max(1, (int)round($seconds / MINSECS));
+            return get_string('time_minute_short', 'block_nudger', $minutes);
         }
 
-        $hours = (int)round($seconds / HOURSECS);
-        return max(1, $hours) . 'h';
+        $hours = max(1, (int)round($seconds / HOURSECS));
+        return get_string('time_hour_short', 'block_nudger', $hours);
     }
 
     /**

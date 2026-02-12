@@ -185,23 +185,19 @@ class nudge_rules {
         }
 
         // Check if any forum nudge is currently displayed (queueposition = 0).
+        [$forumsql, $forumparams] = self::get_forum_type_sql('ftype');
         $activeforum = $DB->record_exists_sql(
             "SELECT id FROM {block_nudger_nudges}
              WHERE userid = :userid
                AND courseid = :courseid
                AND state = :state
                AND (queueposition = 0 OR queueposition IS NULL)
-               AND (" .
-                implode(' OR ', array_map(
-                    fn($type) => $DB->sql_compare_text('nudgetype') . " = '" . $type . "'",
-                    self::GROUP_FORUM
-                )) .
-            ")",
-            [
+               AND ($forumsql)",
+            array_merge([
                 'userid' => $userid,
                 'courseid' => $courseid,
                 'state' => nudge::STATE_ACTIVE,
-            ]
+            ], $forumparams)
         );
 
         return $activeforum; // Queue if active forum nudge exists.
@@ -219,6 +215,7 @@ class nudge_rules {
         global $DB;
 
         // Get max queueposition for forum nudges.
+        [$forumsql, $forumparams] = self::get_forum_type_sql('ftype');
         $maxpos = $DB->get_field_sql(
             "SELECT MAX(queueposition)
              FROM {block_nudger_nudges}
@@ -226,17 +223,12 @@ class nudge_rules {
                AND courseid = :courseid
                AND state = :state
                AND queueposition > 0
-               AND (" .
-                implode(' OR ', array_map(
-                    fn($type) => $DB->sql_compare_text('nudgetype') . " = '" . $type . "'",
-                    self::GROUP_FORUM
-                )) .
-            ")",
-            [
+               AND ($forumsql)",
+            array_merge([
                 'userid' => $userid,
                 'courseid' => $courseid,
                 'state' => nudge::STATE_ACTIVE,
-            ]
+            ], $forumparams)
         );
 
         return ($maxpos === false || $maxpos === null) ? 1 : (int)$maxpos + 1;
@@ -282,6 +274,7 @@ class nudge_rules {
     public static function enforce_forum_queue_limit(int $userid, int $courseid): void {
         global $DB;
 
+        [$forumsql1, $forumparams1] = self::get_forum_type_sql('ftype1');
         $queuedcount = $DB->count_records_sql(
             "SELECT COUNT(*)
              FROM {block_nudger_nudges}
@@ -289,21 +282,17 @@ class nudge_rules {
                AND courseid = :courseid
                AND state = :state
                AND queueposition > 0
-               AND (" .
-                implode(' OR ', array_map(
-                    fn($type) => $DB->sql_compare_text('nudgetype') . " = '" . $type . "'",
-                    self::GROUP_FORUM
-                )) .
-            ")",
-            [
+               AND ($forumsql1)",
+            array_merge([
                 'userid' => $userid,
                 'courseid' => $courseid,
                 'state' => nudge::STATE_ACTIVE,
-            ]
+            ], $forumparams1)
         );
 
         if ($queuedcount > self::MAX_QUEUE_SIZE) {
             // Delete oldest queued nudge (lowest timecreated).
+            [$forumsql2, $forumparams2] = self::get_forum_type_sql('ftype2');
             $oldest = $DB->get_record_sql(
                 "SELECT id
                  FROM {block_nudger_nudges}
@@ -311,18 +300,13 @@ class nudge_rules {
                    AND courseid = :courseid
                    AND state = :state
                    AND queueposition > 0
-                   AND (" .
-                    implode(' OR ', array_map(
-                        fn($type) => $DB->sql_compare_text('nudgetype') . " = '" . $type . "'",
-                        self::GROUP_FORUM
-                    )) .
-                ")
+                   AND ($forumsql2)
                  ORDER BY timecreated ASC",
-                [
+                array_merge([
                     'userid' => $userid,
                     'courseid' => $courseid,
                     'state' => nudge::STATE_ACTIVE,
-                ]
+                ], $forumparams2)
             );
 
             if ($oldest) {
@@ -489,6 +473,19 @@ class nudge_rules {
     }
 
     /**
+     * Build parameterized SQL fragment for matching forum nudge types.
+     *
+     * @param string $prefix Named parameter prefix to avoid collisions
+     * @return array [$sql, $params] where $sql is the condition and $params the bound values
+     */
+    private static function get_forum_type_sql(string $prefix = 'ftype'): array {
+        global $DB;
+        [$insql, $params] = $DB->get_in_or_equal(self::GROUP_FORUM, SQL_PARAMS_NAMED, $prefix);
+        $sql = $DB->sql_compare_text('nudgetype') . " $insql";
+        return [$sql, $params];
+    }
+
+    /**
      * Advance forum queue: promote the next queued forum nudge to position 0.
      * Called after a forum nudge is dismissed.
      *
@@ -505,23 +502,19 @@ class nudge_rules {
         }
 
         // Check if any forum nudge is already displayed (position 0).
+        [$forumsql1, $forumparams1] = self::get_forum_type_sql('ftype1');
         $activeforum = $DB->record_exists_sql(
             "SELECT id FROM {block_nudger_nudges}
              WHERE userid = :userid
                AND courseid = :courseid
                AND state = :state
                AND (queueposition = 0 OR queueposition IS NULL)
-               AND (" .
-                implode(' OR ', array_map(
-                    fn($type) => $DB->sql_compare_text('nudgetype') . " = '" . $type . "'",
-                    self::GROUP_FORUM
-                )) .
-            ")",
-            [
+               AND ($forumsql1)",
+            array_merge([
                 'userid' => $userid,
                 'courseid' => $courseid,
                 'state' => nudge::STATE_ACTIVE,
-            ]
+            ], $forumparams1)
         );
 
         if ($activeforum) {
@@ -529,25 +522,21 @@ class nudge_rules {
         }
 
         // Find the next queued forum nudge (lowest queueposition > 0).
+        [$forumsql2, $forumparams2] = self::get_forum_type_sql('ftype2');
         $sql = "SELECT id, queueposition
                 FROM {block_nudger_nudges}
                 WHERE userid = :userid
                   AND courseid = :courseid
                   AND state = :state
                   AND queueposition > 0
-                  AND (" .
-                    implode(' OR ', array_map(
-                        fn($type) => $DB->sql_compare_text('nudgetype') . " = '" . $type . "'",
-                        self::GROUP_FORUM
-                    )) .
-                ")
+                  AND ($forumsql2)
                 ORDER BY queueposition ASC, timecreated ASC";
 
-        $nextnudge = $DB->get_record_sql($sql, [
+        $nextnudge = $DB->get_record_sql($sql, array_merge([
             'userid' => $userid,
             'courseid' => $courseid,
             'state' => nudge::STATE_ACTIVE,
-        ]);
+        ], $forumparams2));
 
         if (!$nextnudge) {
             return false; // Queue is empty.
@@ -585,52 +574,58 @@ class nudge_rules {
             return false; // No space for promotion.
         }
 
-        // Find the next queued nudge (lowest queueposition > 0, oldest first).
-        $sql = "SELECT *
-                FROM {block_nudger_nudges}
-                WHERE userid = :userid
-                  AND courseid = :courseid
-                  AND state = :state
-                  AND queueposition > 0
-                ORDER BY queueposition ASC, timecreated ASC";
+        $attempts = 0;
+        while ($attempts < self::MAX_QUEUE_SIZE) {
+            $attempts++;
 
-        $nextnudge = $DB->get_record_sql($sql, [
-            'userid' => $userid,
-            'courseid' => $courseid,
-            'state' => nudge::STATE_ACTIVE,
-        ]);
+            // Find the next queued nudge (lowest queueposition > 0, oldest first).
+            $sql = "SELECT *
+                    FROM {block_nudger_nudges}
+                    WHERE userid = :userid
+                      AND courseid = :courseid
+                      AND state = :state
+                      AND queueposition > 0
+                    ORDER BY queueposition ASC, timecreated ASC";
 
-        if (!$nextnudge) {
-            return false; // Queue is empty.
-        }
+            $nextnudge = $DB->get_record_sql($sql, [
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'state' => nudge::STATE_ACTIVE,
+            ]);
 
-        // Re-validate trigger conditions before promoting.
-        require_once(__DIR__ . '/../trigger/trigger.php');
-        $triggerclass = "block_nudger\\trigger\\{$nextnudge->nudgetype}";
-
-        if (class_exists($triggerclass)) {
-            try {
-                $trigger = new $triggerclass($userid, $courseid);
-                if (!$trigger->check()) {
-                    // Trigger conditions no longer met - delete and try next.
-                    $DB->delete_records('block_nudger_nudges', ['id' => $nextnudge->id]);
-                    // Recursively try next in queue.
-                    return self::advance_queue($userid, $courseid);
-                }
-            } catch (\Exception $e) {
-                // If trigger validation fails, delete the nudge.
-                $DB->delete_records('block_nudger_nudges', ['id' => $nextnudge->id]);
-                return self::advance_queue($userid, $courseid);
+            if (!$nextnudge) {
+                return false; // Queue is empty.
             }
+
+            // Re-validate trigger conditions before promoting.
+            require_once(__DIR__ . '/../trigger/trigger.php');
+            $triggerclass = "block_nudger\\trigger\\{$nextnudge->nudgetype}";
+
+            if (class_exists($triggerclass)) {
+                try {
+                    $trigger = new $triggerclass($courseid, $userid);
+                    if (!$trigger->check()) {
+                        // Trigger conditions no longer met - delete and try next.
+                        $DB->delete_records('block_nudger_nudges', ['id' => $nextnudge->id]);
+                        continue;
+                    }
+                } catch (\Exception $e) {
+                    // If trigger validation fails, delete the nudge.
+                    $DB->delete_records('block_nudger_nudges', ['id' => $nextnudge->id]);
+                    continue;
+                }
+            }
+
+            // Promote to position 0 (displayed).
+            $DB->update_record('block_nudger_nudges', [
+                'id' => $nextnudge->id,
+                'queueposition' => 0,
+                'timemodified' => time(),
+            ]);
+
+            return true;
         }
 
-        // Promote to position 0 (displayed).
-        $DB->update_record('block_nudger_nudges', [
-            'id' => $nextnudge->id,
-            'queueposition' => 0,
-            'timemodified' => time(),
-        ]);
-
-        return true;
+        return false;
     }
 }

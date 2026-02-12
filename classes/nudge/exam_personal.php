@@ -145,26 +145,7 @@ class exam_personal extends nudge {
         $countdowntext = get_string('exam_personal_countdown_text', 'block_nudger', $daysleft);
 
         // Calculate time since trigger.
-        $then = new \DateTimeImmutable("@$nudgerecord->timecreated");
-        $now = new \DateTimeImmutable("now");
-        $diff = $now->diff($then, true);
-
-        $totalminutes = $diff->days * 24 * 60 + $diff->h * 60 + $diff->i;
-        $totalhours = $diff->days * 24 + $diff->h;
-
-        if ($totalminutes < 60) {
-            $value = $totalminutes;
-            $unit = ($totalminutes == 1) ? 'Minute' : 'Minuten';
-            $triggerdate = $value . ' ' . $unit;
-        } else if ($totalhours < 24) {
-            $value = $totalhours;
-            $unit = ($totalhours == 1) ? 'Stunde' : 'Stunden';
-            $triggerdate = $value . ' ' . $unit;
-        } else {
-            $value = $diff->days;
-            $unit = ($diff->days == 1) ? 'Tag' : 'Tage';
-            $triggerdate = $value . ' ' . $unit;
-        }
+        $triggerdate = parent::format_trigger_date((int)$nudgerecord->timecreated);
 
         $nudgecontext = [
             'nudgeid' => $nudgerecord->id,

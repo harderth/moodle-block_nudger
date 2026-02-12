@@ -335,7 +335,7 @@ final class save_team_agreement_test extends \advanced_testcase {
         accesslib_clear_all_caches_for_unit_testing();
 
         // Execute webservice with specific values.
-        $goal = 'Test goal with special chars: <>&"\'';
+        $goal = 'Test goal with special chars: and umlauts äöü';
         $responsibilities = "Multi-line\nresponsibilities\ntext";
         $nextmeeting = 'Friday at 14:00 (remote)';
         save_team_agreement::execute($group->id, $goal, $responsibilities, $nextmeeting);

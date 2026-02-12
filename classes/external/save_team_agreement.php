@@ -123,17 +123,17 @@ class save_team_agreement extends external_api {
                 VALUE_REQUIRED
             ),
             'goal' => new external_value(
-                PARAM_RAW,
+                PARAM_TEXT,
                 'Team goal',
                 VALUE_REQUIRED
             ),
             'responsibilities' => new external_value(
-                PARAM_RAW,
+                PARAM_TEXT,
                 'Team responsibilities',
                 VALUE_REQUIRED
             ),
             'nextmeeting' => new external_value(
-                PARAM_RAW,
+                PARAM_TEXT,
                 'Next meeting time',
                 VALUE_REQUIRED
             ),

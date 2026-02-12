@@ -161,8 +161,8 @@ abstract class nudge {
     }
 
     /**
-     * Format a timestamp into a human-readable relative time string (German).
-     * Examples: "5 Minuten", "2 Stunden", "3 Tagen"
+     * Format a timestamp into a human-readable relative time string.
+     * Examples: "5 minutes", "2 hours", "3 days"
      *
      * @param int $timecreated Timestamp to format
      * @return string Human readable time difference
@@ -176,17 +176,15 @@ abstract class nudge {
         $totalhours = $diff->days * 24 + $diff->h;
 
         if ($totalminutes < 60) {
-            $value = $totalminutes;
-            $unit = $totalminutes == 1 ? 'Minute' : 'Minuten';
+            $key = $totalminutes == 1 ? 'time_minute_singular' : 'time_minute_plural';
+            return get_string($key, 'block_nudger', $totalminutes);
         } else if ($totalhours < 24) {
-            $value = $totalhours;
-            $unit = $totalhours == 1 ? 'Stunde' : 'Stunden';
+            $key = $totalhours == 1 ? 'time_hour_singular' : 'time_hour_plural';
+            return get_string($key, 'block_nudger', $totalhours);
         } else {
-            $value = $diff->days;
-            $unit = $diff->days == 1 ? 'Tag' : 'Tagen';
+            $key = $diff->days == 1 ? 'time_day_singular' : 'time_day_plural';
+            return get_string($key, 'block_nudger', $diff->days);
         }
-
-        return $value . ' ' . $unit;
     }
 
     /**

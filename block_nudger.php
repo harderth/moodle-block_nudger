@@ -56,10 +56,29 @@ class block_nudger extends block_base {
             return $this->content;
         }
 
+        $infocontext = [
+            'title' => get_string('wrapper_info_title', 'block_nudger'),
+            'sections' => [
+                [
+                    'title' => get_string('wrapper_info_section1_title', 'block_nudger'),
+                    'content' => get_string('wrapper_info_section1_content', 'block_nudger'),
+                ],
+                [
+                    'title' => get_string('wrapper_info_section2_title', 'block_nudger'),
+                    'content' => get_string('wrapper_info_section2_content', 'block_nudger'),
+                ],
+                [
+                    'title' => get_string('wrapper_info_section3_title', 'block_nudger'),
+                    'content' => get_string('wrapper_info_section3_content', 'block_nudger'),
+                ],
+            ],
+        ];
+
         $context = [
             'uniqid' => uniqid(),
             'courseid' => $this->page->course->id,
             'disabled' => \block_nudger\local\nudge_rules::is_disabled($USER->id, $this->page->course->id),
+            'infocontext_json' => json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG),
         ];
         $this->content->text = $OUTPUT->render_from_template('block_nudger/components/wrapper', $context);
         return $this->content;

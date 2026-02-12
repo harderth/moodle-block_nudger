@@ -45,7 +45,22 @@ export function init(uniqid, onInfoClick = null) {
                 });
             }
 
-            await onInfoClick();
+            // Show spinner while modal loads.
+            const icon = infoButton.querySelector('i');
+            if (icon) {
+                icon.className = 'fa fa-spinner fa-spin';
+            }
+            infoButton.disabled = true;
+
+            try {
+                await onInfoClick();
+            } finally {
+                // Restore icon.
+                if (icon) {
+                    icon.className = 'fa fa-circle-info';
+                }
+                infoButton.disabled = false;
+            }
         });
     }
 }

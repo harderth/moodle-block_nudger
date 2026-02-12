@@ -6,6 +6,7 @@
 import Templates from 'core/templates';
 import {getNudges, getTeamAgreement} from "./repository";
 import {openSettingsModal} from 'block_nudger/settings';
+import {openModal} from 'block_nudger/info_modal';
 
 /**
  * Tracks the uniqid given to this nudge wrapper
@@ -18,8 +19,9 @@ let noticeTimer = null;
  * Entrypoint into JavaScript, called by components/wrapper.mustache.
  * @param {string} uniqid
  * @param {int} courseId
+ * @param {Object} infoContext Context data for wrapper info modal
  */
-export async function init(uniqid, courseId) {
+export async function init(uniqid, courseId, infoContext) {
     wrapperid = uniqid;
     courseid = courseId;
 
@@ -38,6 +40,30 @@ export async function init(uniqid, courseId) {
         });
     }
 
+    // Initialize wrapper info button.
+    const infoBtn = document.getElementById('block_nudger_wrapper_info_button');
+    if (infoBtn && infoContext) {
+        infoBtn.addEventListener('click', async(e) => {
+            e.preventDefault();
+
+            // Show spinner while modal loads.
+            const icon = infoBtn.querySelector('i');
+            if (icon) {
+                icon.className = 'fa fa-spinner fa-spin';
+            }
+            infoBtn.style.pointerEvents = 'none';
+
+            try {
+                await openModal('block_nudger_wrapper_info', infoContext);
+            } finally {
+                if (icon) {
+                    icon.className = 'fa fa-circle-info';
+                }
+                infoBtn.style.pointerEvents = '';
+            }
+        });
+    }
+
     // If disabled, don't initialize the rest of the UI.
     if (isDisabled) {
         return;
@@ -51,9 +77,25 @@ export async function init(uniqid, courseId) {
     if (settingsBtn) {
         settingsBtn.addEventListener('click', async(e) => {
             e.preventDefault();
-            // Get current disabled state from wrapper data attribute.
-            const currentlyDisabled = wrapperEl?.dataset?.disabled === 'true' || false;
-            await openSettingsModal(courseid, currentlyDisabled);
+
+            // Show spinner while settings modal loads.
+            const icon = settingsBtn.querySelector('i');
+            if (icon) {
+                icon.className = 'fa fa-spinner fa-spin';
+            }
+            settingsBtn.style.pointerEvents = 'none';
+
+            try {
+                // Get current disabled state from wrapper data attribute.
+                const currentlyDisabled = wrapperEl?.dataset?.disabled === 'true' || false;
+                await openSettingsModal(courseid, currentlyDisabled);
+            } finally {
+                // Restore icon.
+                if (icon) {
+                    icon.className = 'fa fa-gear';
+                }
+                settingsBtn.style.pointerEvents = '';
+            }
         });
     }
 

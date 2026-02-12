@@ -367,7 +367,7 @@ final class nudge_forum_stats_test extends \advanced_testcase {
 
         // Triggerdate should show relative time (hours).
         $this->assertNotEmpty($context['triggerdate']);
-        $this->assertStringContainsString('Stunde', $context['triggerdate']);
+        $this->assertStringContainsString('hour', $context['triggerdate']);
     }
 
     /**
@@ -403,7 +403,7 @@ final class nudge_forum_stats_test extends \advanced_testcase {
 
         // Updated should show minutes.
         $this->assertNotEmpty($context['updated']);
-        $this->assertStringContainsString('Min.', $context['updated']);
+        $this->assertStringContainsString('min', $context['updated']);
     }
 
     /**

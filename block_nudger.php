@@ -125,7 +125,7 @@ class block_nudger extends block_base {
     public function instance_create() {
         global $DB;
         if ($this->instance && !empty($this->instance->id)) {
-            $DB->set_field('block_instances', 'weight', -10, ['id' => $this->instance->id]);
+            $DB->set_field('block_instances', 'defaultweight', -10, ['id' => $this->instance->id]);
         }
         return true;
     }

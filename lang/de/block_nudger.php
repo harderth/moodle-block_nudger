@@ -274,6 +274,7 @@ $string['welcome_back_info_purpose'] = 'Diese Daten helfen dir, nach einer Pause
 $string['welcome_back_no_deadlines'] = 'Keine anstehenden Abgaben - weiter so!';
 $string['welcome_back_open_material'] = 'Öffnen';
 $string['welcome_back_title'] = 'Willkommen zurück, {$a}!';
+$string['wrapper_editing_hint'] = 'Hinweise sind im Bearbeitungsmodus ausgeblendet.';
 $string['wrapper_info_section1_content'] = 'Dieses System zeigt dir personalisierte Hinweise, die dich beim Lernen in diesem Kurs unterstützen sollen. Die Hinweise basieren auf deiner Aktivität im Kurs – zum Beispiel wann du zuletzt den Kurs besucht hast, welche Materialien du bereits angesehen hast oder ob Deadlines bevorstehen.';
 $string['wrapper_info_section1_title'] = 'Was ist „Deine Hinweise"?';
 $string['wrapper_info_section2_content'] = 'Die Hinweise werden automatisch erzeugt, wenn bestimmte Situationen eintreten – etwa nach längerer Abwesenheit oder vor einer Prüfung. Kein Mensch sieht oder bewertet deine individuellen Daten. Die Hinweise sind nur für dich sichtbar.';

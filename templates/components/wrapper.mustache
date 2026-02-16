@@ -54,6 +54,10 @@
 {{^disabled}}
 {{! Normal enabled state - full UI }}
 <div class="block_nudger_wrapper" data-disabled="false">
+    <div class="block_nudger_editing_placeholder">
+        <span class="block_nudger_editing_placeholder_icon">🔧</span>
+        <span class="block_nudger_editing_placeholder_text">{{#str}}wrapper_editing_hint, block_nudger{{/str}}</span>
+    </div>
     <div id="block_nudger_wrapper_header" class="block_nudger_wrapper_header">
         <div id="block_nudger_header_heading" class="block_nudger_wrapper_header_heading">
             <h3>{{#str}}wrapper_title, block_nudger{{/str}}</h3>

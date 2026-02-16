@@ -286,6 +286,7 @@ $string['welcome_back_list_materials_title'] = 'New materials';
 $string['welcome_back_no_deadlines'] = 'No upcoming deadlines - keep it up!';
 $string['welcome_back_open_material'] = 'Open';
 $string['welcome_back_title'] = 'Welcome back, {$a}!';
+$string['wrapper_editing_hint'] = 'Nudges are hidden during editing mode.';
 $string['wrapper_empty_description'] = 'The system is getting to know you. Nudges will appear here automatically when they are relevant to you.';
 $string['wrapper_empty_title'] = 'No current nudges';
 $string['wrapper_info_section1_content'] = 'This system shows you personalised nudges to support your learning in this course. The nudges are based on your course activity – for example when you last visited the course, which materials you have viewed, or whether deadlines are approaching.';

@@ -2579,6 +2579,88 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 
+/* ===================
+   EDITING MODE
+   =================== */
+
+/* Placeholder is hidden by default */
+.block_nudger_editing_placeholder {
+    display: none;
+}
+
+/* In editing mode: strip the outer block card chrome */
+body.editing section.block.block_nudger,
+body.editing .block.card.block_nudger {
+    background: transparent;
+    background-color: transparent;
+    border: none;
+    border-width: 0;
+    box-shadow: none;
+}
+
+/* Restyle the card-body as the visible card container */
+body.editing .block.block_nudger .card-body {
+    display: flex;
+    align-items: center;
+    border: 1px solid #e0e0e0;
+    border-radius: 8px;
+    background: #fff;
+    padding: 12px 16px;
+    box-sizing: border-box;
+}
+
+/* Hide the Moodle block title */
+body.editing .block.block_nudger .card-title {
+    display: none !important;
+}
+
+/* Let the block-controls float naturally in the card row */
+body.editing .block.block_nudger .block-controls {
+    order: 2;
+    float: none;
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* The content area holds our wrapper */
+body.editing .block.block_nudger .card-text.content {
+    order: 1;
+    flex: 1;
+    min-width: 0;
+    margin-top: 0 !important;
+}
+
+/* In editing mode: hide the normal wrapper content, show placeholder */
+body.editing .block_nudger_wrapper_header,
+body.editing .block_nudger_wrapper_content,
+body.editing .block_nudger_notice {
+    display: none !important;
+}
+
+body.editing .block_nudger_wrapper {
+    background: transparent;
+    margin: 0;
+    padding: 0;
+}
+
+body.editing .block_nudger_editing_placeholder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.block_nudger_editing_placeholder_icon {
+    font-size: 1.25rem;
+    flex-shrink: 0;
+    line-height: 1;
+}
+
+.block_nudger_editing_placeholder_text {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1f2937;
+}
+
 /* Body scroll lock */
 body.block_nudger_modal_open {
     overflow: hidden;

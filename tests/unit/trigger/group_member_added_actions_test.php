@@ -20,7 +20,7 @@ use block_nudger\nudge\nudge;
 use block_nudger\trigger\group_member_added;
 
 /**
- * Unit tests for the group_member_added trigger class.
+ * Unit tests for the group_member_added trigger class — getters, trigger_nudge, and isolation.
  *
  * @package    block_nudger
  * @category   test
@@ -28,7 +28,7 @@ use block_nudger\trigger\group_member_added;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\group_member_added
  */
-final class group_member_added_test extends \advanced_testcase {
+final class group_member_added_actions_test extends \advanced_testcase {
     /**
      * Add a user to a group without triggering the event observer.
      *
@@ -47,199 +47,6 @@ final class group_member_added_test extends \advanced_testcase {
         $record->component = '';
         $record->itemid = 0;
         $DB->insert_record('groups_members', $record);
-    }
-
-    /**
-     * Test that check() returns false for invalid groupid (0).
-     *
-     * @covers \block_nudger\trigger\group_member_added::check
-     */
-    public function test_check_returns_false_for_invalid_groupid(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        // Trigger with invalid groupid (0).
-        $trigger = new group_member_added(0, $user->id, $course->id);
-        $this->assertFalse($trigger->check());
-
-        // Trigger with negative groupid.
-        $trigger = new group_member_added(-1, $user->id, $course->id);
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false for invalid userid (0).
-     *
-     * @covers \block_nudger\trigger\group_member_added::check
-     */
-    public function test_check_returns_false_for_invalid_userid(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        // Trigger with invalid userid (0).
-        $trigger = new group_member_added($group->id, 0, $course->id);
-        $this->assertFalse($trigger->check());
-
-        // Trigger with negative userid.
-        $trigger = new group_member_added($group->id, -1, $course->id);
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false for invalid courseid (0).
-     *
-     * @covers \block_nudger\trigger\group_member_added::check
-     */
-    public function test_check_returns_false_for_invalid_courseid(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        // Trigger with invalid courseid (0).
-        $trigger = new group_member_added($group->id, $user->id, 0);
-        $this->assertFalse($trigger->check());
-
-        // Trigger with negative courseid.
-        $trigger = new group_member_added($group->id, $user->id, -1);
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false when group does not exist.
-     *
-     * @covers \block_nudger\trigger\group_member_added::check
-     */
-    public function test_check_returns_false_when_group_not_exists(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        // Trigger with non-existent group id.
-        $nonexistentgroupid = 999999;
-        $trigger = new group_member_added($nonexistentgroupid, $user->id, $course->id);
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false when group belongs to a different course.
-     *
-     * @covers \block_nudger\trigger\group_member_added::check
-     */
-    public function test_check_returns_false_when_group_in_different_course(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $coursea = $generator->create_course();
-        $courseb = $generator->create_course();
-
-        // Create group in course A.
-        $group = $generator->create_group(['courseid' => $coursea->id]);
-
-        // Add user to the group silently.
-        $this->add_group_member_silent($group->id, $user->id);
-
-        // Trigger with course B (different from group's course).
-        $trigger = new group_member_added($group->id, $user->id, $courseb->id);
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false when user is not a member of the group.
-     *
-     * @covers \block_nudger\trigger\group_member_added::check
-     */
-    public function test_check_returns_false_when_user_not_member(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        // User is not added to the group.
-        $trigger = new group_member_added($group->id, $user->id, $course->id);
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false when a create_team nudge already exists for this user/group.
-     *
-     * @covers \block_nudger\trigger\group_member_added::check
-     */
-    public function test_check_returns_false_when_create_team_nudge_exists(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        // Add user to the group silently.
-        $this->add_group_member_silent($group->id, $user->id);
-
-        // Create existing create_team nudge for this user/group.
-        $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'create_team',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_member_added',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $trigger = new group_member_added($group->id, $user->id, $course->id);
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false when a team agreement already exists for this user/group.
-     *
-     * @covers \block_nudger\trigger\group_member_added::check
-     */
-    public function test_check_returns_false_when_team_agreement_exists(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        // Add user to the group silently.
-        $this->add_group_member_silent($group->id, $user->id);
-
-        // Create existing team agreement for this user/group.
-        $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
-            'groupid' => $group->id,
-            'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
-            'nextmeeting' => '',
-            'status' => 'saved',
-            'usermodified' => $user->id,
-            'timecreated' => time(),
-            'timemodified' => time(),
-        ]);
-
-        $trigger = new group_member_added($group->id, $user->id, $course->id);
-        $this->assertFalse($trigger->check());
     }
 
     /**

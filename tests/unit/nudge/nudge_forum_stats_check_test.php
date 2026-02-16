@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Unit tests for the forum_stats nudge class.
+ * Unit tests for the forum_stats nudge class - core checks.
  *
  * @package    block_nudger
  * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
@@ -37,7 +37,7 @@ require_once(__DIR__ . '/../../fixtures/mock_forum_stats_trigger.php');
 use block_nudger\tests\fixtures\mock_forum_stats_trigger;
 
 /**
- * Unit tests for the forum_stats nudge class.
+ * Unit tests for the forum_stats nudge class - core checks.
  *
  * @package    block_nudger
  * @category   test
@@ -45,7 +45,7 @@ use block_nudger\tests\fixtures\mock_forum_stats_trigger;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\forum_stats
  */
-final class nudge_forum_stats_test extends \advanced_testcase {
+final class nudge_forum_stats_check_test extends \advanced_testcase {
     /**
      * Test that get_priority returns NORMAL priority (default).
      *
@@ -258,226 +258,5 @@ final class nudge_forum_stats_test extends \advanced_testcase {
         $this->assertEquals('red', $context['stats'][1]['variant']); // Questions.
         $this->assertEquals('green', $context['stats'][2]['variant']); // Answers.
         $this->assertEquals('orange', $context['stats'][3]['variant']); // Response time.
-    }
-
-    /**
-     * Test that forumurl points to forum or course page.
-     *
-     * @covers \block_nudger\nudge\forum_stats::get_template_data
-     */
-    public function test_forumurl_fallback_to_course(): void {
-        global $DB, $CFG;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Create a forum_stats nudge (no forum in course).
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_stats',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_stats::get_template_data($nudgerecord);
-
-        // Without a forum, should fallback to course page.
-        $this->assertStringContainsString('/course/view.php?id=' . $course->id, $context['forumurl']);
-    }
-
-    /**
-     * Test that forumurl points to forum when forum exists.
-     *
-     * @covers \block_nudger\nudge\forum_stats::get_template_data
-     */
-    public function test_forumurl_with_forum(): void {
-        global $DB, $CFG;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Create a forum in the course.
-        $forumgenerator = $generator->get_plugin_generator('mod_forum');
-        $forum = $forumgenerator->create_instance(['course' => $course->id]);
-
-        // Create a forum_stats nudge.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_stats',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_stats::get_template_data($nudgerecord);
-
-        // With a forum, should point to forum view.
-        $this->assertStringContainsString('/mod/forum/view.php?id=', $context['forumurl']);
-    }
-
-    /**
-     * Test triggerdate formatting shows correct relative time.
-     *
-     * @covers \block_nudger\nudge\forum_stats::get_template_data
-     */
-    public function test_triggerdate_formatting(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Create nudge from 2 hours ago.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_stats',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time() - (2 * HOURSECS),
-            'timemodified' => time() - (2 * HOURSECS),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_stats::get_template_data($nudgerecord);
-
-        // Triggerdate should show relative time (hours).
-        $this->assertNotEmpty($context['triggerdate']);
-        $this->assertStringContainsString('hour', $context['triggerdate']);
-    }
-
-    /**
-     * Test updated field shows correct relative time.
-     *
-     * @covers \block_nudger\nudge\forum_stats::get_template_data
-     */
-    public function test_updated_formatting(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Create nudge from 30 minutes ago.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_stats',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time() - (30 * MINSECS),
-            'timemodified' => time() - (30 * MINSECS),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_stats::get_template_data($nudgerecord);
-
-        // Updated should show minutes.
-        $this->assertNotEmpty($context['updated']);
-        $this->assertStringContainsString('min', $context['updated']);
-    }
-
-    /**
-     * Test that infocontext_json is valid JSON.
-     *
-     * @covers \block_nudger\nudge\forum_stats::get_template_data
-     */
-    public function test_infocontext_json_is_valid(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_stats',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_stats::get_template_data($nudgerecord);
-
-        // Verify JSON is valid and contains expected keys.
-        $decoded = json_decode($context['infocontext_json'], true);
-        $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('data_section', $decoded);
-        $this->assertArrayHasKey('purpose_section', $decoded);
-        $this->assertArrayHasKey('notice_section', $decoded);
-    }
-
-    /**
-     * Test stats with zero values when no forum activity.
-     *
-     * @covers \block_nudger\nudge\forum_stats::get_template_data
-     */
-    public function test_stats_with_no_activity(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_stats',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_stats::get_template_data($nudgerecord);
-
-        // With no activity, stats should be 0 or '-'.
-        $this->assertEquals(0, $context['stats'][0]['value']); // Reads.
-        $this->assertEquals(0, $context['stats'][1]['value']); // Questions.
-        $this->assertEquals(0, $context['stats'][2]['value']); // Answers.
-        $this->assertEquals('-', $context['stats'][3]['value']); // Response time (no data).
     }
 }

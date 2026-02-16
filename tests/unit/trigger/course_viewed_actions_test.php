@@ -20,7 +20,7 @@ use block_nudger\nudge\nudge;
 use block_nudger\trigger\course_viewed;
 
 /**
- * Unit tests for the course_viewed trigger class.
+ * Unit tests for the course_viewed trigger class - actions, getters, isolation, and frequency tests.
  *
  * @package    block_nudger
  * @category   test
@@ -28,7 +28,7 @@ use block_nudger\trigger\course_viewed;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\course_viewed
  */
-final class course_viewed_test extends \advanced_testcase {
+final class course_viewed_actions_test extends \advanced_testcase {
     /**
      * Create a resource (material) in a course.
      *
@@ -72,84 +72,6 @@ final class course_viewed_test extends \advanced_testcase {
         $record->courseid = $courseid;
         $record->timeaccess = $timeaccess;
         $DB->insert_record('user_lastaccess', $record);
-    }
-
-    /**
-     * Test that check() returns false with invalid course or user IDs.
-     *
-     * @covers \block_nudger\trigger\course_viewed::check
-     */
-    public function test_check_returns_false_for_invalid_ids(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        // Test invalid course ID (0).
-        $trigger = new course_viewed(0, $user->id);
-        $this->assertFalse($trigger->check());
-
-        // Test negative course ID.
-        $trigger = new course_viewed(-1, $user->id);
-        $this->assertFalse($trigger->check());
-
-        // Test invalid user ID (0).
-        $trigger = new course_viewed($course->id, 0);
-        $this->assertFalse($trigger->check());
-
-        // Test negative user ID.
-        $trigger = new course_viewed($course->id, -1);
-        $this->assertFalse($trigger->check());
-
-        // Test both IDs invalid.
-        $trigger = new course_viewed(0, 0);
-        $this->assertFalse($trigger->check());
-
-        $trigger = new course_viewed(-5, -10);
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false when an active nudge already exists.
-     *
-     * @covers \block_nudger\trigger\course_viewed::check
-     */
-    public function test_check_returns_false_when_active_nudge_exists(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        // Set current user before creating resources.
-        $this->setUser($user);
-
-        // Set up user last access to make them inactive for >5 days.
-        $lastaccess = time() - (6 * DAYSECS);
-        $this->set_user_last_access($user->id, $course->id, $lastaccess);
-
-        // Create a resource so there is new material.
-        $this->create_resource($course->id);
-
-        // Create an active welcome_back nudge for this user/course.
-        $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'welcome_back',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'course_viewed',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $trigger = new course_viewed($course->id, $user->id);
-
-        // Check should return false because an active nudge already exists.
-        $this->assertFalse($trigger->check());
     }
 
     /**
@@ -257,139 +179,6 @@ final class course_viewed_test extends \advanced_testcase {
         $this->assertNotEmpty($triggeredevents);
         $event = array_values($triggeredevents)[0];
         $this->assertEquals($nudgeid, $event->objectid);
-    }
-
-    /**
-     * Test that check() returns false when there are 0 new materials.
-     *
-     * Requirements: "≥1 neues, ungeöffnetes Material seit letztem Kursbesuch"
-     * Expected: 0 new materials should return false
-     *
-     * This test verifies that the trigger does NOT fire when:
-     * - User is inactive for >5 days (meets inactivity requirement)
-     * - BUT there are no new materials (course is empty)
-     *
-     * @covers \block_nudger\trigger\course_viewed::check
-     */
-    public function test_check_returns_false_without_new_materials(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Set user last access to 6 days ago (meets inactivity requirement).
-        $sixdaysago = time() - (6 * DAYSECS);
-        $this->set_user_last_access($user->id, $course->id, $sixdaysago);
-
-        // Don't create any resources - course is empty.
-        // This means calculate_new_materials_count() will return 0.
-
-        $trigger = new course_viewed($course->id, $user->id);
-
-        // Should return false because there are 0 new materials.
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns true when there is ≥1 new material.
-     *
-     * Requirements: "≥1 neues, ungeöffnetes Material seit letztem Kursbesuch"
-     * Expected: ≥1 new materials should return true (when other conditions are met)
-     *
-     * @covers \block_nudger\trigger\course_viewed::check
-     */
-    public function test_check_returns_true_with_new_materials(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $this->setUser($user);
-
-        // Set user as inactive for 6 days (meets inactivity requirement).
-        $sixdaysago = time() - (6 * DAYSECS);
-        $this->set_user_last_access($user->id, $course->id, $sixdaysago);
-
-        // Create a new resource within the 48h window and after user's last access.
-        $onehourago = time() - HOURSECS;
-        $cm = $this->create_resource($course->id, $onehourago);
-
-        $trigger = new course_viewed($course->id, $user->id);
-
-        // Should return true because:
-        // 1. User inactive for >5 days ✓
-        // 2. At least 1 new material exists ✓
-        // 3. Material is <48h old ✓
-        // 4. Material hasn't been viewed ✓
-        // 5. No active welcome_back nudge exists ✓
-        // 6. Weekly limit not exceeded.
-        $this->assertTrue($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false when user has never accessed the course.
-     *
-     * @covers \block_nudger\trigger\course_viewed::check
-     */
-    public function test_check_returns_false_when_user_never_accessed_course(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        // Set current user before creating resources.
-        $this->setUser($user);
-
-        // Don't create user_lastaccess record - user has never accessed course.
-
-        // Create a resource so there is new material.
-        $this->create_resource($course->id);
-
-        $trigger = new course_viewed($course->id, $user->id);
-
-        // Check should return false because user has never accessed the course.
-        // They're new, not returning.
-        $this->assertFalse($trigger->check());
-    }
-
-    /**
-     * Test that check() returns false when user was recently active.
-     *
-     * @covers \block_nudger\trigger\course_viewed::check
-     */
-    public function test_check_returns_false_when_user_recently_active(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        // Set current user before creating resources.
-        $this->setUser($user);
-
-        // Set up user last access to only 2 days ago (within 5 day threshold).
-        $lastaccess = time() - (2 * DAYSECS);
-        $this->set_user_last_access($user->id, $course->id, $lastaccess);
-
-        // Create a resource so there is new material.
-        $this->create_resource($course->id);
-
-        $trigger = new course_viewed($course->id, $user->id);
-
-        // Check should return false because user hasn't been inactive long enough.
-        $this->assertFalse($trigger->check());
     }
 
     /**
@@ -520,52 +309,6 @@ final class course_viewed_test extends \advanced_testcase {
     }
 
     /**
-     * Test that check() considers only welcome_back nudge type.
-     *
-     * Active nudges of other types should not affect this trigger.
-     *
-     * @covers \block_nudger\trigger\course_viewed::check
-     */
-    public function test_check_not_affected_by_other_nudge_types(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        // Set current user before creating resources.
-        $this->setUser($user);
-
-        // Set up user last access to make them inactive for >5 days.
-        $lastaccess = time() - (6 * DAYSECS);
-        $this->set_user_last_access($user->id, $course->id, $lastaccess);
-
-        // Create a resource so there is new material.
-        $this->create_resource($course->id);
-
-        // Create an active nudge of a different type.
-        $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'next_steps',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'next_steps',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $trigger = new course_viewed($course->id, $user->id);
-
-        // Other nudge type should not affect the check.
-        // The check may still return false due to weekly limit, but not due to the next_steps nudge.
-        // We verify that the trigger can be created and called without errors.
-        $this->assertInstanceOf(course_viewed::class, $trigger);
-    }
-
-    /**
      * Test that check() returns false after max weekly triggers (2x/week).
      *
      * Requirement: Max 2x/Woche frequency limit.
@@ -693,7 +436,7 @@ final class course_viewed_test extends \advanced_testcase {
      * Test that check() ignores other nudge types when counting frequency limit.
      *
      * Requirement: Only welcome_back nudges count toward the 2x/week limit.
-     * Requirements from TESTPLAN.md line 73: "Nur welcome_back zählt"
+     * Requirements from TESTPLAN.md line 73: "Nur welcome_back zaehlt"
      *
      * This test verifies that triggers for other nudge types (next_steps,
      * exam_prep, forum_stats, etc.) do NOT count toward the welcome_back

@@ -538,19 +538,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     margin-bottom: var(--bn-space-md);
 }
 
-.block_nudger_progress_header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: var(--bn-space-xs);
-}
-
-.block_nudger_progress_label {
-    font-size: var(--bn-font-base);
-    font-weight: 500;
-    color: var(--bn-black);
-}
-
 .block_nudger_progress_value {
     font-size: var(--bn-font-base);
     font-weight: 600;
@@ -1770,12 +1757,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     line-height: 1.4;
 }
 
-.block_nudger_avatar {
-    width: 40px;
-    height: 40px;
-    border-radius: var(--bn-radius-full);
-}
-
 /* ===================
    INLINE DETAIL VIEW
    =================== */
@@ -1932,18 +1913,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     color: var(--bn-primary);
 }
 
-/* Legacy class name (for backward compatibility) */
-.block_nudger_checkin_list {
-    font-size: var(--bn-font-base);
-    font-weight: 400;
-    margin: 0.5rem 0 0 1.25rem;
-    padding: 0;
-    list-style-type: disc;
-    color: var(--bn-primary);
-}
-
-.block_nudger_tip_list li,
-.block_nudger_checkin_list li {
+.block_nudger_tip_list li {
     margin-bottom: 0.25rem;
     color: var(--bn-primary);
 }
@@ -2610,8 +2580,8 @@ body.editing .block.block_nudger .card-body {
 }
 
 /* Hide the Moodle block title */
-body.editing .block.block_nudger .card-title {
-    display: none !important;
+body.editing .block.block_nudger .card-body .card-title {
+    display: none;
 }
 
 /* Let the block-controls float naturally in the card row */
@@ -2623,18 +2593,18 @@ body.editing .block.block_nudger .block-controls {
 }
 
 /* The content area holds our wrapper */
-body.editing .block.block_nudger .card-text.content {
+body.editing .block.block_nudger .card-body .card-text.content {
     order: 1;
     flex: 1;
     min-width: 0;
-    margin-top: 0 !important;
+    margin-top: 0;
 }
 
 /* In editing mode: hide the normal wrapper content, show placeholder */
-body.editing .block_nudger_wrapper_header,
-body.editing .block_nudger_wrapper_content,
-body.editing .block_nudger_notice {
-    display: none !important;
+body.editing .block.block_nudger .block_nudger_wrapper_header,
+body.editing .block.block_nudger .block_nudger_wrapper_content,
+body.editing .block.block_nudger .block_nudger_notice {
+    display: none;
 }
 
 body.editing .block_nudger_wrapper {

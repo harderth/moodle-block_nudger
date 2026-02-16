@@ -414,18 +414,48 @@ final class exam_personal_check_test extends \advanced_testcase {
         );
 
         // Test various days outside milestone windows using helper.
-        $this->assert_check_false_at_days($settingsid, 20, $course->id, $user->id,
-            '20 days should be before T-14 window');
-        $this->assert_check_false_at_days($settingsid, 7, $course->id, $user->id,
-            '7 days should be outside both windows');
-        $this->assert_check_false_at_days($settingsid, 12, $course->id, $user->id,
-            '12 days should be just outside T-14 window');
-        $this->assert_check_false_at_days($settingsid, 16, $course->id, $user->id,
-            '16 days should be just outside T-14 window');
-        $this->assert_check_false_at_days($settingsid, 5, $course->id, $user->id,
-            '5 days should be just outside T-3 window');
-        $this->assert_check_false_at_days($settingsid, 1, $course->id, $user->id,
-            '1 day should be below T-3 window');
+        $this->assert_check_false_at_days(
+            $settingsid,
+            20,
+            $course->id,
+            $user->id,
+            '20 days should be before T-14 window'
+        );
+        $this->assert_check_false_at_days(
+            $settingsid,
+            7,
+            $course->id,
+            $user->id,
+            '7 days should be outside both windows'
+        );
+        $this->assert_check_false_at_days(
+            $settingsid,
+            12,
+            $course->id,
+            $user->id,
+            '12 days should be just outside T-14 window'
+        );
+        $this->assert_check_false_at_days(
+            $settingsid,
+            16,
+            $course->id,
+            $user->id,
+            '16 days should be just outside T-14 window'
+        );
+        $this->assert_check_false_at_days(
+            $settingsid,
+            5,
+            $course->id,
+            $user->id,
+            '5 days should be just outside T-3 window'
+        );
+        $this->assert_check_false_at_days(
+            $settingsid,
+            1,
+            $course->id,
+            $user->id,
+            '1 day should be below T-3 window'
+        );
 
         // Test 0 Tage (Pruefungstag).
         $DB->update_record('block_nudger_exam_settings', [

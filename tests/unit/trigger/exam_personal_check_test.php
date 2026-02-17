@@ -38,7 +38,6 @@ final class exam_personal_check_test extends \advanced_testcase {
      *
      * @param int $settingsid The exam settings record ID to update.
      * @param int $daysuntilexam Number of days until exam.
-     * @param exam_personal $trigger The trigger instance (will be re-created).
      * @param int $courseid The course ID.
      * @param int $userid The user ID.
      * @param string $message Assertion message.

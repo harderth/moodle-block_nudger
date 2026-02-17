@@ -137,6 +137,11 @@ class group_activity_reminder extends nudge {
             (int)($nudgerecord->courseid ?? 0)
         );
         $nudgecontext['daysinactive'] = $daysinactive;
+        $nudgecontext['absence_text'] = get_string(
+            'group_activity_reminder_absence_text',
+            'block_nudger',
+            $daysinactive
+        );
 
         // Check-in questions (static text from language strings).
         $nudgecontext['checkin_questions'] = [

@@ -159,6 +159,7 @@ class exam_personal extends nudge {
             'countdown_text' => $countdowntext,
             'countdown_variant' => $countdownvariant,
             'progress' => $progress,
+            'progress_text' => get_string('exam_personal_progress_text', 'block_nudger', (object) $progress),
             'recommended_steps' => $recommendedsteps,
             'pending_items' => $progress['pending_items'],
             'has_pending_items' => !empty($progress['pending_items']),

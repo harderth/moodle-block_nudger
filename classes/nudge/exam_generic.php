@@ -111,6 +111,7 @@ class exam_generic extends nudge {
             'has_no_exam_date' => true,
             'warning_text' => get_string('exam_generic_warning', 'block_nudger'),
             'progress' => $progress,
+            'progress_text' => get_string('exam_generic_progress_text', 'block_nudger', (object) $progress),
             'recommended_steps' => $recommendedsteps,
             'pending_items' => $progress['pending_items'],
             'has_pending_items' => !empty($progress['pending_items']),

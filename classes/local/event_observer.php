@@ -33,6 +33,8 @@ use core\event\course_viewed as course_viewed_event;
 use core\event\course_module_viewed;
 use core\event\course_module_updated as course_module_updated_event;
 use core\event\group_member_added as group_member_added_event;
+use core\event\group_member_removed as group_member_removed_event;
+use block_nudger\nudge\nudge;
 use mod_forum\event\post_created as forum_post_created_event;
 use mod_assign\event\assessable_submitted;
 use stdClass;
@@ -400,5 +402,60 @@ class event_observer {
         $record->timevisible = time();
 
         $DB->insert_record('block_nudger_visibility', $record);
+    }
+
+    /**
+     * React to group_member_removed events.
+     * Deactivates create_team nudges and dismisses team agreements for the removed user.
+     *
+     * @param group_member_removed_event $event
+     * @return void
+     */
+    public static function group_member_removed(group_member_removed_event $event): void {
+        global $DB;
+
+        if (during_initial_install()) {
+            return;
+        }
+        if (!get_config('block_nudger', 'version')) {
+            return;
+        }
+
+        $groupid = (int)($event->objectid ?? 0);
+        $userid = (int)($event->relateduserid ?? 0);
+        $courseid = (int)($event->courseid ?? 0);
+        if ($courseid <= 0 && $groupid > 0) {
+            $courseid = (int)$DB->get_field('groups', 'courseid', ['id' => $groupid]);
+        }
+        if ($groupid <= 0 || $userid <= 0 || $courseid <= 0) {
+            return;
+        }
+
+        // Deactivate any active create_team nudges for this user+group.
+        $DB->set_field_select(
+            'block_nudger_nudges',
+            'state',
+            nudge::STATE_INACTIVE,
+            'userid = :userid AND groupid = :groupid AND nudgetype = :nudgetype AND state = :state',
+            [
+                'userid' => $userid,
+                'groupid' => $groupid,
+                'nudgetype' => 'create_team',
+                'state' => nudge::STATE_ACTIVE,
+            ]
+        );
+
+        // Dismiss the team agreement for this user+group.
+        $DB->set_field_select(
+            'block_nudger_team_agreements',
+            'status',
+            'dismissed',
+            'userid = :userid AND groupid = :groupid AND status = :status',
+            [
+                'userid' => $userid,
+                'groupid' => $groupid,
+                'status' => 'saved',
+            ]
+        );
     }
 }

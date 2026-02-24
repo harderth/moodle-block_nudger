@@ -182,6 +182,10 @@ class read_team_agreement extends external_api {
 
         $fallback = self::get_latest_agreement_group($userid);
         if ($fallback) {
+            // Verify the user is still a member of the fallback group.
+            if (!groups_is_member($fallback->groupid, $userid)) {
+                return null;
+            }
             return [
                 'groupid' => (int)$fallback->groupid,
                 'courseid' => (int)$fallback->courseid,

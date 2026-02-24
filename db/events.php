@@ -55,4 +55,9 @@ $observers = [
         'callback' => '\block_nudger\local\event_observer::course_module_updated',
         'priority' => 9999,
     ],
+    [
+        'eventname' => '\core\event\group_member_removed',
+        'callback' => '\block_nudger\local\event_observer::group_member_removed',
+        'priority' => 9999,
+    ],
 ];

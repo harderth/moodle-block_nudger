@@ -143,12 +143,19 @@ class create_team extends nudge {
             $agreement = $DB->get_record('block_nudger_team_agreements', ['groupid' => $nudgerecord->groupid]);
         }
 
-        $nudgecontext['goal'] = $agreement->goal ?? '';
-        $nudgecontext['responsibilities'] = $agreement->responsibilities ?? '';
-        [$meetingvalue, $meetingdisplay] = self::normalize_next_meeting($agreement->nextmeeting ?? '');
+        $nudgecontext['notes'] = ($agreement && !empty($agreement->notes)) ? $agreement->notes : '';
+        [$meetingvalue, $meetingdisplay] = self::normalize_next_meeting(
+            ($agreement && !empty($agreement->nextmeeting)) ? $agreement->nextmeeting : ''
+        );
         $nudgecontext['next_meeting_value'] = $meetingvalue;
         $nudgecontext['next_meeting_display'] = $meetingdisplay;
         $nudgecontext['next_meeting_suggestion'] = self::get_next_meeting_suggestion();
+        $nudgecontext['visible_hint'] = get_string('create_team_visible_hint', 'block_nudger');
+
+        $nudgecontext['last_edited_text'] = '';
+        if ($agreement && !empty($agreement->last_edited_by)) {
+            $nudgecontext['last_edited_text'] = \block_nudger\external\read_team_agreement::format_last_edited_text($agreement);
+        }
 
         // Add info modal context.
         $infocontext = self::get_info_context();
@@ -266,12 +273,15 @@ class create_team extends nudge {
             return ['', ''];
         }
 
-        $timestamp = strtotime($raw);
+        // Normalize datetime-local format (2026-03-15T14:30 → 2026-03-15 14:30).
+        $normalized = str_replace('T', ' ', $raw);
+        $timestamp = strtotime($normalized);
         if (!$timestamp) {
             return ['', $raw];
         }
 
-        $value = userdate($timestamp, '%Y-%m-%dT%H:%M');
+        // Use date() instead of userdate() — datetime-local inputs require zero-padded ISO format.
+        $value = date('Y-m-d\TH:i', $timestamp);
         $display = self::format_meeting_display($timestamp);
 
         return [$value, $display];

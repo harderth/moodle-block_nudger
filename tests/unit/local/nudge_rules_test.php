@@ -639,26 +639,6 @@ final class nudge_rules_test extends \advanced_testcase {
     }
 
     /**
-     * Test clear_forum_cooldown resets cooldown.
-     *
-     * @covers \block_nudger\local\nudge_rules::clear_forum_cooldown
-     */
-    public function test_clear_forum_cooldown(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $this->setUser($user);
-
-        nudge_rules::set_forum_cooldown($user->id, $course->id);
-        $this->assertTrue(nudge_rules::has_forum_cooldown($user->id, $course->id));
-
-        nudge_rules::clear_forum_cooldown($user->id, $course->id);
-        $this->assertFalse(nudge_rules::has_forum_cooldown($user->id, $course->id));
-    }
-
-    /**
      * Test forum cooldown is scoped to course.
      *
      * @covers \block_nudger\local\nudge_rules::has_forum_cooldown
@@ -777,112 +757,6 @@ final class nudge_rules_test extends \advanced_testcase {
 
         nudge_rules::set_disabled($user->id, $course->id, false);
         $this->assertFalse(nudge_rules::is_disabled($user->id, $course->id));
-    }
-
-    /**
-     * Test clear_disabled resets to false.
-     *
-     * @covers \block_nudger\local\nudge_rules::clear_disabled
-     */
-    public function test_clear_disabled(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $this->setUser($user);
-
-        nudge_rules::set_disabled($user->id, $course->id, true);
-        $this->assertTrue(nudge_rules::is_disabled($user->id, $course->id));
-
-        nudge_rules::clear_disabled($user->id, $course->id);
-        $this->assertFalse(nudge_rules::is_disabled($user->id, $course->id));
-    }
-
-    // -------------------------------------------------------------------------
-    // 11. advance_forum_queue()
-    // -------------------------------------------------------------------------
-
-    /**
-     * Test advance_forum_queue returns false when cooldown is active.
-     *
-     * @covers \block_nudger\local\nudge_rules::advance_forum_queue
-     */
-    public function test_advance_forum_queue_false_cooldown(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $this->setUser($user);
-
-        // Set cooldown.
-        nudge_rules::set_forum_cooldown($user->id, $course->id);
-
-        // Queue a forum nudge.
-        $this->insert_nudge($user->id, $course->id, 'forum_stats', ['queueposition' => 1]);
-
-        $this->assertFalse(nudge_rules::advance_forum_queue($user->id, $course->id));
-    }
-
-    /**
-     * Test advance_forum_queue returns false when a forum nudge is already displayed.
-     *
-     * @covers \block_nudger\local\nudge_rules::advance_forum_queue
-     */
-    public function test_advance_forum_queue_false_forum_displayed(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $this->setUser($user);
-
-        // Forum nudge displayed.
-        $this->insert_nudge($user->id, $course->id, 'forum_stats', ['queueposition' => 0]);
-        // Queued forum nudge.
-        $this->insert_nudge($user->id, $course->id, 'forum_activity', ['queueposition' => 1]);
-
-        $this->assertFalse(nudge_rules::advance_forum_queue($user->id, $course->id));
-    }
-
-    /**
-     * Test advance_forum_queue promotes next queued nudge.
-     *
-     * @covers \block_nudger\local\nudge_rules::advance_forum_queue
-     */
-    public function test_advance_forum_queue_promotes(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $this->setUser($user);
-
-        // No displayed forum nudge, no cooldown.
-        $queuedid = $this->insert_nudge($user->id, $course->id, 'forum_stats', ['queueposition' => 1]);
-
-        $this->assertTrue(nudge_rules::advance_forum_queue($user->id, $course->id));
-
-        $record = $DB->get_record('block_nudger_nudges', ['id' => $queuedid]);
-        $this->assertEquals(0, (int)$record->queueposition);
-    }
-
-    /**
-     * Test advance_forum_queue returns false when queue is empty.
-     *
-     * @covers \block_nudger\local\nudge_rules::advance_forum_queue
-     */
-    public function test_advance_forum_queue_false_empty(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $this->setUser($user);
-
-        $this->assertFalse(nudge_rules::advance_forum_queue($user->id, $course->id));
     }
 
     // -------------------------------------------------------------------------
@@ -1039,12 +913,38 @@ final class nudge_rules_test extends \advanced_testcase {
         $this->assertTrue(nudge_rules::has_forum_cooldown($user->id, $course->id));
         $this->assertFalse(nudge_rules::has_cooldown($user->id, $course->id));
 
-        // Set only global cooldown and clear forum.
-        nudge_rules::clear_forum_cooldown($user->id, $course->id);
+        // Set only global cooldown and expire forum cooldown.
+        set_user_preference("block_nudger_forum_cooldown_{$course->id}", time() - 1, $user->id);
         nudge_rules::set_cooldown($user->id, $course->id);
 
         $this->assertFalse(nudge_rules::has_forum_cooldown($user->id, $course->id));
         $this->assertTrue(nudge_rules::has_cooldown($user->id, $course->id));
+    }
+
+    /**
+     * Test advance_queue does not double-promote an already-promoted nudge.
+     *
+     * @covers \block_nudger\local\nudge_rules::advance_queue
+     */
+    public function test_advance_queue_already_promoted_nudge(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $this->setUser($user);
+
+        // Nudge with nonexistent trigger class -> direct promotion (no trigger check).
+        $queuedid = $this->insert_nudge($user->id, $course->id, 'test_nonexistent', ['queueposition' => 1]);
+
+        // First call should promote.
+        $this->assertTrue(nudge_rules::advance_queue($user->id, $course->id));
+        $record = $DB->get_record('block_nudger_nudges', ['id' => $queuedid]);
+        $this->assertEquals(0, (int)$record->queueposition);
+
+        // Second call — nothing left to promote.
+        $this->assertFalse(nudge_rules::advance_queue($user->id, $course->id));
     }
 
     /**

@@ -35,7 +35,7 @@ Feature: Next steps nudge action logging
       | assign   | C1     | assign1  | Test Assignment | ## +3 days ## |
     And I am on the "Course 1" course page logged in as student1
     And ".block_nudger_nudge--next_steps" "css_element" should exist
-    When I click on "Show assignment" "link" in the ".block_nudger" "css_element"
+    When I click on "Open" "link" in the ".block_nudger" "css_element"
     And I wait until the page is ready
     Then a nudge action "primary_click" should be logged for user "student1"
     And a nudge action "primary_click" for nudge type "next_steps" should be logged for user "student1"

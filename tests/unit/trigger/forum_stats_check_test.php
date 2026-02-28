@@ -75,7 +75,6 @@ final class forum_stats_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\forum_stats::check
      */
     public function test_check_returns_false_for_inactive_forum(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

@@ -17,8 +17,8 @@ import {init as initHeader} from 'block_nudger/nudge/nudge_header';
  * Initialize the lecture_active nudge.
  *
  * @param {string} uniqid - Unique identifier for this nudge instance
- * @param {number} nudgeid - Database ID of the nudge (unused but required by interface)
- * @param {number} courseid - Course ID (unused but required by interface)
+ * @param {number} nudgeid - Database ID of the nudge
+ * @param {number} courseid - Course ID
  * @param {Object} infoContext - Context data for info modal (from PHP)
  */
 export function init(uniqid, nudgeid, courseid, infoContext) {
@@ -33,20 +33,11 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
         await openModal(`block_nudger_info_modal_lecture_active-${uniqid}`, infoContext);
     });
 
-    // Track clicks on forum and discussion links.
-    const forumLink = container.querySelector('a[href*="forum/view"]');
+    // Track clicks on forum link.
+    const forumLink = container.querySelector('.block_nudger_btn--primary');
     if (forumLink) {
         forumLink.addEventListener('click', () => {
             trackNudgeAction(parseInt(nudgeid), 'primary_click', 'forum').catch(() => {
-                // Intentionally ignore tracking errors.
-            });
-        });
-    }
-
-    const discussionLink = container.querySelector('a[href*="discuss"]');
-    if (discussionLink) {
-        discussionLink.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'discussion').catch(() => {
                 // Intentionally ignore tracking errors.
             });
         });

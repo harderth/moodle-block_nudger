@@ -105,7 +105,6 @@ final class early_questions_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\early_questions::check
      */
     public function test_check_returns_false_when_user_has_forum_posts(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

@@ -23,7 +23,7 @@
 
 import Templates from 'core/templates';
 import {get_string as getString} from 'core/str';
-import {updateUserSettings} from './repository';
+import {updateUserSettings, getHiddenNudgeTypes, unhideNudgeType} from './repository';
 import Notification from 'core/notification';
 
 /**
@@ -40,8 +40,8 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     // Convert disabled state to enabled state for positive logic UI.
     const currentlyEnabled = !currentlyDisabled;
 
-    // Fetch all language strings in parallel to avoid sequential network roundtrips.
-    const [title, toggleActive, toggleInactive, hintDeactivate, hintActivate, explanation, saveText] =
+    // Fetch all language strings and hidden types in parallel.
+    const [title, toggleActive, toggleInactive, hintDeactivate, hintActivate, explanation, saveText, hiddenTypes] =
         await Promise.all([
             getString('pluginname', 'block_nudger'),
             getString('settings_toggle_active', 'block_nudger'),
@@ -50,6 +50,7 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
             getString('settings_toggle_hint_activate', 'block_nudger'),
             getString('settings_enable_explanation', 'block_nudger'),
             getString('settings_done', 'block_nudger'),
+            getHiddenNudgeTypes(courseid).catch(() => []),
         ]);
 
     /* eslint-disable camelcase */
@@ -61,6 +62,7 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
         explanation: explanation,
         save_text: saveText,
         enabled: currentlyEnabled,
+        hidden_types: hiddenTypes.length > 0 ? {types: hiddenTypes} : null,
     };
     /* eslint-enable camelcase */
 
@@ -110,6 +112,34 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
         btn.addEventListener('click', () => {
             modal.style.display = 'none';
             wrapper.remove();
+        });
+    });
+
+    // Unhide handlers for hidden nudge types.
+    const unhideButtons = modal.querySelectorAll('[data-action="unhide"]');
+    unhideButtons.forEach(btn => {
+        btn.addEventListener('click', async() => {
+            const nudgetype = btn.dataset.nudgetype;
+            btn.disabled = true;
+            try {
+                await unhideNudgeType(nudgetype, courseid);
+                // Remove the row from the modal.
+                const row = btn.closest('.block_nudger_hidden_type_row');
+                if (row) {
+                    row.remove();
+                }
+                // If no more hidden types, show empty message.
+                const container = modal.querySelector('.block_nudger_hidden_types');
+                if (container && !container.querySelector('.block_nudger_hidden_type_row')) {
+                    container.innerHTML = '<p class="block_nudger_hidden_types_empty">' +
+                        container.closest('.block_nudger_modal_body')
+                            .querySelector('.block_nudger_hidden_types_empty')?.textContent ||
+                        'No hidden notification types' + '</p>';
+                }
+            } catch (error) {
+                btn.disabled = false;
+                Notification.exception(error);
+            }
         });
     });
 

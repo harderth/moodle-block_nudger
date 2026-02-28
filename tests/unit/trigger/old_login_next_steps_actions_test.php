@@ -79,8 +79,6 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
      * @return \stdClass The created course module
      */
     private function create_resource(int $courseid, ?int $timemodified = null): \stdClass {
-        global $DB;
-
         $generator = $this->getDataGenerator();
         if ($timemodified === null) {
             $timemodified = time();
@@ -187,7 +185,6 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -237,7 +234,6 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_true_when_welcome_back_deactivated_previous_session(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

@@ -164,7 +164,6 @@ final class lecture_active_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\lecture_active::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

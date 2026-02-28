@@ -5,12 +5,11 @@
     * uniqid - Unique identifier
     * nudgeid - Database ID
     * nudgetype - "forum_activity"
-    * title - "Du nutzt das Forum sehr aktiv!"
+    * title - "Deine Foren-Aktivität"
     * icon - Speech bubble emoji
     * triggerdate - "X Minuten/Stunden/Tage"
-    * stats_prefix - "In X Wochen hast du"
-    * reads - Number of reads
-    * reads_suffix - "Beitrag(e) gelesen."
+    * stats_text - Anonymized stats text ("Du hast in X Wochen mehrere Beiträge gelesen.")
+    * disclaimer - Data disclaimer text
     * question - "Möchtest du auch etwas beitragen?"
     * options - Array of list items with icon, title, url
     * forumurl - URL to course forum
@@ -21,13 +20,11 @@
         "nudgeid": 1,
         "courseid": 2,
         "nudgetype": "forum_activity",
-        "title": "Du nutzt das Forum sehr aktiv!",
+        "title": "Deine Foren-Aktivität",
         "icon": "💬",
         "triggerdate": "5 Minuten",
-        "stats_prefix": "In 4 Wochen hast du",
-        "reads": 25,
-        "reads_label": "Beiträge",
-        "reads_suffix": "gelesen.",
+        "stats_text": "Du hast in 4 Wochen mehrere Beiträge gelesen.",
+        "disclaimer": "Hinweis: Es werden nur Moodle-interne Zugriffe erfasst.",
         "question": "Möchtest du auch etwas beitragen?",
         "options": [
             {"icon": "✍️", "title": "Eigene Frage stellen", "url": "/mod/forum/post.php?forum=1"},
@@ -46,13 +43,13 @@
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
-        <div class="block_nudger_nudge_praise">
-            {{stats_prefix}}
-            <span class="block_nudger_nudge_post_count">{{reads}} {{reads_label}}</span>
-            {{reads_suffix}}
+        <div class="block_nudger_nudge_intro">
+            {{{stats_text}}} {{question}}
         </div>
 
-        <div class="block_nudger_nudge_question">{{question}}</div>
+        <div class="block_nudger_nudge_disclaimer">
+            {{disclaimer}}
+        </div>
 
         <div class="block_nudger_listitem_container">
             {{#options}}
@@ -65,15 +62,13 @@
                         <div class="block_nudger_listitem_title">{{title}}</div>
                     </div>
                     <div class="block_nudger_listitem_meta">
-                        <span class="block_nudger_listitem_chevron">
-                            <i class="fa fa-chevron-right"></i>
+                        <span class="block_nudger_listitem_open">
+                            {{#str}}forum_activity_open_link, block_nudger{{/str}}
                         </span>
                     </div>
                 </a>
             {{/options}}
         </div>
-
-        <div class="block_nudger_divider"></div>
 
         <div class="block_nudger_button_row">
             <a href="{{forumurl}}"
@@ -84,6 +79,7 @@
             </a>
         </div>
     </div>
+    {{>block_nudger/components/nudge_footer}}
 </div>
 {{#js}}
 require(['block_nudger/nudge/forum_activity'], function(module) {

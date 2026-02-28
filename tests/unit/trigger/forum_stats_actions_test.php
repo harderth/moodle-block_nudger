@@ -100,7 +100,6 @@ final class forum_stats_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\forum_stats::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -138,7 +137,6 @@ final class forum_stats_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\forum_stats::check
      */
     public function test_is_forum_active_threshold(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -194,25 +192,5 @@ final class forum_stats_actions_test extends \advanced_testcase {
         $trigger = new forum_stats($course->id, $user->id);
 
         $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Helper method to create an active forum with 3+ posts.
-     *
-     * @param \testing_data_generator $generator
-     * @param object $course
-     * @param object $user
-     * @return object The created forum
-     */
-    private function create_active_forum($generator, $course, $user) {
-        $forum = $generator->create_module('forum', ['course' => $course->id]);
-        $forumgenerator = $generator->get_plugin_generator('mod_forum');
-
-        // Create 3 discussions (3 posts total - initial posts).
-        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $user->id]);
-        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $user->id]);
-        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $user->id]);
-
-        return $forum;
     }
 }

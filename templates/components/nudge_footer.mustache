@@ -1,0 +1,23 @@
+{{!
+    @template block_nudger/components/nudge_footer
+
+    Nudge footer with permanently hide button.
+
+    Context variables required for this template:
+    * nudgetype - The type of the nudge
+    * courseid - The course ID
+
+    Example context (json):
+    {
+        "nudgetype": "welcome_back",
+        "courseid": 2
+    }
+}}
+<div class="block_nudger_nudge_footer">
+    <button class="block_nudger_btn block_nudger_btn--link block_nudger_hide_permanently"
+            type="button"
+            data-nudgetype="{{nudgetype}}"
+            data-courseid="{{courseid}}">
+        {{#str}}hide_permanently, block_nudger{{/str}}
+    </button>
+</div>

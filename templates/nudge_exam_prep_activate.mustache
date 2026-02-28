@@ -33,7 +33,6 @@
     * phase - 1 or 2
     * is_phase1, is_phase2 - Boolean flags for phase-specific rendering
     * info_box_text - Phase-specific info message
-    * info_box_variant - 'blue' or 'orange'
 
     Example context (json):
     {
@@ -48,11 +47,7 @@
         "phase": 1,
         "is_phase1": true,
         "is_phase2": false,
-        "tip_box": {
-            "variant": "blue",
-            "icon": "💡",
-            "content": "Gib deinen Prüfungstermin ein, um personalisierte Tipps zu erhalten."
-        },
+        "info_box_text": "Gib deinen Prüfungstermin ein, um personalisierte Tipps zu erhalten.",
         "infocontext_json": "{}"
     }
 }}
@@ -68,15 +63,10 @@
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
-        {{! Info Box - Blue (Phase 1) or Orange (Phase 2) }}
-        {{#tip_box}}
-        <div class="block_nudger_tip_box block_nudger_tip_box--{{variant}}">
-            <div class="block_nudger_tip_icon">{{icon}}</div>
-            <div class="block_nudger_tip_content">
-                <div class="block_nudger_tip_text">{{{content}}}</div>
-            </div>
+        {{! Info text }}
+        <div class="block_nudger_nudge_intro">
+            {{{info_box_text}}}
         </div>
-        {{/tip_box}}
 
         {{! Form Section }}
         <form class="block_nudger_form">
@@ -113,19 +103,14 @@
             </div>
         </form>
 
-        {{! Lightbulb Hint }}
-        <div class="block_nudger_hint_box">
-            <span class="block_nudger_hint_icon">&#x1F4A1;</span>
-            <span class="block_nudger_hint_text">
-                {{#str}}exam_prep_activate_hint, block_nudger{{/str}}
-            </span>
+        {{! Hint }}
+        <div class="block_nudger_nudge_note">
+            {{#str}}exam_prep_activate_hint, block_nudger{{/str}}
         </div>
-
-        <div class="block_nudger_divider"></div>
 
         {{! Buttons }}
         <div class="block_nudger_button_row block_nudger_button_row--stack">
-            <button class="block_nudger_btn" type="button" data-action="save">
+            <button class="block_nudger_btn block_nudger_btn--primary" type="button" data-action="save">
                 {{#str}}exam_prep_activate_save, block_nudger{{/str}}
             </button>
             <button class="block_nudger_btn block_nudger_btn--secondary" type="button" data-action="later">
@@ -133,6 +118,7 @@
             </button>
         </div>
     </div>
+    {{>block_nudger/components/nudge_footer}}
 </div>
 
 {{#js}}

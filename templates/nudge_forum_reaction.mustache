@@ -5,14 +5,14 @@
     * uniqid - Unique identifier
     * nudgeid - Database ID
     * nudgetype - "forum_reaction"
-    * title - "Du hast diese Frage bereits Xx gelesen."
+    * title - Anonymized title (no view count)
     * icon - Eyes emoji
     * triggerdate - "X Minuten/Stunden/Tage"
     * motivation - Motivation sentence
     * entry_title - "Einfache Einstiegspunkte"
     * entry_points - Array of entry point strings
+    * preview - Object with label, title, excerpt (or false)
     * discussionurl - URL to the discussion
-    * askurl - URL to create a new discussion
 
     Example context (json):
     {
@@ -20,14 +20,14 @@
         "nudgeid": 1,
         "courseid": 2,
         "nudgetype": "forum_reaction",
-        "title": "Du hast diese Frage bereits 3x gelesen.",
+        "title": "You have read this question multiple times.",
         "icon": "👀",
         "triggerdate": "5 Minuten",
         "motivation": "Vielleicht kannst du helfen?",
         "entry_title": "Einfache Einstiegspunkte",
         "entry_points": ["Eigene Erfahrung teilen", "Frage stellen"],
+        "preview": {"label": "QUESTION", "title": "How does X work?", "excerpt": "I have been trying to..."},
         "discussionurl": "/mod/forum/discuss.php?d=123",
-        "askurl": "/mod/forum/post.php?forum=1",
         "infocontext_json": "{}"
     }
 }}
@@ -40,7 +40,14 @@
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
-        <div class="block_nudger_nudge_reading_count">{{motivation}}</div>
+        <div class="block_nudger_nudge_intro">{{motivation}}</div>
+
+        {{#preview}}
+        <div class="block_nudger_preview_card">
+            <div class="block_nudger_preview_title">{{title}}</div>
+            <div class="block_nudger_preview_excerpt">{{excerpt}}</div>
+        </div>
+        {{/preview}}
 
         <div class="block_nudger_recommended_steps">
             <h4 class="block_nudger_recommended_steps_title">{{entry_title}}</h4>
@@ -51,23 +58,16 @@
             </ul>
         </div>
 
-        <div class="block_nudger_divider"></div>
-
-        <div class="block_nudger_button_row block_nudger_button_row--stack">
+        <div class="block_nudger_button_row">
             <a href="{{discussionurl}}"
                class="block_nudger_btn block_nudger_btn--primary"
                target="_blank"
                rel="noopener">
                 {{#str}}forum_reaction_primary, block_nudger{{/str}}
             </a>
-            <a href="{{askurl}}"
-               class="block_nudger_btn block_nudger_btn--secondary"
-               target="_blank"
-               rel="noopener">
-                {{#str}}forum_reaction_secondary, block_nudger{{/str}}
-            </a>
         </div>
     </div>
+    {{>block_nudger/components/nudge_footer}}
 </div>
 
 {{#js}}

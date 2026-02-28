@@ -66,8 +66,14 @@ class check_group_inactivity extends scheduled_task {
 
         $checkedgroups = 0;
         $triggerednudges = 0;
+        $starttime = time();
 
         foreach ($groups as $group) {
+            if (time() - $starttime > 3000) {
+                mtrace("Timeout reached after 50 minutes, stopping gracefully. Checked {$checkedgroups}/" .
+                    count($groups) . " groups.");
+                break;
+            }
             $result = $this->check_group($group->groupid, $group->courseid);
             $checkedgroups++;
             $triggerednudges += $result;

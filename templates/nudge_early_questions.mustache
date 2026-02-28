@@ -65,15 +65,10 @@
             </ul>
         </div>
 
-        {{! Motivation/Question Box (blue tip box) }}
-        <div class="block_nudger_tip_box block_nudger_tip_box--blue">
-            <div class="block_nudger_tip_icon">💬</div>
-            <div class="block_nudger_tip_content">
-                <div class="block_nudger_tip_text">{{{motivation}}}</div>
-            </div>
+        {{! No question note }}
+        <div class="block_nudger_nudge_note">
+            {{#str}}early_questions_no_question, block_nudger{{/str}}
         </div>
-
-        <div class="block_nudger_divider"></div>
 
         {{! Action Buttons }}
         <div class="block_nudger_button_row block_nudger_button_row--stack">
@@ -95,6 +90,7 @@
             {{/has_teacher}}
         </div>
     </div>
+    {{>block_nudger/components/nudge_footer}}
 </div>
 
 {{#js}}

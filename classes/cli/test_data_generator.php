@@ -363,14 +363,46 @@ class test_data_generator {
         test_data_cleaner::cleanup_user_forum_posts($userid, $courseid, $logger);
 
         $forum = entity_creator::ensure_forum_exists($courseid, $logger);
-        forum_activity_creator::create_forum_activity($forum, $courseid, 2, 5, 3, $logger);
+
+        // Create a separate replier user (must differ from target user for green items).
+        // Enrol as student so the stats queries (which filter by student role) count the posts.
+        $replier = entity_creator::create_test_user('nudge_replier', $logger);
+        entity_creator::enrol_user($replier->id, $courseid, 'student', $logger);
+
         forum_activity_creator::create_log_entries($userid, $courseid, 'mod_forum', 'viewed', 5, 7, $logger);
+
+        // Student discussions for stats (questions + answers + response time).
+        // Replier (student) asks questions, target user answers some.
+        $statsdiscussions = forum_activity_creator::create_user_discussions(
+            $forum,
+            $courseid,
+            $replier->id,
+            $userid,
+            3,
+            2,
+            $logger
+        );
+
+        // User's own discussions for the relevant section:
+        // 2 answered by replier (green items) + 2 unanswered (aggregated orange item).
+        $discussions = forum_activity_creator::create_user_discussions(
+            $forum,
+            $courseid,
+            $userid,
+            $replier->id,
+            2,
+            2,
+            $logger
+        );
 
         return [
             'forum_id' => $forum->id,
-            'forum_posts' => 5,
+            'replier_id' => $replier->id,
+            'student_questions' => count($statsdiscussions['answered']) + count($statsdiscussions['unanswered']),
+            'student_answered' => count($statsdiscussions['answered']),
             'user_views' => 5,
-            'user_posts' => 0,
+            'answered_discussions' => count($discussions['answered']),
+            'unanswered_discussions' => count($discussions['unanswered']),
         ];
     }
 

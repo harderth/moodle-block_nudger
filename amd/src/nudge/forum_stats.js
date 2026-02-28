@@ -17,7 +17,6 @@
  * Forum Stats Nudge (6) JavaScript module.
  *
  * Handles user interactions for the forum statistics nudge.
- * No special interaction needed - dismiss is handled by nudge_header partial.
  *
  * @module     block_nudger/nudge/forum_stats
  * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
@@ -57,4 +56,14 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
             });
         });
     }
+
+    // Track clicks on relevant discussion links.
+    const relevantLinks = container.querySelectorAll('.block_nudger_relevant_link');
+    relevantLinks.forEach((link) => {
+        link.addEventListener('click', () => {
+            trackNudgeAction(parseInt(nudgeid), 'relevant_click', 'forum').catch(() => {
+                // Intentionally ignore tracking errors.
+            });
+        });
+    });
 }

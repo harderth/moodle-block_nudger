@@ -5,6 +5,7 @@
 
 import Templates from 'core/templates';
 import {getNudges, getTeamAgreement} from "./repository";
+import Notification from 'core/notification';
 import {openSettingsModal} from 'block_nudger/settings';
 import {openModal} from 'block_nudger/info_modal';
 
@@ -163,8 +164,7 @@ export async function refreshTeamAgreement() {
         const {html, js} = await Templates.renderForPromise('block_nudger/components/team_agreement', data, undefined);
         Templates.appendNodeContents(agreementarea, html, js);
     } catch (error) {
-        // eslint-disable-next-line no-console
-        console.error('[block_nudger] Error loading team agreement:', error);
+        Notification.exception(error);
     }
 }
 

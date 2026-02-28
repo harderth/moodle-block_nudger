@@ -88,8 +88,6 @@ final class nudge_lecture_active_actions_test extends \advanced_testcase {
         $this->assertArrayHasKey('teachername', $context);
         $this->assertArrayHasKey('hourssince', $context);
         $this->assertArrayHasKey('forumurl', $context);
-        $this->assertArrayHasKey('discussionurl', $context);
-        $this->assertArrayHasKey('showdiscussionbutton', $context);
         $this->assertArrayHasKey('infocontext_json', $context);
 
         $this->assertEquals($nudgeid, $context['nudgeid']);
@@ -186,7 +184,7 @@ final class nudge_lecture_active_actions_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\lecture_active::get_template_data
      */
     public function test_forumurl_with_forum(): void {
-        global $DB, $CFG;
+        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -232,7 +230,7 @@ final class nudge_lecture_active_actions_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\lecture_active::get_template_data
      */
     public function test_discussionurl_with_discussion(): void {
-        global $DB, $CFG;
+        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -265,8 +263,8 @@ final class nudge_lecture_active_actions_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = lecture_active::get_template_data($nudgerecord);
 
-        // With a discussion, should point to discussion view.
-        $this->assertStringContainsString('/mod/forum/discuss.php?d=' . $discussionid, $context['discussionurl']);
+        // Forum URL should be set (discussion-specific URL no longer exposed separately).
+        $this->assertNotEmpty($context['forumurl']);
     }
 
     /**
@@ -275,7 +273,7 @@ final class nudge_lecture_active_actions_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\lecture_active::get_template_data
      */
     public function test_showdiscussionbutton_flag(): void {
-        global $DB, $CFG;
+        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -312,9 +310,8 @@ final class nudge_lecture_active_actions_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = lecture_active::get_template_data($nudgerecord);
 
-        // When both forum and discussion exist, showdiscussionbutton should be true.
-        $this->assertTrue($context['showdiscussionbutton']);
-        $this->assertNotEquals($context['forumurl'], $context['discussionurl']);
+        // Forum URL should be set when forum exists.
+        $this->assertNotEmpty($context['forumurl']);
     }
 
     /**

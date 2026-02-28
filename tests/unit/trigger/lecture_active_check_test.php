@@ -318,7 +318,6 @@ final class lecture_active_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\lecture_active::check
      */
     public function test_first_session_only_logic(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -377,6 +376,70 @@ final class lecture_active_check_test extends \advanced_testcase {
         $this->assertFalse(
             $triggernotime->check(),
             'Trigger should return false when postcreated is missing'
+        );
+    }
+
+    /**
+     * Test that check() returns false when student already logged in after the post.
+     *
+     * Requirement: "nur bei erster Login-Session nach dem Post"
+     * If the student has already had a login session after the teacher post,
+     * subsequent sessions should NOT trigger the nudge.
+     *
+     * @covers \block_nudger\trigger\lecture_active::check
+     */
+    public function test_check_returns_false_when_not_first_session_after_post(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        // Post was created 2 hours ago.
+        $postcreated = time() - (2 * HOURSECS);
+
+        // Simulate that the student already logged in 1 hour after the post.
+        $context = \context_system::instance();
+        $DB->insert_record('logstore_standard_log', [
+            'eventname' => '\core\event\user_loggedin',
+            'component' => 'core',
+            'action' => 'loggedin',
+            'target' => 'user',
+            'objecttable' => 'user',
+            'objectid' => $user->id,
+            'crud' => 'r',
+            'edulevel' => 0,
+            'contextid' => $context->id,
+            'contextlevel' => CONTEXT_SYSTEM,
+            'contextinstanceid' => 0,
+            'userid' => $user->id,
+            'courseid' => 0,
+            'relateduserid' => null,
+            'anonymous' => 0,
+            'other' => null,
+            'timecreated' => $postcreated + HOURSECS, // 1 hour after post.
+            'origin' => 'web',
+            'ip' => '127.0.0.1',
+            'realuserid' => null,
+        ]);
+
+        $postdata = [
+            'postcreated' => $postcreated,
+            'postid' => 55555,
+            'teacherid' => 2,
+            'teachername' => 'Prof. Test',
+        ];
+
+        $trigger = new lecture_active($course->id, $user->id, $postdata);
+
+        // Should return false - student already had a session after the post.
+        $this->assertFalse(
+            $trigger->check(),
+            'Trigger should return false when student already logged in after the post'
         );
     }
 }

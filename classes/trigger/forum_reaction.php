@@ -87,6 +87,16 @@ class forum_reaction extends trigger {
     }
 
     /**
+     * Sets the discussion info manually (used by CLI force mode).
+     *
+     * @param array $info Discussion info with keys 'discussionid', 'forumid', 'viewcount'.
+     * @return void
+     */
+    public function set_discussioninfo(array $info): void {
+        $this->discussioninfo = $info;
+    }
+
+    /**
      * {@inheritDoc}
      *
      * Checks all conditions for forum_reaction nudge:

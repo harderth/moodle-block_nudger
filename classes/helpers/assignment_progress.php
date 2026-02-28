@@ -94,16 +94,16 @@ class assignment_progress {
                     continue;
                 }
 
-                // Format deadline for display.
-                $deadlinetext = '';
-                if ($assign->duedate > 0) {
-                    $deadlinetext = userdate($assign->duedate, '%d.%m');
-                }
-
                 // Calculate days left (if duedate exists).
                 $daysleft = 0;
                 if ($assign->duedate > 0) {
                     $daysleft = (int) ceil(($assign->duedate - $now) / DAYSECS);
+                }
+
+                // Format deadline for display (relative days, same as next_steps).
+                $deadlinetext = '';
+                if ($assign->duedate > 0) {
+                    $deadlinetext = get_string('deadline_badge', 'block_nudger', $daysleft);
                 }
 
                 // Determine badge urgency class based on days left.
@@ -113,9 +113,11 @@ class assignment_progress {
                 $badgeclass = '';
                 if ($assign->duedate > 0) {
                     if ($daysleft <= 1) {
-                        $badgeclass = 'block_nudger_deadline_badge--urgent';
+                        $badgeclass = 'block_nudger_item_box_badge--urgent';
                     } else if ($daysleft <= 3) {
-                        $badgeclass = 'block_nudger_deadline_badge--warning';
+                        $badgeclass = 'block_nudger_item_box_badge--warning';
+                    } else {
+                        $badgeclass = 'block_nudger_item_box_badge--deadline';
                     }
                 }
 
@@ -168,71 +170,5 @@ class assignment_progress {
             'percentage' => $percentage,
             'pending_items' => $pendingitems,
         ];
-    }
-
-    /**
-     * Retrieves all assignments with their status for a user in a course.
-     *
-     * @param int $userid User ID
-     * @param int $courseid Course ID
-     * @return array Array of assignment data with keys:
-     *               - id: Assignment ID
-     *               - name: Assignment name
-     *               - duedate: Due date timestamp
-     *               - status: 'submitted' or 'pending'
-     *               - cmid: Course module ID
-     *               - url: Assignment URL
-     */
-    public static function get_assignments_with_status(int $userid, int $courseid): array {
-        global $DB;
-
-        // Get all visible assignments.
-        $sql = "SELECT a.id, a.name, a.duedate, cm.id as cmid
-                FROM {assign} a
-                JOIN {course_modules} cm ON cm.instance = a.id AND cm.course = a.course
-                JOIN {modules} m ON cm.module = m.id
-                WHERE a.course = :courseid
-                  AND m.name = 'assign'
-                  AND cm.visible = 1
-                  AND cm.deletioninprogress = 0
-                ORDER BY a.duedate ASC";
-
-        $assignments = $DB->get_records_sql($sql, ['courseid' => $courseid]);
-
-        $assignmentswithstatus = [];
-
-        // Batch-load all submitted assignments for this user to avoid N+1 queries.
-        if (!empty($assignments)) {
-            $assignids = array_keys($assignments);
-            [$insql, $inparams] = $DB->get_in_or_equal($assignids, SQL_PARAMS_NAMED);
-            $inparams['userid'] = $userid;
-            $submittedassignments = $DB->get_records_sql(
-                "SELECT assignment
-                 FROM {assign_submission}
-                 WHERE assignment $insql AND userid = :userid AND status = 'submitted'",
-                $inparams
-            );
-        } else {
-            $submittedassignments = [];
-        }
-
-        foreach ($assignments as $assign) {
-            // Check if submitted.
-            $submitted = isset($submittedassignments[$assign->id]);
-
-            // Generate URL.
-            $url = (new \moodle_url('/mod/assign/view.php', ['id' => $assign->cmid]))->out(false);
-
-            $assignmentswithstatus[$assign->id] = [
-                'id' => $assign->id,
-                'name' => $assign->name,
-                'duedate' => $assign->duedate,
-                'status' => $submitted ? 'submitted' : 'pending',
-                'cmid' => $assign->cmid,
-                'url' => $url,
-            ];
-        }
-
-        return $assignmentswithstatus;
     }
 }

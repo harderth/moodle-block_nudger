@@ -37,11 +37,6 @@ class group_activity_reminder extends nudge {
     private const INACTIVITY_THRESHOLD_DAYS = 7;
 
     /**
-     * Snooze duration in days (time-based snooze).
-     */
-    private const SNOOZE_DAYS = 3;
-
-    /**
      * Private constructor used internally in static factory methods.
      */
     private function __construct() {
@@ -112,9 +107,6 @@ class group_activity_reminder extends nudge {
         // Icon: Calendar emoji.
         $nudgecontext['icon'] = '📅';
 
-        // Calculate snooze timestamp (3 days from now).
-        $nudgecontext['snoozeuntil'] = time() + (self::SNOOZE_DAYS * DAYSECS);
-
         // Get group name.
         $groupname = '';
         if (!empty($nudgerecord->groupid)) {
@@ -125,22 +117,16 @@ class group_activity_reminder extends nudge {
         }
         $nudgecontext['groupname'] = $groupname;
 
-        // Title: "Gruppentreffen: {Gruppenname}".
+        // Title: "{Gruppenname} – quick check-in?".
         $nudgecontext['title'] = get_string('group_activity_reminder_title', 'block_nudger', $groupname);
 
         // Trigger date (how long ago nudge was triggered).
         $nudgecontext['triggerdate'] = parent::format_trigger_date((int)$nudgerecord->timecreated);
 
-        // Days inactive: "Seit X Tagen gab es keine gemeinsame Aktivität".
-        $daysinactive = self::calculate_days_inactive(
-            (int)($nudgerecord->groupid ?? 0),
-            (int)($nudgerecord->courseid ?? 0)
-        );
-        $nudgecontext['daysinactive'] = $daysinactive;
+        // Absence text (anonymized, no exact days).
         $nudgecontext['absence_text'] = get_string(
             'group_activity_reminder_absence_text',
-            'block_nudger',
-            $daysinactive
+            'block_nudger'
         );
 
         // Check-in questions (static text from language strings).

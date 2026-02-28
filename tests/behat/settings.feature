@@ -37,7 +37,7 @@ Feature: Nudge settings functionality
     And ".block_nudger_nudge--exam_prep_activate" "css_element" should exist
     # Click the settings gear button in the block header
     When I click on "#block_nudger_wrapper_cog_button" "css_element"
-    And I wait until the page is ready
+    And I wait "3" seconds
     # The settings modal should now be visible - click the toggle row to disable
     And ".block_nudger_settings_modal" "css_element" should be visible
     And I click on ".block_nudger_toggle_row" "css_element"
@@ -55,7 +55,7 @@ Feature: Nudge settings functionality
     And ".block_nudger_nudge--exam_prep_activate" "css_element" should exist
     # Disable nudges via settings
     When I click on "#block_nudger_wrapper_cog_button" "css_element"
-    And I wait until the page is ready
+    And I wait "3" seconds
     And I click on ".block_nudger_toggle_row" "css_element"
     And I click on "[data-action='save-settings']" "css_element"
     And I wait "2" seconds

@@ -27,7 +27,7 @@ Feature: Next steps nudge functionality
       | student1 | C1     | next_steps | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--next_steps" "css_element" should exist
-    And I should see "What is coming up this week?" in the ".block_nudger" "css_element"
+    And I should see "Your current tasks" in the ".block_nudger" "css_element"
 
   @javascript
   Scenario: Nudge shows semester progress section
@@ -63,6 +63,6 @@ Feature: Next steps nudge functionality
       | student1 | C1     | next_steps | active |
     And I am on the "Course 1" course page logged in as student1
     And ".block_nudger_nudge--next_steps" "css_element" should exist
-    When I click on "Show assignment" "link" in the ".block_nudger" "css_element"
+    When I click on "Open" "link" in the ".block_nudger" "css_element"
     Then I should see "Test Assignment"
     And I should see "Submission status"

@@ -37,8 +37,6 @@ final class course_viewed_actions_test extends \advanced_testcase {
      * @return \stdClass The created course module
      */
     private function create_resource(int $courseid, ?int $timemodified = null): \stdClass {
-        global $DB;
-
         $generator = $this->getDataGenerator();
         if ($timemodified === null) {
             $timemodified = time();
@@ -142,7 +140,6 @@ final class course_viewed_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\course_viewed::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

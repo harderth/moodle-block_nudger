@@ -100,6 +100,17 @@ class read_nudge extends external_api {
             ? (int)$USER->currentlogin
             : (int)($USER->lastlogin ?? 0);
         foreach ($nudges as $nudge) {
+            // Check if nudge type is permanently hidden.
+            if (
+                \block_nudger\local\nudge_rules::is_permanently_hidden(
+                    $nudge->nudgetype,
+                    $USER->id,
+                    $courseid
+                )
+            ) {
+                continue;
+            }
+
             if (!empty($nudge->checkeditems)) {
                 $checkeditems = json_decode($nudge->checkeditems, true);
                 if (json_last_error() === JSON_ERROR_NONE) {

@@ -34,7 +34,7 @@
 
     /* Base */
     --bn-white: #fff;
-    --bn-black: #000;
+    --bn-black: #3e352f;
 
     /* ===================
        TYPOGRAPHY
@@ -495,7 +495,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     align-items: center;
     gap: var(--bn-space-md);
     padding: var(--bn-space-md, 16px);
-    background: var(--bn-gray-lighter);
     border: 1px solid var(--bn-gray);
     border-radius: var(--bn-radius);
 }
@@ -637,13 +636,13 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_motivation_box {
-    padding: var(--bn-space-sm);
-    margin: var(--bn-space-md) 0;
+    padding: 0.75rem;
+    margin: 0 0 0.6rem;
     background: var(--bn-primary-light);
-    border: 1px solid var(--bn-primary);
+    border: none;
     border-radius: var(--bn-radius);
-    color: var(--bn-primary);
-    font-size: var(--bn-font-base);
+    color: var(--bn-black);
+    font-size: 0.78rem;
     font-weight: 400;
 }
 
@@ -701,7 +700,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     display: block;
     font-size: var(--bn-font-base);
     font-weight: 500;
-    color: var(--bn-gray-dark);
+    color: var(--bn-black);
     margin-bottom: var(--bn-space-xs);
 }
 
@@ -712,7 +711,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     font-family: inherit;
     font-size: var(--bn-font-base);
     color: var(--bn-black);
-    background: var(--bn-gray-light);
+    background: var(--bn-white);
     border: 1px solid var(--bn-gray);
     border-radius: var(--bn-radius);
     transition: border-color var(--bn-transition-fast);
@@ -861,13 +860,14 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 /* Nudge Footer */
 .block_nudger_nudge_footer {
     display: flex;
-    gap: var(--bn-space-md);
-    padding-top: var(--bn-space-md);
+    justify-content: center;
+    align-items: center;
+    margin-top: var(--bn-space-md);
+    margin-left: calc(-1 * var(--bn-space-md));
+    margin-right: calc(-1 * var(--bn-space-md));
+    margin-bottom: calc(-1 * var(--bn-space-md));
+    padding: var(--bn-space-md) var(--bn-space-md);
     border-top: 1px solid var(--bn-gray);
-}
-
-.block_nudger_nudge_footer .block_nudger_btn {
-    flex: 1;
 }
 
 /* ===================
@@ -883,6 +883,10 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 .block_nudger_nudge--welcome_back .block_nudger_nudge_absence_days {
     color: var(--bn-orange);
     font-weight: 700;
+}
+
+.block_nudger_nudge--welcome_back .block_nudger_listitem_title {
+    font-weight: 600;
 }
 
 .block_nudger_nudge--welcome_back .block_nudger_nudge_recommendation {
@@ -1034,27 +1038,26 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     transition: color var(--bn-transition-fast);
 }
 
-.block_nudger_item_box_checkbox:hover {
-    color: var(--bn-primary);
-}
-
 .block_nudger_item_box_checkbox:focus {
     outline: 2px solid var(--bn-primary);
     outline-offset: 2px;
 }
 
 .block_nudger_item_box_title {
-    font-size: var(--bn-font-base);
+    font-size: 14px;
     font-weight: 500;
     color: var(--bn-black);
     text-decoration: none;
     line-height: 1.3;
     flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-.block_nudger_item_box_title:hover {
+.block_nudger_item_box_check_group:hover .block_nudger_item_box_title {
     color: var(--bn-primary);
-    text-decoration: underline;
 }
 
 /* CTA Button */
@@ -1560,11 +1563,16 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
    NUDGE 9: EARLY QUESTIONS
    =================== */
 
-.block_nudger_nudge--early_questions .block_nudger_nudge_intro {
-    font-size: var(--bn-font-base);
-    color: var(--bn-gray-dark);
-    margin-top: var(--bn-space-md);
-    margin-bottom: var(--bn-space-md);
+.block_nudger_nudge--early_questions .block_nudger_nudge_note {
+    background: none;
+    padding: 0;
+    color: var(--bn-black);
+    font-style: italic;
+    text-align: center;
+}
+
+.block_nudger_nudge--early_questions .block_nudger_btn {
+    font-size: var(--bn-font-sm);
 }
 
 /* ===================
@@ -1575,13 +1583,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 
 .block_nudger_nudge--lecture_active .block_nudger_team_activity {
     margin-bottom: var(--bn-space-md);
-}
-
-.block_nudger_nudge--lecture_active .block_nudger_nudge_intro {
-    font-size: var(--bn-font-base);
-    color: var(--bn-gray-dark);
-    margin-bottom: var(--bn-space-md);
-    line-height: 1.5;
 }
 
 .block_nudger_nudge--lecture_active .block_nudger_nudge_tip {
@@ -1850,9 +1851,16 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     color: var(--bn-gray-dark);
 }
 
+.block_nudger_highlight {
+    font-weight: 600;
+}
+
+.block_nudger_highlight--primary {
+    color: var(--bn-primary);
+}
+
 .block_nudger_highlight--orange {
     color: #d97706;
-    font-weight: 600;
 }
 
 /* Tip box (blue background with left border) */
@@ -2057,6 +2065,42 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     margin-bottom: var(--bn-space-xs);
 }
 
+.block_nudger_rec_deadline_remaining {
+    color: var(--bn-red-dark);
+    font-weight: 600;
+}
+
+.block_nudger_rec_deadline_remaining--urgent {
+    color: var(--bn-red-dark);
+}
+
+/* Segmented bar: each segment = 1 day */
+.block_nudger_rec_segments {
+    display: flex;
+    gap: 2px;
+    margin-top: var(--bn-space-xs);
+}
+
+.block_nudger_rec_segment {
+    flex: 1;
+    height: 4px;
+    background: var(--bn-gray);
+    border-radius: 2px;
+}
+
+.block_nudger_rec_segment--elapsed {
+    background: var(--bn-red-dark);
+}
+
+.block_nudger_rec_segment--urgent {
+    background: var(--bn-red-dark);
+}
+
+.block_nudger_rec_fallback {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+}
+
 .block_nudger_checklist {
     list-style: none;
     padding: 0;
@@ -2073,7 +2117,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 
 .block_nudger_checklist li::before {
     content: "✓";
-    color: var(--bn-primary);
+    color: var(--bn-green);
     font-weight: bold;
     font-size: var(--bn-font-base);
     line-height: 1;
@@ -2634,4 +2678,575 @@ body.editing .block_nudger_editing_placeholder {
 /* Body scroll lock */
 body.block_nudger_modal_open {
     overflow: hidden;
+}
+
+/* ===================================================================
+   MISSING CLASSES - Added to restore redesign styles
+   =================================================================== */
+
+/* ----- 1. Shared Classes ----- */
+
+.block_nudger_nudge_intro {
+    font-size: var(--bn-font-base);
+    color: var(--bn-black);
+    line-height: var(--bn-leading-relaxed);
+    margin-bottom: var(--bn-space-md);
+}
+
+.block_nudger_nudge_disclaimer {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+    font-style: italic;
+    margin-bottom: var(--bn-space-sm);
+}
+
+.block_nudger_nudge_note {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+    background: var(--bn-gray-lighter);
+    border-radius: var(--bn-radius);
+    padding: var(--bn-space-sm);
+    margin-bottom: var(--bn-space-md);
+}
+
+.block_nudger_nudge_question_prompt {
+    font-size: var(--bn-font-base);
+    color: var(--bn-black);
+    margin-bottom: var(--bn-space-md);
+}
+
+.block_nudger_view {
+    /* View container for summary/detail toggle */
+}
+
+.block_nudger_listitem_open {
+    font-size: var(--bn-font-sm);
+    font-weight: 500;
+    color: var(--bn-primary);
+    white-space: nowrap;
+}
+
+/* ----- 2. Button Variants ----- */
+
+.block_nudger_btn--primary {
+    background: var(--bn-primary);
+    border-color: var(--bn-primary);
+    color: var(--bn-white);
+}
+
+.block_nudger_btn--primary:hover {
+    background: var(--bn-primary-hover);
+    border-color: var(--bn-primary-hover);
+    color: var(--bn-white);
+}
+
+.block_nudger_btn--full {
+    width: 100%;
+    text-align: center;
+}
+
+.block_nudger_btn--link {
+    background: none;
+    border: none;
+    color: var(--bn-gray-dark);
+    padding: 0;
+    min-height: auto;
+    font-size: var(--bn-font-sm);
+    text-decoration: underline;
+}
+
+.block_nudger_btn--link:hover {
+    color: var(--bn-primary);
+    background: none;
+    border: none;
+}
+
+.block_nudger_hide_permanently {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+    opacity: 0.75;
+    text-decoration: none;
+    background: none;
+    border: none;
+    padding: 0;
+    min-height: auto;
+    cursor: pointer;
+    transition: opacity var(--bn-transition-fast);
+}
+
+.block_nudger_hide_permanently:hover {
+    opacity: 1;
+    text-decoration: underline;
+    color: var(--bn-gray-dark);
+    background: none;
+    border: none;
+}
+
+/* ----- 3. Recommendation Box / welcome_back (F2 Style) ----- */
+
+.block_nudger_rec_box {
+    background: var(--bn-gray-light);
+    border: 1px solid var(--bn-gray);
+    border-radius: var(--bn-radius);
+    padding: 0.55rem 0.7rem;
+    margin-bottom: var(--bn-space-md);
+}
+
+.block_nudger_rec_title_row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--bn-space-xs);
+}
+
+.block_nudger_rec_title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+}
+
+.block_nudger_rec_open_btn {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: var(--bn-primary);
+    background: var(--bn-white);
+    border: 1.5px solid var(--bn-primary);
+    border-radius: 4px;
+    padding: 0.2rem 0.5rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.block_nudger_rec_open_btn:hover {
+    background: var(--bn-primary-light);
+    text-decoration: none;
+}
+
+.block_nudger_rec_deadline_row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.62rem;
+    margin-top: 0.35rem;
+    margin-bottom: 0.15rem;
+}
+
+.block_nudger_rec_deadline_label {
+    color: var(--bn-gray-dark);
+}
+
+/* ----- 4. Relevant Items / forum_stats ----- */
+
+.block_nudger_relevant_section {
+    background: #ebf0fb;
+    border-radius: var(--bn-radius);
+    padding: 0.6rem 0.75rem;
+    margin-bottom: 0.6rem;
+}
+
+.block_nudger_relevant_title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--bn-primary);
+    margin-bottom: 0.4rem;
+}
+
+.block_nudger_relevant_list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+.block_nudger_relevant_item {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+}
+
+.block_nudger_relevant_icon {
+    flex-shrink: 0;
+    line-height: 1.5;
+}
+
+.block_nudger_relevant_icon--green {
+    color: var(--bn-green);
+}
+
+.block_nudger_relevant_icon--orange {
+    color: var(--bn-orange);
+}
+
+.block_nudger_relevant_item_text {
+    flex: 1;
+    min-width: 0;
+}
+
+.block_nudger_relevant_item_title {
+    font-size: 0.78rem;
+    font-weight: 700;
+}
+
+.block_nudger_relevant_item_subtitle {
+    font-size: 0.72rem;
+    color: var(--bn-gray-dark);
+}
+
+.block_nudger_relevant_link {
+    font-size: 0.72rem;
+    color: var(--bn-primary);
+    white-space: nowrap;
+    margin-left: auto;
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.block_nudger_relevant_link:hover {
+    text-decoration: underline;
+}
+
+.block_nudger_relevant_empty {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+}
+
+.block_nudger_stats--compact {
+    display: flex;
+    gap: 0.4rem;
+    margin-bottom: 0.6rem;
+}
+
+.block_nudger_stats--compact .block_nudger_stats_item {
+    flex: 1;
+    background: var(--bn-gray-light);
+    border: none;
+    border-radius: var(--bn-radius);
+    padding: 0.5rem;
+    text-align: center;
+}
+
+.block_nudger_stats--compact .block_nudger_stats_value {
+    font-size: 1.1rem;
+}
+
+.block_nudger_stats--compact .block_nudger_stats_label {
+    font-size: 0.65rem;
+    line-height: 1.2;
+}
+
+.block_nudger_stats_value--blue {
+    color: var(--bn-primary);
+}
+
+.block_nudger_stats_value--green {
+    color: var(--bn-green);
+}
+
+.block_nudger_stats_value--orange {
+    color: var(--bn-orange);
+}
+
+.block_nudger_stats_value--red {
+    color: var(--bn-red-dark);
+}
+
+/* ----- 5. Notification Card / lecture_active ----- */
+
+.block_nudger_notification_card {
+    background: var(--bn-green-light);
+    border: 1px solid var(--bn-green);
+    border-radius: var(--bn-radius);
+    padding: var(--bn-space-sm);
+    margin-bottom: var(--bn-space-md);
+}
+
+.block_nudger_notification_card_badge {
+    display: flex;
+    align-items: center;
+    gap: var(--bn-space-xs);
+    margin-bottom: var(--bn-space-xs);
+}
+
+.block_nudger_notification_card_badge_text {
+    font-size: var(--bn-font-sm);
+    font-weight: 600;
+    color: var(--bn-green);
+}
+
+.block_nudger_notification_card_subtitle {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-black);
+    line-height: var(--bn-leading-normal);
+}
+
+/* ----- 6. Preview Card / forum_reaction ----- */
+
+.block_nudger_preview_card {
+    background: var(--bn-primary-light);
+    border-radius: var(--bn-radius);
+    padding: 0.6rem 0.75rem;
+    margin-bottom: var(--bn-space-md);
+}
+
+.block_nudger_preview_title {
+    font-size: var(--bn-font-base);
+    font-weight: 600;
+    margin-bottom: 4px;
+}
+
+.block_nudger_preview_excerpt {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-black);
+    line-height: var(--bn-leading-normal);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* ----- 7. Accordion / create_team + exam ----- */
+
+.block_nudger_accordion {
+    border: 1px solid var(--bn-gray);
+    border-radius: var(--bn-radius);
+    margin-bottom: var(--bn-space-md);
+    overflow: hidden;
+}
+
+.block_nudger_accordion_summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.6rem 0.75rem;
+    font-weight: 600;
+    font-size: 0.85rem;
+    background: var(--bn-primary-light);
+    color: var(--bn-primary);
+    cursor: pointer;
+    list-style: none;
+    user-select: none;
+    transition: background var(--bn-transition-fast);
+}
+
+.block_nudger_accordion_summary:hover {
+    filter: brightness(0.96);
+}
+
+.block_nudger_accordion_summary::-webkit-details-marker {
+    display: none;
+}
+
+.block_nudger_accordion_summary::after {
+    content: "\203A";
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin-left: auto;
+    flex-shrink: 0;
+    line-height: 1;
+    transition: transform 0.2s ease;
+}
+
+.block_nudger_accordion[open] .block_nudger_accordion_summary::after {
+    transform: rotate(90deg);
+}
+
+.block_nudger_accordion_content {
+    padding: 0.75rem;
+    background: var(--bn-gray-light);
+}
+
+.block_nudger_accordion_content .block_nudger_btn {
+    width: 100%;
+}
+
+.block_nudger_accordion_content--exam {
+    padding: 0.5rem 0.75rem;
+    background: var(--bn-primary-light);
+}
+
+/* ----- 8. Form & Create-Team Extras ----- */
+
+.block_nudger_form {
+    margin-bottom: var(--bn-space-md);
+}
+
+.block_nudger_last_edited_text {
+    font-size: 0.7rem;
+    color: var(--bn-gray-dark);
+    font-style: italic;
+    margin-top: 0.4rem;
+}
+
+.block_nudger_visible_hint {
+    font-size: 0.7rem;
+    color: var(--bn-gray-dark);
+    text-align: center;
+    margin-top: 0.3rem;
+}
+
+/* ----- 9. Exam Extras ----- */
+
+.block_nudger_countdown_text {
+    font-weight: 600;
+}
+
+.block_nudger_motivation_text {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+    margin-top: var(--bn-space-xs);
+}
+
+.block_nudger_pending_sorted_hint {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+    margin-bottom: var(--bn-space-xs);
+}
+
+.block_nudger_item_left {
+    display: flex;
+    align-items: center;
+    gap: var(--bn-space-xs);
+    flex: 1;
+    min-width: 0;
+}
+
+.block_nudger_item_details {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.block_nudger_item_open {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-primary);
+    font-weight: 500;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+/* ----- 10. Misc: next_steps item_box extras ----- */
+
+.block_nudger_item_box_check_group {
+    display: flex;
+    align-items: center;
+    gap: var(--bn-space-xs);
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    padding: 4px;
+    margin: -4px;
+    border-radius: 4px;
+    transition: background var(--bn-transition-fast);
+}
+
+.block_nudger_item_box_check_group:hover {
+    background: var(--bn-gray-lighter);
+}
+
+.block_nudger_item_box_open {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-primary);
+    white-space: nowrap;
+    font-weight: 500;
+    flex-shrink: 0;
+    padding-left: var(--bn-space-sm);
+    margin-left: var(--bn-space-sm);
+    border-left: 1px solid var(--bn-gray);
+}
+
+.block_nudger_item_box_open:hover {
+    text-decoration: underline;
+}
+
+/* ----- 11. Settings modal extras ----- */
+
+.block_nudger_hidden_types {
+    margin-top: var(--bn-space-md);
+}
+
+.block_nudger_hidden_types h4 {
+    font-size: var(--bn-font-base);
+    font-weight: 600;
+    margin-bottom: var(--bn-space-xs);
+}
+
+.block_nudger_hidden_type_row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--bn-space-xs) 0;
+    border-bottom: 1px solid var(--bn-gray);
+}
+
+.block_nudger_hidden_types_empty {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+}
+
+/* ----- 12. Recommended steps title ----- */
+
+.block_nudger_recommended_steps_title {
+    font-size: var(--bn-font-base);
+    font-weight: 600;
+    margin-bottom: var(--bn-space-xs);
+}
+
+/* ----- 13. Nudge type modifiers (missing variants) ----- */
+
+.block_nudger_nudge--exam_generic,
+.block_nudger_nudge--exam_personal,
+.block_nudger_nudge--group_activity_reminder {
+    /* Same base as other nudge cards */
+}
+
+.block_nudger_nudge--exam_prep_activate .block_nudger_nudge_note {
+    background: none;
+    padding: 0;
+    color: var(--bn-black);
+    font-style: italic;
+    text-align: center;
+}
+
+/* ----- 14. Reactivate button ----- */
+
+.block_nudger_reactivate_btn {
+    /* Inherits from disabled_card styles */
+}
+
+/* ----- 15. Team activity text ----- */
+
+.block_nudger_team_activity_text {
+    font-size: var(--bn-font-sm);
+    font-weight: 600;
+    color: var(--bn-green);
+
+}
+
+/* ----- 16. Fade-out animation for dismiss/hide ----- */
+
+@keyframes block_nudger_fadeout {
+    from {
+        opacity: 1;
+        transform: translateY(0);
+    }
+    to {
+        opacity: 0;
+        transform: translateY(-8px);
+    }
+}
+
+.block_nudger_fade_out {
+    animation: block_nudger_fadeout 0.25s ease forwards;
+    pointer-events: none;
 }

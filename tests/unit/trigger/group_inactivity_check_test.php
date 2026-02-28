@@ -240,7 +240,6 @@ final class group_inactivity_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\group_inactivity::check
      */
     public function test_check_returns_true_when_group_inactive(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

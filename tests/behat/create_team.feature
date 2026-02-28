@@ -45,10 +45,10 @@ Feature: Create team nudge display
       | student1 | C1     | create_team | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--create_team" "css_element" should exist
+    And I click on ".block_nudger_accordion_summary" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
     And ".block_nudger_form" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
-    And I should see "What is your goal?" in the ".block_nudger_nudge--create_team" "css_element"
-    And I should see "Who is responsible for what?" in the ".block_nudger_nudge--create_team" "css_element"
     And I should see "When is your next meeting?" in the ".block_nudger_nudge--create_team" "css_element"
+    And I should see "Shared notes for your team" in the ".block_nudger_nudge--create_team" "css_element"
 
   @javascript
   Scenario: Nudge shows group members
@@ -68,7 +68,8 @@ Feature: Create team nudge display
       | student1 | C1     | create_team | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--create_team" "css_element" should exist
+    And I click on ".block_nudger_accordion_summary" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
     And "button[data-action='save']" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
-    And "button[data-action='later']" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
     And I should see "Save" in the ".block_nudger_nudge--create_team" "css_element"
-    And I should see "Fill in later" in the ".block_nudger_nudge--create_team" "css_element"
+    And ".block_nudger_hide_permanently" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
+    And I should see "Hide this notification permanently" in the ".block_nudger_nudge--create_team" "css_element"

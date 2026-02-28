@@ -19,9 +19,6 @@
 
     Next Steps nudge template showing semester progress, upcoming tasks and new materials.
 
-    Classes required for JS:
-    * block_nudger_cta_button - CTA button click handler
-
     Context variables required for this template:
     * uniqid - Unique identifier for this nudge instance
     * nudgeid - The nudge ID from database
@@ -30,9 +27,8 @@
     * userfullname - Full name of the user
     * title - Nudge title
     * semester_progress - Object with current week, total weeks, and percentage
-    * task - Object with task data (optional)
-    * material - Object with material data (optional)
-    * cta_url - URL for the CTA button
+    * task - Object with task data (optional, each item has an inline "Open" link)
+    * material - Object with material data (optional, each item has an inline "Open" link)
 
     Example context (json):
     {
@@ -41,7 +37,7 @@
         "nudgetype": "next_steps",
         "triggerdate": "5 Minuten",
         "userfullname": "Max Mustermann",
-        "title": "Was steht in dieser Woche als naechstes an?",
+        "title": "Deine aktuellen Aufgaben",
         "semester_progress": {
             "current_week": 9,
             "total_weeks": 15,
@@ -56,7 +52,6 @@
             "title": "Vorlesung 8 - Datenstrukturen",
             "url": "/mod/resource/view.php?id=456"
         },
-        "cta_url": "/mod/assign/view.php?id=123",
         "infocontext_json": "{}"
     }
 }}
@@ -86,15 +81,20 @@
                 </span>
             </div>
             <div class="block_nudger_item_box_content">
-                <button class="block_nudger_item_box_checkbox" data-item-type="task" data-checked="{{checked}}" aria-label="{{#str}}next_steps_aria_mark_task, block_nudger{{/str}}">
-                    {{#checked}}
-                        <i class="fa fa-check-square-o" aria-hidden="true"></i>
-                    {{/checked}}
-                    {{^checked}}
-                        <i class="fa fa-square-o" aria-hidden="true"></i>
-                    {{/checked}}
-                </button>
-                <a href="{{url}}" class="block_nudger_item_box_title">{{title}}</a>
+                <div class="block_nudger_item_box_check_group">
+                    <button class="block_nudger_item_box_checkbox" data-item-type="task" data-checked="{{checked}}" aria-label="{{#str}}next_steps_aria_mark_task, block_nudger{{/str}}">
+                        {{#checked}}
+                            <i class="fa fa-check-square-o" aria-hidden="true"></i>
+                        {{/checked}}
+                        {{^checked}}
+                            <i class="fa fa-square-o" aria-hidden="true"></i>
+                        {{/checked}}
+                    </button>
+                    <span class="block_nudger_item_box_title">{{title}}</span>
+                </div>
+                <a href="{{url}}" class="block_nudger_item_box_open">
+                    {{#str}}next_steps_show_task, block_nudger{{/str}}
+                </a>
             </div>
         </div>
         {{/task}}
@@ -109,26 +109,26 @@
                 </span>
             </div>
             <div class="block_nudger_item_box_content">
-                <button class="block_nudger_item_box_checkbox" data-item-type="material" data-checked="{{checked}}" aria-label="{{#str}}next_steps_aria_mark_material, block_nudger{{/str}}">
-                    {{#checked}}
-                        <i class="fa fa-check-square-o" aria-hidden="true"></i>
-                    {{/checked}}
-                    {{^checked}}
-                        <i class="fa fa-square-o" aria-hidden="true"></i>
-                    {{/checked}}
-                </button>
-                <a href="{{url}}" class="block_nudger_item_box_title">{{title}}</a>
+                <div class="block_nudger_item_box_check_group">
+                    <button class="block_nudger_item_box_checkbox" data-item-type="material" data-checked="{{checked}}" aria-label="{{#str}}next_steps_aria_mark_material, block_nudger{{/str}}">
+                        {{#checked}}
+                            <i class="fa fa-check-square-o" aria-hidden="true"></i>
+                        {{/checked}}
+                        {{^checked}}
+                            <i class="fa fa-square-o" aria-hidden="true"></i>
+                        {{/checked}}
+                    </button>
+                    <span class="block_nudger_item_box_title">{{title}}</span>
+                </div>
+                <a href="{{url}}" class="block_nudger_item_box_open">
+                    {{#str}}next_steps_show_task, block_nudger{{/str}}
+                </a>
             </div>
         </div>
         {{/material}}
 
-        {{! CTA Button }}
-        {{#cta_url}}
-        <a href="{{cta_url}}" class="block_nudger_cta_button">
-            {{#str}}next_steps_show_task, block_nudger{{/str}}
-        </a>
-        {{/cta_url}}
     </div>
+    {{>block_nudger/components/nudge_footer}}
 </div>
 {{#js}}
     require(['block_nudger/nudge/next_steps'], function(module) {

@@ -80,6 +80,9 @@
             <p class="block_nudger_progress_text">
                 {{progress_text}}
             </p>
+            {{#motivation_t3}}
+            <p class="block_nudger_motivation_text">{{motivation_t3}}</p>
+            {{/motivation_t3}}
         </div>
 
         {{! Recommended Steps (identical to 5.1) }}
@@ -96,35 +99,40 @@
         {{#has_pending_items}}
         <div class="block_nudger_pending_section">
             <h4>{{#str}}exam_generic_pending_title, block_nudger{{/str}}</h4>
+            <p class="block_nudger_pending_sorted_hint">{{#str}}exam_pending_sorted, block_nudger{{/str}}</p>
             {{#pending_items}}
             <div class="block_nudger_item">
                 <a href="{{url}}" class="block_nudger_item_link">
-                    <span class="block_nudger_item_icon">📄</span>
-                    <span class="block_nudger_item_title">{{title}}</span>
-                    {{#deadline}}
-                    <span class="block_nudger_deadline_badge {{badge_class}}">{{deadline}}</span>
-                    {{/deadline}}
-                    <span class="block_nudger_item_chevron">›</span>
+                    <div class="block_nudger_item_left">
+                        <span class="block_nudger_item_icon">📄</span>
+                        <div class="block_nudger_item_details">
+                            <span class="block_nudger_item_title">{{title}}</span>
+                            {{#deadline}}
+                            <span class="block_nudger_item_box_badge {{badge_class}}">{{deadline}}</span>
+                            {{/deadline}}
+                        </div>
+                    </div>
+                    <span class="block_nudger_item_open">{{#str}}exam_pending_open, block_nudger{{/str}}</span>
                 </a>
             </div>
             {{/pending_items}}
         </div>
         {{/has_pending_items}}
 
-        {{! Generic Tip Box }}
-        <div class="block_nudger_tip_box block_nudger_tip_box--blue">
-            <div class="block_nudger_tip_icon">💡</div>
-            <div class="block_nudger_tip_content">
-                {{#tip_box.header}}
-                <strong>{{tip_box.header}}</strong>
-                {{/tip_box.header}}
+        {{! Generic Tip Box (collapsible) }}
+        <details class="block_nudger_accordion">
+            <summary class="block_nudger_accordion_summary">
+                <span>💡 {{#str}}exam_tips_collapsible_title, block_nudger{{/str}}</span>
+            </summary>
+            <div class="block_nudger_accordion_content block_nudger_accordion_content--exam">
                 {{#tip_box.content}}
                 <div class="block_nudger_tip_text">{{{tip_box.content}}}</div>
                 {{/tip_box.content}}
             </div>
-        </div>
+        </details>
 
     </div>
+    {{>block_nudger/components/nudge_footer}}
 </div>
 
 {{#js}}

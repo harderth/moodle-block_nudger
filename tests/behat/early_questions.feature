@@ -37,8 +37,8 @@ Feature: Early questions nudge display
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--early_questions" "css_element" should exist
     And I should see "Asking questions early often means:" in the ".block_nudger_nudge--early_questions" "css_element"
-    And ".block_nudger_tip_box" "css_element" should exist in the ".block_nudger_nudge--early_questions" "css_element"
     And ".block_nudger_recommended_steps" "css_element" should exist in the ".block_nudger_nudge--early_questions" "css_element"
+    And ".block_nudger_nudge_note" "css_element" should exist in the ".block_nudger_nudge--early_questions" "css_element"
 
   @javascript
   Scenario: Nudge has CTA to open forum

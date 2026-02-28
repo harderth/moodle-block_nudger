@@ -36,11 +36,3 @@ Feature: Group activity reminder nudge action logging
     And I wait until the page is ready
     Then a nudge action "primary_click" should be logged for user "student1"
     And a nudge action "primary_click" for nudge type "group_activity_reminder" should be logged for user "student1"
-
-  Scenario: Remind me later button click is logged as snooze
-    Given I am on the "Course 1" course page logged in as student1
-    And ".block_nudger_nudge--group_activity_reminder" "css_element" should exist
-    When I click on ".block_nudger_btn--secondary" "css_element" in the ".block_nudger_nudge--group_activity_reminder" "css_element"
-    And I wait until the page is ready
-    Then a nudge action "snooze" should be logged for user "student1"
-    And a nudge action "snooze" for nudge type "group_activity_reminder" should be logged for user "student1"

@@ -27,17 +27,16 @@ Feature: Forum activity nudge display
       | student1 | C1     | forum_activity | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--forum_activity" "css_element" should exist
-    And I should see "You are using the forum very actively!" in the ".block_nudger" "css_element"
+    And I should see "Your forum activity" in the ".block_nudger" "css_element"
 
   @javascript
-  Scenario: Nudge shows activity comparison with peers
+  Scenario: Nudge shows activity text and question
     Given the following "block_nudger > nudges" exist:
       | user     | course | nudgetype      | state  |
       | student1 | C1     | forum_activity | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--forum_activity" "css_element" should exist
-    And ".block_nudger_nudge_praise" "css_element" should exist in the ".block_nudger_nudge--forum_activity" "css_element"
-    And ".block_nudger_nudge_post_count" "css_element" should exist in the ".block_nudger_nudge--forum_activity" "css_element"
+    And ".block_nudger_nudge_intro" "css_element" should exist in the ".block_nudger_nudge--forum_activity" "css_element"
     And I should see "Would you like to contribute as well?" in the ".block_nudger_nudge--forum_activity" "css_element"
 
   @javascript

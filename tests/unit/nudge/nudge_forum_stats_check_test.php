@@ -88,7 +88,7 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\forum_stats::from_trigger
      */
     public function test_from_trigger_creates_nudge_correctly(): void {
-        global $DB, $USER;
+        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -148,7 +148,7 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $this->assertArrayHasKey('title', $context['data_section']);
         $this->assertArrayHasKey('items', $context['data_section']);
         $this->assertIsArray($context['data_section']['items']);
-        $this->assertCount(4, $context['data_section']['items']); // 4 data items.
+        $this->assertCount(6, $context['data_section']['items']); // 6 data items.
 
         // Purpose section should have title and content.
         $this->assertArrayHasKey('title', $context['purpose_section']);
@@ -198,7 +198,6 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $this->assertArrayHasKey('icon', $context);
         $this->assertArrayHasKey('title', $context);
         $this->assertArrayHasKey('triggerdate', $context);
-        $this->assertArrayHasKey('updated', $context);
         $this->assertArrayHasKey('stats', $context);
         $this->assertArrayHasKey('motivation_text', $context);
         $this->assertArrayHasKey('forumurl', $context);
@@ -241,22 +240,20 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = forum_stats::get_template_data($nudgerecord);
 
-        // Stats should have 4 items: reads, questions, answers, response time.
+        // Stats should have 3 items: questions, answers, response time.
         $this->assertIsArray($context['stats']);
-        $this->assertCount(4, $context['stats']);
+        $this->assertCount(3, $context['stats']);
 
-        // Each stat should have icon, variant, value, label.
+        // Each stat should have variant, value, label.
         foreach ($context['stats'] as $stat) {
-            $this->assertArrayHasKey('icon', $stat);
             $this->assertArrayHasKey('variant', $stat);
             $this->assertArrayHasKey('value', $stat);
             $this->assertArrayHasKey('label', $stat);
         }
 
         // Verify stat variants.
-        $this->assertEquals('blue', $context['stats'][0]['variant']); // Reads.
-        $this->assertEquals('red', $context['stats'][1]['variant']); // Questions.
-        $this->assertEquals('green', $context['stats'][2]['variant']); // Answers.
-        $this->assertEquals('orange', $context['stats'][3]['variant']); // Response time.
+        $this->assertEquals('blue', $context['stats'][0]['variant']); // Questions.
+        $this->assertEquals('green', $context['stats'][1]['variant']); // Answers.
+        $this->assertEquals('blue', $context['stats'][2]['variant']); // Response time.
     }
 }

@@ -14,6 +14,12 @@ Feature: Forum reaction nudge action logging
     And the following "course enrolments" exist:
       | user     | course | role    |
       | student1 | C1     | student |
+    And the following "activities" exist:
+      | activity | name       | course | idnumber |
+      | forum    | Test Forum | C1     | forum1   |
+    And the following "mod_forum > discussions" exist:
+      | forum  | name            | subject         | message              | user     |
+      | forum1 | Test discussion | Test discussion | Test discussion body | student1 |
     And the following "blocks" exist:
       | blockname | contextlevel | reference | pagetypepattern | defaultregion |
       | nudger    | Course       | C1        | course-view-*   | side-pre      |

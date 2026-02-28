@@ -35,7 +35,7 @@ Feature: Welcome back nudge functionality
       | user     | course | nudgetype    | state  |
       | student1 | C1     | welcome_back | active |
     When I am on the "Course 1" course page logged in as student1
-    Then ".block_nudger_nudge_absence" "css_element" should exist
+    Then ".block_nudger_nudge_intro" "css_element" should exist
 
   @javascript
   Scenario: Welcome back nudge shows new materials count
@@ -44,7 +44,7 @@ Feature: Welcome back nudge functionality
       | student1 | C1     | welcome_back | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_listitem_container" "css_element" should exist
-    And ".block_nudger_listitem_counter" "css_element" should exist
+    And ".block_nudger_listitem_content" "css_element" should exist
 
   @javascript
   Scenario: Welcome back nudge shows forum posts count

@@ -135,7 +135,6 @@ final class exam_generic_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\exam_generic::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

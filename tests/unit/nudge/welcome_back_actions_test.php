@@ -188,7 +188,7 @@ final class welcome_back_actions_test extends \advanced_testcase {
 
         // Create discussion as other user (after lastaccess, so it is new).
         $this->setUser($otheruser);
-        $discussion = $forumgenerator->create_discussion([
+        $forumgenerator->create_discussion([
             'course' => $course->id,
             'forum' => $forum->id,
             'userid' => $otheruser->id,
@@ -292,7 +292,7 @@ final class welcome_back_actions_test extends \advanced_testcase {
 
         // Create forum with posts.
         $forumgenerator = $generator->get_plugin_generator('mod_forum');
-        $forum = $forumgenerator->create_instance(['course' => $course->id]);
+        $forumgenerator->create_instance(['course' => $course->id]);
 
         // Create nudge record in database.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
@@ -324,7 +324,7 @@ final class welcome_back_actions_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\welcome_back::get_t_data
      */
     public function test_get_template_data_returns_complete_context(): void {
-        global $DB, $PAGE;
+        global $PAGE;
         $this->resetAfterTest(true);
 
         // Set $PAGE->context to avoid errors.
@@ -355,8 +355,7 @@ final class welcome_back_actions_test extends \advanced_testcase {
         $this->assertStringContainsString('hours', $templatedata['triggerdate']);
 
         // Check absence-related fields.
-        $this->assertArrayHasKey('absence_days', $templatedata);
-        $this->assertArrayHasKey('absence_plural', $templatedata);
+        $this->assertArrayHasKey('absence_text', $templatedata);
 
         // Check recommendation.
         $this->assertArrayHasKey('recommendation', $templatedata);
@@ -370,8 +369,8 @@ final class welcome_back_actions_test extends \advanced_testcase {
         // Check first item (materials).
         $materialsitem = $templatedata['list_items'][0];
         $this->assertEquals('materials', $materialsitem['type']);
-        $this->assertArrayHasKey('counter', $materialsitem);
-        $this->assertGreaterThanOrEqual(1, $materialsitem['counter']);
+        $this->assertArrayHasKey('title', $materialsitem);
+        $this->assertArrayHasKey('icon', $materialsitem);
 
         // Check second item (forum).
         $forumitem = $templatedata['list_items'][1];
@@ -480,8 +479,11 @@ final class welcome_back_actions_test extends \advanced_testcase {
         $data = nudge::get_template_data($record);
         $this->resetDebugging(); // Ignore debugging messages.
 
-        // Should show 5 days absence.
-        $this->assertEquals(5, $data['absence_days']);
-        $this->assertTrue($data['absence_plural']); // 5 is not equal to 1, so plural.
+        // Should show vague absence text (5 days >= 5 → "last week" text).
+        $this->assertArrayHasKey('absence_text', $data);
+        $this->assertEquals(
+            get_string('welcome_back_absence_last_week', 'block_nudger'),
+            $data['absence_text']
+        );
     }
 }

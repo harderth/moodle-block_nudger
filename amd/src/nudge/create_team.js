@@ -7,6 +7,7 @@
 
 import {dismissNudge, saveTeamAgreement, trackNudgeAction} from 'block_nudger/repository';
 import {decreaseNudgeCount, refreshTeamAgreement} from 'block_nudger/wrapper';
+import Notification from 'core/notification';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
@@ -39,8 +40,7 @@ export function init(uniqid, nudgeid, infoContext) {
                 console.error('[block_nudger] Missing group id for team agreement save.');
                 return;
             }
-            const goal = form.querySelector('textarea[name="goal"]').value.trim();
-            const responsibilities = form.querySelector('textarea[name="responsibilities"]').value.trim();
+            const notes = form.querySelector('textarea[name="notes"]').value.trim();
             const nextMeeting = form.querySelector('input[name="next_meeting"]').value.trim();
 
             // Track form submit (fire and forget).
@@ -54,14 +54,13 @@ export function init(uniqid, nudgeid, infoContext) {
             }
 
             try {
-                await saveTeamAgreement(groupId, goal, responsibilities, nextMeeting);
+                await saveTeamAgreement(groupId, notes, nextMeeting);
                 await dismissNudge(nudgeid);
                 root.remove();
                 decreaseNudgeCount();
                 await refreshTeamAgreement();
             } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[block_nudger] Error saving team agreement:', error);
+                Notification.exception(error);
             } finally {
                 if (document.body.contains(saveButton)) {
                     saveButton.disabled = false;
@@ -92,14 +91,13 @@ export function init(uniqid, nudgeid, infoContext) {
             }
             try {
                 // Save empty agreement so the team agreement component stays visible.
-                await saveTeamAgreement(groupId, '', '', '');
+                await saveTeamAgreement(groupId, '', '');
                 await dismissNudge(nudgeid);
                 root.remove();
                 decreaseNudgeCount();
                 await refreshTeamAgreement();
             } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[block_nudger] Error saving empty team agreement:', error);
+                Notification.exception(error);
             } finally {
                 if (document.body.contains(laterButton)) {
                     laterButton.disabled = false;

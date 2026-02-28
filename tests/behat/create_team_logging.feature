@@ -41,15 +41,15 @@ Feature: Create team nudge action logging
   Scenario: Form submit is logged with context
     Given I am on the "Course 1" course page logged in as student1
     And ".block_nudger_nudge--create_team" "css_element" should exist
+    And I click on ".block_nudger_accordion_summary" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
     When I click on "button[data-action='save']" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
     And I wait until the page is ready
     Then a nudge action "form_submit" should be logged for user "student1"
     And a nudge action "form_submit" with context "team_agreement" should be logged for user "student1"
 
-  Scenario: Snooze action is logged with context
+  Scenario: Hide permanently removes nudge from view
     Given I am on the "Course 1" course page logged in as student1
     And ".block_nudger_nudge--create_team" "css_element" should exist
-    When I click on "button[data-action='later']" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
-    And I wait until the page is ready
-    Then a nudge action "snooze" should be logged for user "student1"
-    And a nudge action "snooze" with context "team_agreement" should be logged for user "student1"
+    When I click on ".block_nudger_hide_permanently" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
+    And I wait "3" seconds
+    Then ".block_nudger_nudge--create_team" "css_element" should not exist

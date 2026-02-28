@@ -100,7 +100,6 @@ class next_steps extends nudge {
     /**
      * Returns the priority level for next_steps nudges.
      * HIGH priority by default (can be CRITICAL if deadline < 3 days).
-     * TODO: Implement dynamic priority based on deadline proximity.
      *
      * @return int PRIORITY_HIGH (30)
      */
@@ -156,6 +155,7 @@ class next_steps extends nudge {
                 WHERE a.course = :courseid
                   AND m.name = 'assign'
                   AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
                   AND a.duedate > :now
                   AND a.duedate <= :sevendays
                 ORDER BY a.duedate ASC";
@@ -186,7 +186,7 @@ class next_steps extends nudge {
         return [
             'title' => $assignment->name,
             'deadline_days' => $deadlinedays,
-            'deadline_text' => get_string('next_steps_deadline', 'block_nudger', $deadlinedays),
+            'deadline_text' => get_string('deadline_badge', 'block_nudger', $deadlinedays),
             'badge_class' => $badgeclass,
             'label' => get_string('next_steps_task', 'block_nudger'),
             'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $assignment->cmid]))->out(false),
@@ -218,8 +218,13 @@ class next_steps extends nudge {
                 LEFT JOIN {block_nudger_visibility} bv ON bv.cmid = cm.id
                 WHERE cm.course = :courseid
                   AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
                   AND COALESCE(bv.timevisible, cm.added) > :twodaysago
                   AND m.name IN ('resource', 'folder', 'page', 'url', 'book')
+                  AND NOT (m.name = 'folder' AND EXISTS (
+                      SELECT 1 FROM {folder} f
+                      WHERE f.id = cm.instance AND f.display = 1
+                  ))
                   AND NOT EXISTS (
                       SELECT 1 FROM {logstore_standard_log} lsl
                       WHERE lsl.userid = :userid
@@ -243,7 +248,15 @@ class next_steps extends nudge {
 
         // Get the module info.
         $modinfo = get_fast_modinfo($courseid);
-        $cm = $modinfo->get_cm($module->cmid);
+        try {
+            $cm = $modinfo->get_cm($module->cmid);
+        } catch (\moodle_exception $e) {
+            return null; // Module was deleted between query and rendering.
+        }
+
+        if (!$cm->url) {
+            return null;
+        }
 
         return [
             'title' => $cm->name,
@@ -341,13 +354,6 @@ class next_steps extends nudge {
 
         $nudgecontext["task"] = $task;
         $nudgecontext["material"] = $material;
-
-        // CTA URL: prioritize task, fallback to material.
-        if ($task) {
-            $nudgecontext["cta_url"] = $task['url'];
-        } else if ($material) {
-            $nudgecontext["cta_url"] = $material['url'];
-        }
 
         // Add info modal context.
         $infocontext = self::get_info_context();

@@ -217,11 +217,11 @@ final class group_member_added_actions_test extends \advanced_testcase {
     /**
      * Test check() with different user having agreement.
      *
-     * User A has team agreement, User B should still be able to trigger.
+     * Group agreement blocks trigger for all members in that group.
      *
      * @covers \block_nudger\trigger\group_member_added::check
      */
-    public function test_check_not_affected_by_other_users_agreement(): void {
+    public function test_check_blocked_by_group_agreement(): void {
         global $DB;
         $this->resetAfterTest(true);
 
@@ -235,27 +235,26 @@ final class group_member_added_actions_test extends \advanced_testcase {
         $this->add_group_member_silent($group->id, $usera->id);
         $this->add_group_member_silent($group->id, $userb->id);
 
-        // User A has team agreement.
+        // Group has a team agreement (agreements are per-group, not per-user).
         $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $usera->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => '',
             'status' => 'saved',
+            'last_edited_by' => $usera->id,
             'usermodified' => $usera->id,
             'timecreated' => time(),
             'timemodified' => time(),
         ]);
 
-        // Trigger for User A should return false (has agreement).
+        // Trigger for User A should return false (group has agreement).
         $triggera = new group_member_added($group->id, $usera->id, $course->id);
         $this->assertFalse($triggera->check());
 
-        // Trigger for User B should return true (no agreement).
+        // Trigger for User B should also return false (same group agreement).
         $triggerb = new group_member_added($group->id, $userb->id, $course->id);
-        $this->assertTrue($triggerb->check());
+        $this->assertFalse($triggerb->check());
     }
 
     /**

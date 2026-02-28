@@ -8,6 +8,7 @@
 import {getWelcomeBackDetail, trackNudgeAction} from 'block_nudger/repository';
 import Templates from 'core/templates';
 import {get_string as getString} from 'core/str';
+import Notification from 'core/notification';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
@@ -47,6 +48,9 @@ export function init(uniqid, nudgeid, infoContext) {
         }
     });
 
+    // Race condition guard: only the latest request's response is applied.
+    let currentRequest = null;
+
     // Click on list item -> show detail view
     const listItems = summaryView.querySelectorAll('.block_nudger_listitem--clickable');
     listItems.forEach(item => {
@@ -69,18 +73,38 @@ export function init(uniqid, nudgeid, infoContext) {
      * @param {string} type The type of items (materials, forum)
      */
     async function showDetail(type) {
+        // Race guard: mark this as the current request.
+        const myRequest = Symbol();
+        currentRequest = myRequest;
+
+        // Show detail view immediately with loading indicator.
+        summaryView.style.display = 'none';
+        detailView.style.display = 'block';
+        detailTitle.textContent = '';
+        detailItems.innerHTML = '';
+        const existingShowMoreBtns = detailView.querySelectorAll('.block_nudger_btn--showmore');
+        existingShowMoreBtns.forEach(btn => btn.remove());
+        detailEmpty.style.display = 'none';
+        detailItems.style.display = 'flex';
+        detailItems.innerHTML = '<div class="block_nudger_loading">'
+            + '<i class="fa fa-spinner fa-spin"></i></div>';
+
         try {
             // Fetch detail data from server
             const response = await getWelcomeBackDetail(nudgeid, type);
+
+            // Race guard: discard if a newer request was made.
+            if (myRequest !== currentRequest) {
+                return;
+            }
+
             const data = JSON.parse(response);
 
             // Set title
             detailTitle.textContent = data.title;
 
-            // Clear previous items and any existing "show more" buttons
+            // Clear loading indicator
             detailItems.innerHTML = '';
-            const existingShowMoreBtns = detailView.querySelectorAll('.block_nudger_btn--showmore');
-            existingShowMoreBtns.forEach(btn => btn.remove());
 
             if (data.hasitems && data.items.length > 0) {
                 // Initial limit: show first 3 items
@@ -143,13 +167,8 @@ export function init(uniqid, nudgeid, infoContext) {
                 detailEmpty.style.display = 'block';
             }
 
-            // Toggle views
-            summaryView.style.display = 'none';
-            detailView.style.display = 'block';
-
         } catch (error) {
-            // eslint-disable-next-line no-console
-            console.error('[block_nudger] Error loading detail view:', error);
+            Notification.exception(error);
         }
     }
 }

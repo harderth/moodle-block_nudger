@@ -31,15 +31,6 @@ use stdClass;
  */
 class exam_generic extends nudge {
     /**
-     * Returns the nudge type identifier.
-     *
-     * @return string Nudge type
-     */
-    public static function get_nudgetype(): string {
-        return 'exam_generic';
-    }
-
-    /**
      * Checks if the nudge should be cancelled based on frequency limits.
      *
      * This nudge is phase-based (week 12+) so no frequency limits needed.
@@ -120,8 +111,18 @@ class exam_generic extends nudge {
                 'icon' => '💡',
                 'header' => get_string('exam_generic_tip_title', 'block_nudger'),
                 'content' => $generictip,
+                'collapsible' => true,
             ],
         ];
+
+        // Add motivation text for late phase.
+        if ($phase === 'late') {
+            $nudgecontext['motivation_t3'] = get_string(
+                'exam_personal_motivation_t3',
+                'block_nudger',
+                (object) $progress
+            );
+        }
 
         $infocontext = self::get_info_context();
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);

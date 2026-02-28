@@ -186,7 +186,6 @@ final class exam_generic_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\exam_generic::check
      */
     public function test_check_returns_true_when_all_conditions_met(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

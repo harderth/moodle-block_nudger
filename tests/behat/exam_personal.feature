@@ -43,7 +43,8 @@ Feature: Exam personal nudge display
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--exam_personal" "css_element" should exist
     And ".block_nudger_countdown_text" "css_element" should exist
-    And I should see "days until the exam" in the ".block_nudger_countdown_banner" "css_element"
+    And I should see "Exam in" in the ".block_nudger_countdown_banner" "css_element"
+    And I should see "days" in the ".block_nudger_countdown_banner" "css_element"
 
   @javascript
   Scenario: Phase 1 shows orange variant for T-14 days

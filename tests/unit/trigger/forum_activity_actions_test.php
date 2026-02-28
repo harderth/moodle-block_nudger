@@ -134,7 +134,6 @@ final class forum_activity_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\forum_activity::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

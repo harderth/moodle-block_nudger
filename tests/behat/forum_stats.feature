@@ -27,7 +27,7 @@ Feature: Forum stats nudge display
       | student1 | C1     | forum_stats | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--forum_stats" "css_element" should exist
-    And I should see "Forum activity this week" in the ".block_nudger" "css_element"
+    And I should see "Your forum overview" in the ".block_nudger" "css_element"
 
   @javascript
   Scenario: Nudge shows forum statistics

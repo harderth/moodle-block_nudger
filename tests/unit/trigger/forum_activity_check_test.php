@@ -129,7 +129,6 @@ final class forum_activity_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\forum_activity::check
      */
     public function test_check_returns_false_when_user_has_posts(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

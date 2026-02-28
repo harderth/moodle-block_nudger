@@ -150,7 +150,6 @@ final class forum_reaction_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\forum_reaction::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -334,7 +333,7 @@ final class forum_reaction_actions_test extends \advanced_testcase {
 
         // The trigger check includes is_cancelled() check.
         // Create a new trigger and verify is_cancelled blocks it.
-        $trigger2 = new forum_reaction($course->id, $user->id);
+        new forum_reaction($course->id, $user->id);
 
         // We can verify by checking is_cancelled directly.
         $this->assertTrue(

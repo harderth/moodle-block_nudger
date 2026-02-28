@@ -24,9 +24,9 @@ use stdClass;
  * Nudge 5.0: Prompts students to enter their exam date and type.
  *
  * This nudge has three phases:
- * - Phase 1 (Weeks 1-6): Friendly invitation with blue info box (1x/week)
- * - Phase 2a (Weeks 7-9): Urgent reminder with orange warning box (1x/week)
- * - Phase 2b (Weeks 10-11): Daily login trigger with red warning box (max 1x/day)
+ * - Phase 1 (Weeks 1-6): Friendly invitation (1x/week)
+ * - Phase 2a (Weeks 7-9): Urgent reminder with warning styling (1x/week)
+ * - Phase 2b (Weeks 10-11): Daily login trigger with warning styling (max 1x/day)
  * - Phase 0 (Week 12+): Fallback to generic mode (Nudge 5.2)
  *
  * @package     block_nudger
@@ -179,20 +179,12 @@ class exam_prep_activate extends nudge {
         if ($phase === 1) {
             $nudgecontext['title'] = get_string('exam_prep_activate_title_phase1', 'block_nudger');
             $nudgecontext['icon'] = "\xF0\x9F\x94\xA7"; // Wrench emoji.
-            $nudgecontext['tip_box'] = [
-                'variant' => 'blue',
-                'icon' => '💡',
-                'content' => get_string('exam_prep_activate_info_phase1', 'block_nudger'),
-            ];
+            $nudgecontext['info_box_text'] = get_string('exam_prep_activate_info_phase1', 'block_nudger');
         } else {
             // Phase 2a (week 7-9) and Phase 2b (week 10-11): same orange warning UI.
             $nudgecontext['title'] = get_string('exam_prep_activate_title_phase2', 'block_nudger');
             $nudgecontext['icon'] = "\xE2\x9A\xA0\xEF\xB8\x8F"; // Warning emoji.
-            $nudgecontext['tip_box'] = [
-                'variant' => 'orange',
-                'icon' => '⚠️',
-                'content' => get_string('exam_prep_activate_info_phase2', 'block_nudger'),
-            ];
+            $nudgecontext['info_box_text'] = get_string('exam_prep_activate_info_phase2', 'block_nudger');
         }
 
         // Add info modal context.

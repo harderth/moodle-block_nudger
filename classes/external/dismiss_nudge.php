@@ -76,6 +76,12 @@ class dismiss_nudge extends external_api {
         self::validate_context($context);
         require_capability('block/nudger:editnudge', $context);
 
+        // Race guard: re-read to check if already dismissed by concurrent request.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], '*', MUST_EXIST);
+        if ((int)$nudge->state !== nudge::STATE_ACTIVE) {
+            return true;
+        }
+
         // Build the update record.
         $update = [
             'id' => $nudgeid,

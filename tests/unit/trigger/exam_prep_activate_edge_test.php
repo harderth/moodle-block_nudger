@@ -292,7 +292,7 @@ final class exam_prep_activate_edge_test extends \advanced_testcase {
 
         $yesterdaymorning = strtotime('yesterday 9:00');
 
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+        $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'exam_prep_activate',
@@ -461,7 +461,6 @@ final class exam_prep_activate_edge_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
 
         $phase = exam_prep_activate_nudge::get_current_phase();
-        $week = exam_prep_activate_nudge::get_current_semester_week();
 
         // This test verifies the frequency logic across phase boundaries.
         // Phase 1/2a: 7-day cooldown (implemented via dateexpires).

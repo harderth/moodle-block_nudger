@@ -217,7 +217,7 @@ class group_inactivity extends trigger {
             'target' => 'nudge',
             'action' => 'triggered',
             'oneweekago' => $oneweekago,
-            'grouppattern' => '%"groupid":' . $this->groupid . '%',
+            'grouppattern' => '%"groupid":' . $this->groupid . '}',
         ]);
 
         return $count >= 1; // Max 1 per week.

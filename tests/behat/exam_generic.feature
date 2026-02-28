@@ -46,6 +46,6 @@ Feature: Exam generic nudge display
       | student1 | C1     | exam_generic | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--exam_generic" "css_element" should exist
-    And ".block_nudger_tip_box" "css_element" should exist in the ".block_nudger_nudge--exam_generic" "css_element"
+    And ".block_nudger_accordion" "css_element" should exist in the ".block_nudger_nudge--exam_generic" "css_element"
     And I should see "Recommended next steps" in the ".block_nudger_nudge--exam_generic" "css_element"
     And I should see "Your current progress" in the ".block_nudger_nudge--exam_generic" "css_element"

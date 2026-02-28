@@ -79,6 +79,25 @@ class behat_block_nudger_generator extends behat_generator_base {
             }
         }
 
+        // For forum_reaction nudges, auto-lookup discussion if not in checkeditems.
+        if (isset($data['nudgetype']) && $data['nudgetype'] === 'forum_reaction') {
+            if (empty($data['checkeditems']) && !empty($data['courseid'])) {
+                $sql = "SELECT d.id AS discussionid, d.forum AS forumid
+                          FROM {forum_discussions} d
+                          JOIN {forum} f ON f.id = d.forum
+                         WHERE f.course = :courseid
+                         ORDER BY d.id ASC";
+                $discussion = $DB->get_record_sql($sql, ['courseid' => $data['courseid']], IGNORE_MULTIPLE);
+                if ($discussion) {
+                    $data['checkeditems'] = json_encode([
+                        'discussionid' => (int) $discussion->discussionid,
+                        'forumid' => (int) $discussion->forumid,
+                        'viewcount' => 3,
+                    ]);
+                }
+            }
+        }
+
         return $data;
     }
 

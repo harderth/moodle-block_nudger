@@ -63,11 +63,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
 
         // Create an existing agreement with status 'saved'.
         $insertid = $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'saved',
             'timecreated' => time() - HOURSECS,
@@ -157,11 +156,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
 
         // Create an already dismissed agreement.
         $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'dismissed',
             'timecreated' => time() - HOURSECS,
@@ -269,11 +267,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
 
         // Create an existing agreement.
         $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'saved',
             'timecreated' => time() - HOURSECS,
@@ -376,11 +373,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
         // Create an existing agreement with old timestamp.
         $oldtime = time() - DAYSECS;
         $insertid = $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'saved',
             'timecreated' => $oldtime,
@@ -428,11 +424,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
 
         // Create an existing agreement.
         $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'saved',
             'timecreated' => time(),

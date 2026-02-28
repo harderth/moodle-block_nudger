@@ -3,7 +3,7 @@
  * @module block_nudger/nudge/nudge_header
  */
 
-import {dismissNudge, trackNudgeAction} from "../repository";
+import {dismissNudge, hideNudgePermanently, trackNudgeAction} from "../repository";
 import {decreaseNudgeCount, showDismissNotice} from "../wrapper";
 
 /**
@@ -60,6 +60,39 @@ export function init(uniqid, onInfoClick = null) {
                     icon.className = 'fa fa-circle-info';
                 }
                 infoButton.disabled = false;
+            }
+        });
+    }
+
+    // Hide permanently button logic.
+    const nudgeEl = document.querySelector(`[data-nudger-type="nudge"] #block_nudger_nudge_close_button-${uniqid}`)
+        ?.closest('[data-nudger-type="nudge"]')
+        || document.getElementById(`block_nudger_nudge_close_button-${uniqid}`)?.closest('[data-nudger-type="nudge"]');
+    const hideButton = nudgeEl
+        ? nudgeEl.querySelector('.block_nudger_hide_permanently')
+        : document.querySelector(`.block_nudger_hide_permanently[data-nudgetype]`);
+    if (hideButton) {
+        hideButton.addEventListener('click', async() => {
+            const nudgetype = hideButton.dataset.nudgetype;
+            const courseid = parseInt(hideButton.dataset.courseid, 10);
+            hideButton.disabled = true;
+
+            try {
+                await hideNudgePermanently(nudgetype, courseid);
+                const parentNudge = hideButton.closest('[data-nudger-type="nudge"]');
+                if (parentNudge) {
+                    parentNudge.classList.add('block_nudger_fade_out');
+                    parentNudge.addEventListener('animationend', () => {
+                        const titleElement = parentNudge.querySelector('.block_nudger_nudge_title');
+                        const title = titleElement ? titleElement.textContent : '';
+                        parentNudge.remove();
+                        decreaseNudgeCount();
+                        showDismissNotice(title);
+                    }, {once: true});
+                }
+            } catch (error) {
+                hideButton.disabled = false;
+                throw error;
             }
         });
     }

@@ -79,8 +79,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @return \stdClass The created course module
      */
     private function create_resource(int $courseid, ?int $timemodified = null): \stdClass {
-        global $DB;
-
         $generator = $this->getDataGenerator();
         if ($timemodified === null) {
             $timemodified = time();
@@ -139,7 +137,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_at_9_days_inactive(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -174,7 +171,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_at_10_days_inactive(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -210,7 +206,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_true_at_11_days_inactive(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -252,7 +247,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_without_deadline(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -286,7 +280,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_deadline_8_days(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -321,7 +314,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_true_deadline_7_days(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -356,7 +348,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_true_deadline_1_day(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -447,7 +438,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_when_welcome_back_deactivated_this_session(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

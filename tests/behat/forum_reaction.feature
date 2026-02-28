@@ -16,18 +16,24 @@ Feature: Forum reaction nudge display
       | user     | course | role           |
       | student1 | C1     | student        |
       | teacher1 | C1     | editingteacher |
+    And the following "activities" exist:
+      | activity | name       | course | idnumber |
+      | forum    | Test Forum | C1     | forum1   |
+    And the following "mod_forum > discussions" exist:
+      | forum  | name                  | subject               | message                                                       | user     |
+      | forum1 | How does caching work | How does caching work | I have been trying to understand how caching works in Moodle. | teacher1 |
     And the following "blocks" exist:
       | blockname | contextlevel | reference | pagetypepattern | defaultregion |
       | nudger    | Course       | C1        | course-view-*   | side-pre      |
 
   @javascript
-  Scenario: Student sees forum reaction nudge
+  Scenario: Student sees forum reaction nudge with anonymized title
     Given the following "block_nudger > nudges" exist:
       | user     | course | nudgetype      | state  |
       | student1 | C1     | forum_reaction | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--forum_reaction" "css_element" should exist
-    And I should see "times" in the ".block_nudger" "css_element"
+    And I should see "multiple times" in the ".block_nudger" "css_element"
 
   @javascript
   Scenario: Nudge shows discussion link
@@ -37,7 +43,16 @@ Feature: Forum reaction nudge display
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--forum_reaction" "css_element" should exist
     And ".block_nudger_btn--primary" "css_element" should exist in the ".block_nudger_nudge--forum_reaction" "css_element"
-    And I should see "Join the discussion" in the ".block_nudger_nudge--forum_reaction" "css_element"
+    And I should see "Go to discussion post" in the ".block_nudger_nudge--forum_reaction" "css_element"
+
+  @javascript
+  Scenario: Nudge shows preview card with discussion title
+    Given the following "block_nudger > nudges" exist:
+      | user     | course | nudgetype      | state  |
+      | student1 | C1     | forum_reaction | active |
+    When I am on the "Course 1" course page logged in as student1
+    Then ".block_nudger_preview_card" "css_element" should exist in the ".block_nudger_nudge--forum_reaction" "css_element"
+    And I should see "How does caching work" in the ".block_nudger_preview_card" "css_element"
 
   @javascript
   Scenario: Nudge shows entry points tips

@@ -48,20 +48,11 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
         await openModal(`block_nudger_info_modal_forum_reaction-${uniqid}`, infoContext);
     });
 
-    // Track clicks on discussion link and ask question button.
-    const discussionLink = container.querySelector('a[href*="discuss"]');
+    // Track clicks on discussion link.
+    const discussionLink = container.querySelector('.block_nudger_btn--primary');
     if (discussionLink) {
         discussionLink.addEventListener('click', () => {
             trackNudgeAction(parseInt(nudgeid), 'primary_click', 'discussion').catch(() => {
-                // Intentionally ignore tracking errors.
-            });
-        });
-    }
-
-    const askLink = container.querySelector('a[href*="forum"]');
-    if (askLink && askLink !== discussionLink) {
-        askLink.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'ask_question').catch(() => {
                 // Intentionally ignore tracking errors.
             });
         });

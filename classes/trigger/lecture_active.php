@@ -164,22 +164,28 @@ class lecture_active extends trigger {
             return false; // Post is too old.
         }
 
-        // Check if student logged in after the post was created.
-        $sql = "SELECT MIN(timecreated) as firstlogin
+        // Check if student has already had a login session after the post.
+        // If they logged in after the post was created, this is NOT their first session.
+        $sql = "SELECT COUNT(*) as logincount
                   FROM {logstore_standard_log}
                  WHERE userid = :userid
                    AND eventname = :eventname
-                   AND timecreated > :postcreated";
+                   AND timecreated > :postcreated
+                   AND timecreated < :now";
 
-        $result = $DB->get_record_sql($sql, [
+        $count = $DB->count_records_sql($sql, [
             'userid' => $this->userid,
             'eventname' => '\core\event\user_loggedin',
             'postcreated' => $postcreated,
+            'now' => $now,
         ]);
 
-        // If no login after post, the current session could be the first.
-        // The event observer calls this during course view, so we assume this is their session.
-        return true;
+        // If no logins found after the post, the student was already in a session
+        // when the post was made, or this is their first login — either way, this
+        // counts as the first session.
+        // If logins ARE found, the student already had a session after the post,
+        // so this is NOT the first session.
+        return $count === 0;
     }
 
     /**

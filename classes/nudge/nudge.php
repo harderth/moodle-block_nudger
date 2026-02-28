@@ -197,7 +197,12 @@ abstract class nudge {
      */
     public static function get_template_data(stdClass $nudgerecord): array {
         $c = new ReflectionClass("block_nudger\\nudge\\$nudgerecord->nudgetype");
-        return $c->getMethod('get_t_data')->invoke(null, $nudgerecord);
+        $data = $c->getMethod('get_t_data')->invoke(null, $nudgerecord);
+        // Ensure courseid is always available for shared components (e.g. nudge_footer).
+        if (!isset($data['courseid'])) {
+            $data['courseid'] = (int)($nudgerecord->courseid ?? 0);
+        }
+        return $data;
     }
 
     /**

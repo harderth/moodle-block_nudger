@@ -8,18 +8,16 @@
     * nudgeid - Database ID
     * courseid - Course ID
     * nudgetype - "lecture_active"
-    * title - "Dozent im Kurs aktiv"
+    * title - "New replies in the forum"
     * icon - Speech bubble emoji
     * triggerdate - "X Minuten/Stunden/Tage"
     * teachername - Name of active teacher
     * hourssince - Hours since teacher activity (number)
-    * lastupdated - "Letzte Aktivität: vor X Std."
-    * intro - "Dein Dozent hat heute Beiträge im Kurs-Forum beantwortet."
-    * tip - "Ein guter Zeitpunkt für deine Fragen."
+    * lastupdated - "Last activity: X hrs ago"
+    * intro - "Your instructor has recently answered questions in the forum."
+    * question_prompt - "Do you also have a question? Now is a good time."
     * forumurl - URL to forum overview
-    * discussionurl - URL to specific discussion
-    * button_forum - "Forum öffnen"
-    * button_posts - "Aktuelle Beiträge ansehen"
+    * button_forum - "Go to forum →"
 
     Example context (json):
     {
@@ -27,19 +25,16 @@
         "nudgeid": 1,
         "courseid": 2,
         "nudgetype": "lecture_active",
-        "title": "Dozent im Kurs aktiv",
+        "title": "New replies in the forum",
         "icon": "💬",
         "triggerdate": "10 Minuten",
         "teachername": "Prof. Müller",
         "hourssince": 2,
-        "lastupdated": "Letzte Aktivität: vor 2 Std.",
-        "intro": "Dein Dozent hat heute Beiträge im Kurs-Forum beantwortet.",
-        "tip": "Ein guter Zeitpunkt für deine Fragen.",
+        "lastupdated": "Last activity: 2 hrs ago",
+        "intro": "Your instructor has recently answered questions in the forum.",
+        "question_prompt": "Do you also have a question? Now is a good time.",
         "forumurl": "/mod/forum/view.php?id=123",
-        "showdiscussionbutton": true,
-        "discussionurl": "/mod/forum/discuss.php?d=456",
-        "button_forum": "Forum öffnen",
-        "button_posts": "Aktuelle Beiträge ansehen",
+        "button_forum": "Go to forum →",
         "infocontext_json": "{}"
     }
 }}
@@ -52,42 +47,30 @@
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
-        <div class="block_nudger_team_activity">
-            <div class="block_nudger_team_activity_label">
+        <div class="block_nudger_notification_card">
+            <div class="block_nudger_notification_card_badge">
                 <span class="block_nudger_team_activity_dot"></span>
-                <span class="block_nudger_team_activity_name">{{#str}}lecture_active_status_badge, block_nudger{{/str}}</span>
+                <span class="block_nudger_notification_card_badge_text">{{#str}}lecture_active_status_badge, block_nudger{{/str}}</span>
             </div>
-            <span class="block_nudger_team_activity_time">{{lastupdated}}</span>
+            <div class="block_nudger_notification_card_subtitle">
+                {{intro}}
+            </div>
         </div>
 
-        <div class="block_nudger_nudge_intro">
-            {{intro}}
+        <div class="block_nudger_nudge_question_prompt">
+            {{question_prompt}}
         </div>
 
-        <div class="block_nudger_nudge_tip">
-            <span class="block_nudger_nudge_tip_icon">💡</span>
-            <span class="block_nudger_nudge_tip_text">{{tip}}</span>
-        </div>
-
-        <div class="block_nudger_divider"></div>
-
-        <div class="block_nudger_button_row block_nudger_button_row--stack">
+        <div class="block_nudger_button_row">
             <a href="{{forumurl}}"
                class="block_nudger_btn block_nudger_btn--primary"
                target="_blank"
                rel="noopener">
                 {{button_forum}}
             </a>
-            {{#showdiscussionbutton}}
-            <a href="{{discussionurl}}"
-               class="block_nudger_btn block_nudger_btn--secondary"
-               target="_blank"
-               rel="noopener">
-                {{button_posts}}
-            </a>
-            {{/showdiscussionbutton}}
         </div>
     </div>
+    {{>block_nudger/components/nudge_footer}}
 </div>
 
 {{#js}}

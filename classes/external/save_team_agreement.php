@@ -40,18 +40,16 @@ class save_team_agreement extends external_api {
      * Execute the service, saving agreement data for a group.
      *
      * @param int $groupid
-     * @param string $goal
-     * @param string $responsibilities
+     * @param string $notes
      * @param string $nextmeeting
      * @return bool
      */
-    public static function execute(int $groupid, string $goal, string $responsibilities, string $nextmeeting): bool {
+    public static function execute(int $groupid, string $notes, string $nextmeeting): bool {
         global $DB, $USER;
 
         self::validate_parameters(self::execute_parameters(), [
             'groupid' => $groupid,
-            'goal' => $goal,
-            'responsibilities' => $responsibilities,
+            'notes' => $notes,
             'nextmeeting' => $nextmeeting,
         ]);
 
@@ -59,7 +57,10 @@ class save_team_agreement extends external_api {
             throw new invalid_parameter_exception('Invalid group id.');
         }
 
-        $group = $DB->get_record('groups', ['id' => $groupid], 'id,courseid', MUST_EXIST);
+        $group = $DB->get_record('groups', ['id' => $groupid], 'id,courseid', IGNORE_MISSING);
+        if (!$group) {
+            throw new moodle_exception('error:group_not_found', 'block_nudger');
+        }
         $courseid = (int)$group->courseid;
 
         // Security checks.
@@ -74,32 +75,37 @@ class save_team_agreement extends external_api {
 
         $now = time();
         $existing = $DB->get_record('block_nudger_team_agreements', [
-            'userid' => $USER->id,
             'groupid' => $groupid,
         ]);
 
         if (!$existing) {
-            $record = (object)[
-                'userid' => $USER->id,
-                'groupid' => $groupid,
-                'courseid' => $courseid,
-                'goal' => $goal,
-                'responsibilities' => $responsibilities,
-                'nextmeeting' => $nextmeeting,
-                'status' => 'saved',
-                'timecreated' => $now,
-                'timemodified' => $now,
-                'usermodified' => $USER->id,
-            ];
-            $DB->insert_record('block_nudger_team_agreements', $record);
+            try {
+                $record = (object)[
+                    'last_edited_by' => $USER->id,
+                    'groupid' => $groupid,
+                    'courseid' => $courseid,
+                    'notes' => $notes,
+                    'nextmeeting' => $nextmeeting,
+                    'status' => 'saved',
+                    'timecreated' => $now,
+                    'timemodified' => $now,
+                    'usermodified' => $USER->id,
+                ];
+                $DB->insert_record('block_nudger_team_agreements', $record);
+            } catch (\dml_write_exception $e) {
+                // Another request inserted first (race condition) — fall through to update.
+                $existing = $DB->get_record('block_nudger_team_agreements', [
+                    'groupid' => $groupid,
+                ]);
+            }
         }
 
         if ($existing) {
-            $existing->goal = $goal;
-            $existing->responsibilities = $responsibilities;
+            $existing->notes = $notes;
             $existing->nextmeeting = $nextmeeting;
             $existing->status = 'saved';
             $existing->timemodified = $now;
+            $existing->last_edited_by = $USER->id;
             $existing->usermodified = $USER->id;
             $DB->update_record('block_nudger_team_agreements', $existing);
         }
@@ -122,14 +128,9 @@ class save_team_agreement extends external_api {
                 'Group ID',
                 VALUE_REQUIRED
             ),
-            'goal' => new external_value(
+            'notes' => new external_value(
                 PARAM_TEXT,
-                'Team goal',
-                VALUE_REQUIRED
-            ),
-            'responsibilities' => new external_value(
-                PARAM_TEXT,
-                'Team responsibilities',
+                'Shared team notes',
                 VALUE_REQUIRED
             ),
             'nextmeeting' => new external_value(

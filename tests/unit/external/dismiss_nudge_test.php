@@ -497,6 +497,72 @@ final class dismiss_nudge_test extends \advanced_testcase {
     }
 
     /**
+     * Test that dismissing an already-dismissed nudge is idempotent (no event, no error).
+     *
+     * @covers \block_nudger\external\dismiss_nudge::execute
+     */
+    public function test_execute_already_dismissed_is_idempotent(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        // Create test data.
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        // Grant capability.
+        $coursecontext = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        // Create an active nudge.
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'next_steps',
+            'state' => nudge::STATE_ACTIVE,
+            'queueposition' => 0,
+            'priority' => nudge::PRIORITY_NORMAL,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        // First dismiss — should succeed normally.
+        $result1 = dismiss_nudge::execute($nudgeid);
+        $this->assertEquals(1, (int)$result1);
+
+        // Verify nudge is now inactive.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertEquals(nudge::STATE_INACTIVE, (int)$nudge->state);
+
+        // Start event sink before second dismiss.
+        $sink = $this->redirectEvents();
+
+        // Second dismiss — should return true without side effects.
+        $result2 = dismiss_nudge::execute($nudgeid);
+        $this->assertEquals(1, (int)$result2);
+
+        // Verify no nudge_dismissed event was fired on second call.
+        $events = $sink->get_events();
+        $sink->close();
+
+        $dismissevents = array_filter($events, function ($event) {
+            return $event instanceof \block_nudger\event\nudge_dismissed;
+        });
+        $this->assertEmpty($dismissevents, 'No nudge_dismissed event should fire for already-dismissed nudge');
+
+        // Verify state is still inactive.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertEquals(nudge::STATE_INACTIVE, (int)$nudge->state);
+    }
+
+    /**
      * Test that execute_parameters returns correct structure.
      *
      * @covers \block_nudger\external\dismiss_nudge::execute_parameters

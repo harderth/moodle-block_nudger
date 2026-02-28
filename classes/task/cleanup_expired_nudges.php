@@ -17,6 +17,7 @@
 namespace block_nudger\task;
 
 use block_nudger\event\nudge_dismissed;
+use block_nudger\local\nudge_rules;
 use block_nudger\nudge\nudge;
 use core\task\scheduled_task;
 
@@ -53,7 +54,8 @@ class cleanup_expired_nudges extends scheduled_task {
         $now = time();
 
         // Find expired nudges (active AND dateexpires not null AND dateexpires <= now).
-        $sql = "SELECT id FROM {block_nudger_nudges}
+        // Fetch userid and courseid for advance_queue() after deactivation.
+        $sql = "SELECT id, userid, courseid FROM {block_nudger_nudges}
                 WHERE state = :state
                   AND dateexpires IS NOT NULL
                   AND dateexpires <= :now";
@@ -68,16 +70,20 @@ class cleanup_expired_nudges extends scheduled_task {
             return;
         }
 
-        // Set state to inactive (preserve history, don't delete).
         $count = 0;
         foreach ($expirednudges as $nudge) {
-            $DB->set_field(
-                'block_nudger_nudges',
-                'state',
-                nudge::STATE_INACTIVE,
-                ['id' => $nudge->id]
-            );
+            // Re-read to check if still active (race guard against dismiss_nudge).
+            $current = $DB->get_record('block_nudger_nudges', ['id' => $nudge->id]);
+            if (!$current || (int)$current->state !== nudge::STATE_ACTIVE) {
+                continue; // Already handled by dismiss_nudge.
+            }
+
+            $current->state = nudge::STATE_INACTIVE;
+            $current->timemodified = time();
+            $DB->update_record('block_nudger_nudges', $current);
+
             nudge_dismissed::create_from_nudge($nudge->id)->trigger();
+            nudge_rules::advance_queue((int)$current->userid, (int)$current->courseid);
             $count++;
         }
 

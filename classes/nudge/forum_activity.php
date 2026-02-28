@@ -112,9 +112,6 @@ class forum_activity extends nudge {
     protected static function get_t_data(stdClass $nudgerecord): array {
         $courseid = (int)($nudgerecord->courseid ?? 0);
         $userid = (int)($nudgerecord->userid ?? 0);
-        $firstvisit = self::get_first_forum_visit_time($courseid, $userid);
-        $reads = self::count_read_posts($courseid, $userid, $firstvisit);
-
         $links = self::get_course_forum_links($courseid);
 
         $nudgecontext = [
@@ -125,14 +122,8 @@ class forum_activity extends nudge {
             'icon' => '💬',
             'title' => get_string('forum_activity_title', 'block_nudger'),
             'triggerdate' => parent::format_trigger_date((int)$nudgerecord->timecreated),
-            'stats_prefix' => get_string(
-                'forum_activity_stats_prefix',
-                'block_nudger',
-                self::format_weeks_text($firstvisit)
-            ),
-            'reads' => $reads,
-            'reads_label' => self::format_reads_label($reads),
-            'reads_suffix' => get_string('forum_activity_read_suffix', 'block_nudger'),
+            'stats_text' => get_string('forum_activity_stats_anonymized', 'block_nudger'),
+            'disclaimer' => get_string('forum_activity_disclaimer', 'block_nudger'),
             'question' => get_string('forum_activity_question', 'block_nudger'),
             'options' => [
                 [
@@ -183,40 +174,6 @@ class forum_activity extends nudge {
     }
 
     // Note: format_trigger_date() is inherited from parent::nudge.
-
-    /**
-     * Format week text for the stats line.
-     *
-     * @param int|null $firstvisit
-     * @return string
-     */
-    private static function format_weeks_text(?int $firstvisit): string {
-        $weeks = 0;
-        if ($firstvisit) {
-            $weeks = (int)floor((time() - $firstvisit) / WEEKSECS);
-            $weeks = max(1, $weeks);
-        }
-
-        $label = $weeks === 1
-            ? get_string('forum_activity_week_single', 'block_nudger')
-            : get_string('forum_activity_week_plural', 'block_nudger');
-
-        return $weeks . ' ' . $label;
-    }
-
-    /**
-     * Get the correct label for the read count (Beitrag/Beiträge).
-     *
-     * @param int $reads
-     * @return string
-     */
-    private static function format_reads_label(int $reads): string {
-        if ($reads === 1) {
-            return get_string('forum_activity_read_label_single', 'block_nudger');
-        }
-
-        return get_string('forum_activity_read_label_plural', 'block_nudger');
-    }
 
     /**
      * Count read forum posts for the user in this course.

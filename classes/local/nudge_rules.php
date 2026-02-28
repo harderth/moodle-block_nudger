@@ -158,7 +158,16 @@ class nudge_rules {
             }
         }
 
-        // Forum group handled separately via handle_forum_queue().
+        // Forum group: check forum-specific cooldown (48h) and global cooldown.
+        if (in_array($nudgetype, self::GROUP_FORUM)) {
+            if (self::has_forum_cooldown($userid, $courseid)) {
+                return false;
+            }
+            if (self::has_cooldown($userid, $courseid)) {
+                return false;
+            }
+        }
+
         return true;
     }
 
@@ -389,18 +398,6 @@ class nudge_rules {
     }
 
     /**
-     * Clear forum cooldown for a user in a course.
-     * Used when cooldown should be reset (e.g., manual override).
-     *
-     * @param int $userid User ID
-     * @param int $courseid Course ID
-     * @return void
-     */
-    public static function clear_forum_cooldown(int $userid, int $courseid): void {
-        unset_user_preference("block_nudger_forum_cooldown_{$courseid}", $userid);
-    }
-
-    /**
      * Set global cooldown for a user in a course (72 hours).
      * Applies to all nudge types after dismissal.
      *
@@ -462,17 +459,6 @@ class nudge_rules {
     }
 
     /**
-     * Clear disabled preference for a user in a course.
-     *
-     * @param int $userid User ID
-     * @param int $courseid Course ID
-     * @return void
-     */
-    public static function clear_disabled(int $userid, int $courseid): void {
-        unset_user_preference("block_nudger_disabled_{$courseid}", $userid);
-    }
-
-    /**
      * Build parameterized SQL fragment for matching forum nudge types.
      *
      * @param string $prefix Named parameter prefix to avoid collisions
@@ -483,73 +469,6 @@ class nudge_rules {
         [$insql, $params] = $DB->get_in_or_equal(self::GROUP_FORUM, SQL_PARAMS_NAMED, $prefix);
         $sql = $DB->sql_compare_text('nudgetype') . " $insql";
         return [$sql, $params];
-    }
-
-    /**
-     * Advance forum queue: promote the next queued forum nudge to position 0.
-     * Called after a forum nudge is dismissed.
-     *
-     * @param int $userid User ID
-     * @param int $courseid Course ID
-     * @return bool True if a nudge was promoted, false if queue is empty
-     */
-    public static function advance_forum_queue(int $userid, int $courseid): bool {
-        global $DB;
-
-        // Check if cooldown is active - if yes, don't promote.
-        if (self::has_forum_cooldown($userid, $courseid)) {
-            return false;
-        }
-
-        // Check if any forum nudge is already displayed (position 0).
-        [$forumsql1, $forumparams1] = self::get_forum_type_sql('ftype1');
-        $activeforum = $DB->record_exists_sql(
-            "SELECT id FROM {block_nudger_nudges}
-             WHERE userid = :userid
-               AND courseid = :courseid
-               AND state = :state
-               AND (queueposition = 0 OR queueposition IS NULL)
-               AND ($forumsql1)",
-            array_merge([
-                'userid' => $userid,
-                'courseid' => $courseid,
-                'state' => nudge::STATE_ACTIVE,
-            ], $forumparams1)
-        );
-
-        if ($activeforum) {
-            return false; // Forum nudge already displayed.
-        }
-
-        // Find the next queued forum nudge (lowest queueposition > 0).
-        [$forumsql2, $forumparams2] = self::get_forum_type_sql('ftype2');
-        $sql = "SELECT id, queueposition
-                FROM {block_nudger_nudges}
-                WHERE userid = :userid
-                  AND courseid = :courseid
-                  AND state = :state
-                  AND queueposition > 0
-                  AND ($forumsql2)
-                ORDER BY queueposition ASC, timecreated ASC";
-
-        $nextnudge = $DB->get_record_sql($sql, array_merge([
-            'userid' => $userid,
-            'courseid' => $courseid,
-            'state' => nudge::STATE_ACTIVE,
-        ], $forumparams2));
-
-        if (!$nextnudge) {
-            return false; // Queue is empty.
-        }
-
-        // Promote to position 0 (displayed).
-        $DB->update_record('block_nudger_nudges', [
-            'id' => $nextnudge->id,
-            'queueposition' => 0,
-            'timemodified' => time(),
-        ]);
-
-        return true;
     }
 
     /**
@@ -599,11 +518,23 @@ class nudge_rules {
 
             // Re-validate trigger conditions before promoting.
             require_once(__DIR__ . '/../trigger/trigger.php');
-            $triggerclass = "block_nudger\\trigger\\{$nextnudge->nudgetype}";
+            $triggermap = [
+                'group_activity_reminder' => 'group_inactivity',
+                'create_team' => 'group_member_added',
+                'next_steps' => 'old_login_next_steps',
+                'welcome_back' => 'course_viewed',
+            ];
+            $triggername = $triggermap[$nextnudge->nudgetype] ?? $nextnudge->nudgetype;
+            $triggerclass = "block_nudger\\trigger\\{$triggername}";
 
             if (class_exists($triggerclass)) {
                 try {
-                    $trigger = new $triggerclass($courseid, $userid);
+                    // Group triggers need (groupid, userid, courseid).
+                    if (!empty($nextnudge->groupid) && in_array($triggername, ['group_inactivity', 'group_member_added'])) {
+                        $trigger = new $triggerclass((int)$nextnudge->groupid, $userid, $courseid);
+                    } else {
+                        $trigger = new $triggerclass($courseid, $userid);
+                    }
                     if (!$trigger->check()) {
                         // Trigger conditions no longer met - delete and try next.
                         $DB->delete_records('block_nudger_nudges', ['id' => $nextnudge->id]);
@@ -614,6 +545,12 @@ class nudge_rules {
                     $DB->delete_records('block_nudger_nudges', ['id' => $nextnudge->id]);
                     continue;
                 }
+            }
+
+            // Race guard: check if already promoted by concurrent advance_queue call.
+            $current = $DB->get_record('block_nudger_nudges', ['id' => $nextnudge->id]);
+            if (!$current || (int)$current->queueposition === 0) {
+                continue;
             }
 
             // Promote to position 0 (displayed).
@@ -627,5 +564,51 @@ class nudge_rules {
         }
 
         return false;
+    }
+
+    /**
+     * Check if a nudge type is permanently hidden for a user in a course.
+     *
+     * @param string $nudgetype The nudge type.
+     * @param int $userid The user ID.
+     * @param int $courseid The course ID.
+     * @return bool True if the nudge type is permanently hidden.
+     */
+    public static function is_permanently_hidden(string $nudgetype, int $userid, int $courseid): bool {
+        return (bool) get_user_preferences("block_nudger_hidden_{$nudgetype}_{$courseid}", 0, $userid);
+    }
+
+    /**
+     * Unhide a permanently hidden nudge type for a user in a course.
+     *
+     * @param string $nudgetype The nudge type.
+     * @param int $userid The user ID.
+     * @param int $courseid The course ID.
+     */
+    public static function unhide_nudge_type(string $nudgetype, int $userid, int $courseid): void {
+        unset_user_preference("block_nudger_hidden_{$nudgetype}_{$courseid}", $userid);
+    }
+
+    /**
+     * Get all permanently hidden nudge types for a user in a course.
+     *
+     * @param int $userid The user ID.
+     * @param int $courseid The course ID.
+     * @return array List of hidden nudge type strings.
+     */
+    public static function get_hidden_nudge_types(int $userid, int $courseid): array {
+        $types = [
+            'welcome_back', 'next_steps', 'create_team', 'group_activity_reminder',
+            'exam_prep_activate', 'exam_personal', 'exam_generic',
+            'forum_stats', 'forum_activity', 'forum_reaction',
+            'early_questions', 'lecture_active',
+        ];
+        $hidden = [];
+        foreach ($types as $type) {
+            if (self::is_permanently_hidden($type, $userid, $courseid)) {
+                $hidden[] = $type;
+            }
+        }
+        return $hidden;
     }
 }

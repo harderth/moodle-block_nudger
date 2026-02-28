@@ -6,6 +6,7 @@
 
 import {dismissTeamAgreement, saveTeamAgreement} from 'block_nudger/repository';
 import {refreshTeamAgreement} from 'block_nudger/wrapper';
+import Notification from 'core/notification';
 import {openModal} from 'block_nudger/info_modal';
 
 /**
@@ -117,8 +118,7 @@ export function init(uniqid, infoContext = {}) {
                 await dismissTeamAgreement(groupId);
                 root.remove();
             } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[block_nudger] Error dismissing team agreement:', error);
+                Notification.exception(error);
             }
         });
     }
@@ -130,8 +130,7 @@ export function init(uniqid, infoContext = {}) {
                 console.error('[block_nudger] Missing group id for team agreement update.');
                 return;
             }
-            const goal = form.querySelector('textarea[name="goal"]').value.trim();
-            const responsibilities = form.querySelector('textarea[name="responsibilities"]').value.trim();
+            const notes = form.querySelector('textarea[name="notes"]').value.trim();
             const nextMeeting = form.querySelector('input[name="next_meeting"]').value.trim();
 
             saveButton.disabled = true;
@@ -139,11 +138,10 @@ export function init(uniqid, infoContext = {}) {
                 cancelButton.disabled = true;
             }
             try {
-                await saveTeamAgreement(groupId, goal, responsibilities, nextMeeting);
+                await saveTeamAgreement(groupId, notes, nextMeeting);
                 await refreshTeamAgreement();
             } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[block_nudger] Error updating team agreement:', error);
+                Notification.exception(error);
             } finally {
                 if (document.body.contains(saveButton)) {
                     saveButton.disabled = false;

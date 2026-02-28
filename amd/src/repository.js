@@ -61,17 +61,15 @@ export const getTeamAgreement = () => makeCalls([{
 /**
  * Calls the server to save a team agreement.
  * @param {number} groupId Group ID
- * @param {string} goal Team goal
- * @param {string} responsibilities Team responsibilities
+ * @param {string} notes Shared team notes
  * @param {string} nextMeeting Next meeting time
  * @returns {Promise}
  */
-export const saveTeamAgreement = (groupId, goal, responsibilities, nextMeeting) => makeCalls([{
+export const saveTeamAgreement = (groupId, notes, nextMeeting) => makeCalls([{
     methodname: 'block_nudger_save_team_agreement',
     args: {
         groupid: groupId,
-        goal: goal,
-        responsibilities: responsibilities,
+        notes: notes,
         nextmeeting: nextMeeting,
     },
 }])[0];
@@ -132,4 +130,36 @@ export const trackNudgeAction = (nudgeId, action, context = null) => makeCalls([
         action: action,
         context: context,
     },
+}])[0];
+
+/**
+ * Calls the server to hide a nudge type permanently for a course.
+ * @param {string} nudgetype The type of nudge to hide
+ * @param {number} courseid The course ID
+ * @returns {Promise}
+ */
+export const hideNudgePermanently = (nudgetype, courseid) => makeCalls([{
+    methodname: 'block_nudger_hide_nudge_permanently',
+    args: {nudgetype, courseid},
+}])[0];
+
+/**
+ * Calls the server to unhide a previously hidden nudge type for a course.
+ * @param {string} nudgetype The type of nudge to unhide
+ * @param {number} courseid The course ID
+ * @returns {Promise}
+ */
+export const unhideNudgeType = (nudgetype, courseid) => makeCalls([{
+    methodname: 'block_nudger_unhide_nudge_type',
+    args: {nudgetype, courseid},
+}])[0];
+
+/**
+ * Calls the server to get all permanently hidden nudge types for a course.
+ * @param {number} courseid The course ID
+ * @returns {Promise}
+ */
+export const getHiddenNudgeTypes = (courseid) => makeCalls([{
+    methodname: 'block_nudger_get_hidden_nudge_types',
+    args: {courseid},
 }])[0];

@@ -2078,7 +2078,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 .block_nudger_rec_segments {
     display: flex;
     gap: 2px;
-    margin-top: var(--bn-space-xs);
+    margin-top: 4px;
 }
 
 .block_nudger_rec_segment {
@@ -2719,11 +2719,17 @@ body.block_nudger_modal_open {
     /* View container for summary/detail toggle */
 }
 
-.block_nudger_listitem_open {
+.block_nudger_action_link {
     font-size: var(--bn-font-sm);
     font-weight: 500;
     color: var(--bn-primary);
     white-space: nowrap;
+    flex-shrink: 0;
+    text-decoration: none;
+}
+
+.block_nudger_action_link:hover {
+    text-decoration: underline;
 }
 
 /* ----- 2. Button Variants ----- */
@@ -2900,16 +2906,7 @@ body.block_nudger_modal_open {
 }
 
 .block_nudger_relevant_link {
-    font-size: 0.72rem;
-    color: var(--bn-primary);
-    white-space: nowrap;
     margin-left: auto;
-    flex-shrink: 0;
-    text-decoration: none;
-}
-
-.block_nudger_relevant_link:hover {
-    text-decoration: underline;
 }
 
 .block_nudger_relevant_empty {
@@ -3155,18 +3152,9 @@ body.block_nudger_modal_open {
 }
 
 .block_nudger_item_box_open {
-    font-size: var(--bn-font-sm);
-    color: var(--bn-primary);
-    white-space: nowrap;
-    font-weight: 500;
-    flex-shrink: 0;
     padding-left: var(--bn-space-sm);
     margin-left: var(--bn-space-sm);
     border-left: 1px solid var(--bn-gray);
-}
-
-.block_nudger_item_box_open:hover {
-    text-decoration: underline;
 }
 
 /* ----- 11. Settings modal extras ----- */

@@ -76,7 +76,7 @@
             <div class="block_nudger_nudge_success_title">{{#str}}create_team_success_title, block_nudger{{/str}}</div>
             <div class="block_nudger_nudge_success_subtitle">
                 {{#str}}create_team_success_welcome, block_nudger{{/str}}
-                <span class="block_nudger_nudge_success_groupname">"{{groupname}}"</span>
+                <span class="block_nudger_nudge_success_groupname">{{groupname}}</span>
             </div>
 
             <div class="block_nudger_members_box">
@@ -136,9 +136,15 @@
                 <div class="block_nudger_last_edited_text">{{last_edited_text}}</div>
                 {{/last_edited_text}}
 
-                <button class="block_nudger_btn" type="button" data-action="save" style="margin-top: 0.5rem;">
-                    {{#str}}create_team_save, block_nudger{{/str}}
-                </button>
+                <div class="block_nudger_form_actions" style="margin-top: 0.5rem;">
+                    <button class="block_nudger_btn" type="button" data-action="save">
+                        {{#str}}create_team_save, block_nudger{{/str}}
+                    </button>
+                    <button class="block_nudger_btn block_nudger_btn--secondary" type="button" data-action="later">
+                        {{#str}}create_team_later, block_nudger{{/str}}
+                    </button>
+                </div>
+                <hr class="block_nudger_divider">
                 <div class="block_nudger_visible_hint">
                     {{#str}}create_team_visible_hint, block_nudger{{/str}}
                 </div>

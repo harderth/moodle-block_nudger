@@ -38,21 +38,13 @@ Feature: Welcome back nudge functionality
     Then ".block_nudger_nudge_intro" "css_element" should exist
 
   @javascript
-  Scenario: Welcome back nudge shows new materials count
+  Scenario: Welcome back nudge shows list items
     Given the following "block_nudger > nudges" exist:
       | user     | course | nudgetype    | state  |
       | student1 | C1     | welcome_back | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_listitem_container" "css_element" should exist
     And ".block_nudger_listitem_content" "css_element" should exist
-
-  @javascript
-  Scenario: Welcome back nudge shows forum posts count
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype    | state  |
-      | student1 | C1     | welcome_back | active |
-    When I am on the "Course 1" course page logged in as student1
-    Then ".block_nudger_listitem_container" "css_element" should exist
 
   @javascript
   Scenario: Click on materials item opens detail view

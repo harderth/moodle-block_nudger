@@ -142,7 +142,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     gap: 12px;
     border: 1px solid #e0e0e0;
     border-radius: 8px;
-    background: #fff;
+    background: var(--bn-white);
     padding: 12px 16px;
     cursor: pointer;
     transition: border-color 200ms ease, box-shadow 200ms ease;
@@ -339,17 +339,22 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     outline-offset: 2px;
 }
 
-/* Secondary button - outlined */
+/* Secondary button - text link style */
 .block_nudger_btn--secondary {
-    background: var(--bn-white);
+    background: none;
+    border: none;
     color: var(--bn-primary);
+    text-decoration: underline;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    min-height: auto;
 }
 
 .block_nudger_btn--secondary:hover {
-    background: var(--bn-primary-light);
-    border-color: var(--bn-primary-hover);
-    color: var(--bn-primary);
-    text-decoration: none;
+    background: none;
+    border: none;
+    color: var(--bn-primary-hover);
+    text-decoration: underline;
 }
 
 /* Icon-only button */
@@ -637,10 +642,10 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_motivation_box {
-    padding: 0.75rem;
-    margin: 0 0 0.6rem;
+    padding: var(--bn-space-sm);
+    margin-bottom: var(--bn-space-md);
     background: var(--bn-primary-light);
-    border: none;
+    border: 1px solid var(--bn-primary);
     border-radius: var(--bn-radius);
     color: var(--bn-black);
     font-size: 0.78rem;
@@ -699,7 +704,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 
 .block_nudger_form_label {
     display: block;
-    font-size: var(--bn-font-base);
+    font-size: var(--bn-font-md);
     font-weight: 500;
     color: var(--bn-black);
     margin-bottom: var(--bn-space-xs);
@@ -710,7 +715,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     width: 100%;
     padding: 12px;
     font-family: inherit;
-    font-size: var(--bn-font-base);
+    font-size: var(--bn-font-md);
     color: var(--bn-black);
     background: var(--bn-white);
     border: 1px solid var(--bn-gray);
@@ -1127,8 +1132,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 
 .block_nudger_nudge--create_team .block_nudger_nudge_success_subtitle {
     font-size: var(--bn-font-sm);
-    color: var(--bn-gray-dark);
-    line-height: 1.3;
+    color: var(--bn-black);
 }
 
 .block_nudger_nudge--create_team .block_nudger_nudge_success_groupname {
@@ -1853,7 +1857,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_highlight {
-    font-weight: 600;
+    font-weight: 500;
 }
 
 .block_nudger_highlight--primary {
@@ -1875,17 +1879,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 
 .block_nudger_tip_box--blue {
     background-color: var(--bn-primary-light);
-}
-
-.block_nudger_tip_box--orange {
-    background-color: var(--bn-orange-light);
-    border-color: var(--bn-orange);
-}
-
-.block_nudger_tip_box--orange .block_nudger_tip_content strong,
-.block_nudger_tip_box--orange .block_nudger_tip_text,
-.block_nudger_tip_box--orange .block_nudger_tip_list {
-    color: var(--bn-orange);
 }
 
 .block_nudger_tip_icon {
@@ -2034,7 +2027,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_countdown_icon {
-    font-size: 24px;
+    font-size: 20px;
 }
 
 /* Progress Section */
@@ -2045,7 +2038,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_progress_text {
-    font-size: 14px;
+    font-size: var(--bn-font-md);
     color: var(--bn-gray-dark);
     margin-top: 4px;
 }
@@ -2172,7 +2165,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 .block_nudger_deadline_badge {
     padding: 4px 10px;
     background-color: var(--bn-primary);
-    color: white;
+    color: #fff;
     border-radius: 12px;
     font-size: 12px;
     font-weight: 600;
@@ -2198,7 +2191,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 .block_nudger_warning_box {
     padding: var(--bn-space-sm);
     border-radius: var(--bn-radius);
-    margin-bottom: 20px;
+    margin-bottom: var(--bn-space-md);
     font-size: 14px;
 }
 
@@ -2249,7 +2242,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     width: 92%;
     max-width: 600px;
     max-height: 85vh;
-    background: #fff;
+    background: var(--bn-white);
     border-radius: 12px;
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
     display: flex;
@@ -2265,7 +2258,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     justify-content: space-between;
     padding: 24px 28px;
     border-bottom: 1px solid #e5e7eb;
-    background: #fff;
+    background: var(--bn-white);
     flex-shrink: 0;
 }
 
@@ -2472,7 +2465,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     padding: 16px;
     border-radius: 8px;
     border: 2px solid #e0e0e0;
-    background-color: #fff;
+    background-color: var(--bn-white);
     cursor: pointer;
     transition: all 200ms ease;
 }
@@ -2536,7 +2529,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     left: 2px;
     width: 24px;
     height: 24px;
-    background-color: #fff;
+    background-color: var(--bn-white);
     border-radius: 50%;
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
     transition: transform 200ms ease;
@@ -2618,7 +2611,7 @@ body.editing .block.block_nudger .card-body {
     align-items: center;
     border: 1px solid #e0e0e0;
     border-radius: 8px;
-    background: #fff;
+    background: var(--bn-white);
     padding: 12px 16px;
     box-sizing: border-box;
 }
@@ -2685,6 +2678,13 @@ body.block_nudger_modal_open {
    =================================================================== */
 
 /* ----- 1. Shared Classes ----- */
+
+.block_nudger_loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: var(--bn-space-lg) 0;
+}
 
 .block_nudger_nudge_intro {
     font-size: var(--bn-font-base);
@@ -2767,10 +2767,12 @@ body.block_nudger_modal_open {
     border: none;
 }
 
+
 .block_nudger_hide_permanently {
     font-size: var(--bn-font-sm);
     color: var(--bn-gray-dark);
     opacity: 0.75;
+    font-weight: 500;
     text-decoration: none;
     background: none;
     border: none;
@@ -2987,8 +2989,9 @@ body.block_nudger_modal_open {
 
 .block_nudger_preview_card {
     background: var(--bn-primary-light);
+    border: 1px solid var(--bn-primary);
     border-radius: var(--bn-radius);
-    padding: 0.6rem 0.75rem;
+    padding: var(--bn-space-sm);
     margin-bottom: var(--bn-space-md);
 }
 
@@ -3078,17 +3081,17 @@ body.block_nudger_modal_open {
 }
 
 .block_nudger_last_edited_text {
-    font-size: 0.7rem;
+    font-size: var(--bn-font-sm);
     color: var(--bn-gray-dark);
     font-style: italic;
-    margin-top: 0.4rem;
+    margin-top: var(--bn-space-xs);
 }
 
 .block_nudger_visible_hint {
     font-size: 0.7rem;
     color: var(--bn-gray-dark);
     text-align: center;
-    margin-top: 0.3rem;
+    margin-top: var(--bn-space-xs);
 }
 
 /* ----- 9. Exam Extras ----- */
@@ -3159,8 +3162,20 @@ body.block_nudger_modal_open {
 
 /* ----- 11. Settings modal extras ----- */
 
+.block_nudger_divider {
+    border: none;
+    border-top: 1px solid var(--bn-gray);
+    margin: var(--bn-space-md) 0;
+}
+
 .block_nudger_hidden_types {
-    margin-top: var(--bn-space-md);
+    margin-top: 0;
+}
+
+.block_nudger_hidden_types_description {
+    font-size: var(--bn-font-sm);
+    color: var(--bn-gray-dark);
+    margin-bottom: var(--bn-space-sm);
 }
 
 .block_nudger_hidden_types h4 {
@@ -3196,6 +3211,11 @@ body.block_nudger_modal_open {
 .block_nudger_nudge--exam_personal,
 .block_nudger_nudge--group_activity_reminder {
     /* Same base as other nudge cards */
+}
+
+.block_nudger_nudge--exam_prep_activate .block_nudger_form_input,
+.block_nudger_nudge--exam_prep_activate .block_nudger_form_textarea {
+    background: var(--bn-gray-light);
 }
 
 .block_nudger_nudge--exam_prep_activate .block_nudger_nudge_note {

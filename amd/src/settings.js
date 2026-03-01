@@ -41,7 +41,8 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     const currentlyEnabled = !currentlyDisabled;
 
     // Fetch all language strings and hidden types in parallel.
-    const [title, toggleActive, toggleInactive, hintDeactivate, hintActivate, explanation, saveText, hiddenTypes] =
+    const [title, toggleActive, toggleInactive, hintDeactivate, hintActivate, explanation, saveText, noHiddenText,
+        hiddenTypes] =
         await Promise.all([
             getString('pluginname', 'block_nudger'),
             getString('settings_toggle_active', 'block_nudger'),
@@ -50,6 +51,7 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
             getString('settings_toggle_hint_activate', 'block_nudger'),
             getString('settings_enable_explanation', 'block_nudger'),
             getString('settings_done', 'block_nudger'),
+            getString('settings_no_hidden_types', 'block_nudger'),
             getHiddenNudgeTypes(courseid).catch(() => []),
         ]);
 
@@ -62,7 +64,7 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
         explanation: explanation,
         save_text: saveText,
         enabled: currentlyEnabled,
-        hidden_types: hiddenTypes.length > 0 ? {types: hiddenTypes} : null,
+        hidden_types: hiddenTypes.length > 0 ? {types: hiddenTypes} : false,
     };
     /* eslint-enable camelcase */
 
@@ -131,10 +133,14 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
                 // If no more hidden types, show empty message.
                 const container = modal.querySelector('.block_nudger_hidden_types');
                 if (container && !container.querySelector('.block_nudger_hidden_type_row')) {
-                    container.innerHTML = '<p class="block_nudger_hidden_types_empty">' +
-                        container.closest('.block_nudger_modal_body')
-                            .querySelector('.block_nudger_hidden_types_empty')?.textContent ||
-                        'No hidden notification types' + '</p>';
+                    // Remove any existing empty message first.
+                    const existing = container.querySelector('.block_nudger_hidden_types_empty');
+                    if (!existing) {
+                        const emptyMsg = document.createElement('p');
+                        emptyMsg.className = 'block_nudger_hidden_types_empty';
+                        emptyMsg.textContent = noHiddenText;
+                        container.appendChild(emptyMsg);
+                    }
                 }
             } catch (error) {
                 btn.disabled = false;

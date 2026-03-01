@@ -55,9 +55,12 @@
                 </div>
             </div>
 
-            {{#hidden_types}}
+            <hr class="block_nudger_divider">
+
             <div class="block_nudger_hidden_types">
                 <h4>{{#str}}settings_hidden_types_title, block_nudger{{/str}}</h4>
+                <p class="block_nudger_hidden_types_description">{{#str}}settings_hidden_types_description, block_nudger{{/str}}</p>
+                {{#hidden_types}}
                 {{#types}}
                 <div class="block_nudger_hidden_type_row">
                     <span>{{label}}</span>
@@ -66,11 +69,11 @@
                     </button>
                 </div>
                 {{/types}}
-                {{^types}}
+                {{/hidden_types}}
+                {{^hidden_types}}
                 <p class="block_nudger_hidden_types_empty">{{#str}}settings_no_hidden_types, block_nudger{{/str}}</p>
-                {{/types}}
+                {{/hidden_types}}
             </div>
-            {{/hidden_types}}
         </div>
 
         <div class="block_nudger_modal_footer block_nudger_settings_modal_footer">

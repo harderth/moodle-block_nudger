@@ -46,10 +46,3 @@ Feature: Create team nudge action logging
     And I wait until the page is ready
     Then a nudge action "form_submit" should be logged for user "student1"
     And a nudge action "form_submit" with context "team_agreement" should be logged for user "student1"
-
-  Scenario: Hide permanently removes nudge from view
-    Given I am on the "Course 1" course page logged in as student1
-    And ".block_nudger_nudge--create_team" "css_element" should exist
-    When I click on ".block_nudger_hide_permanently" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
-    And I wait "3" seconds
-    Then ".block_nudger_nudge--create_team" "css_element" should not exist

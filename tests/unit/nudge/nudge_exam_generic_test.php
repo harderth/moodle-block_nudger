@@ -259,14 +259,6 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $templatedata = nudge::get_template_data($nudgerecord);
         $this->resetDebugging();
 
-        // Prüfe dass has_no_exam_date gesetzt ist.
-        $this->assertArrayHasKey('has_no_exam_date', $templatedata);
-        $this->assertTrue($templatedata['has_no_exam_date']);
-
-        // Prüfe dass warning_text vorhanden ist (generische Warnung).
-        $this->assertArrayHasKey('warning_text', $templatedata);
-        $this->assertNotEmpty($templatedata['warning_text']);
-
         // Prüfe dass tip_box vorhanden ist mit generischen Tips.
         $this->assertArrayHasKey('tip_box', $templatedata);
         $this->assertArrayHasKey('variant', $templatedata['tip_box']);

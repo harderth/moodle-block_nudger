@@ -99,8 +99,6 @@ class exam_generic extends nudge {
             'title' => get_string('exam_generic_title', 'block_nudger'),
             'icon' => "\xF0\x9F\x93\x9A", // Books emoji.
             'triggerdate' => $triggerdate,
-            'has_no_exam_date' => true,
-            'warning_text' => get_string('exam_generic_warning', 'block_nudger'),
             'progress' => $progress,
             'progress_text' => get_string('exam_generic_progress_text', 'block_nudger', (object) $progress),
             'recommended_steps' => $recommendedsteps,

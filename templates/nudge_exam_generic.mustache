@@ -25,8 +25,6 @@
     * courseid - Course ID
     * title - Nudge title
     * icon - Nudge icon (emoji)
-    * has_no_exam_date - Boolean flag
-    * warning_text - Warning text about missing exam date
     * progress - Progress object with completed, total, percentage
     * recommended_steps - Array of recommended step strings
     * pending_items - Array of pending assignment objects
@@ -40,8 +38,6 @@
         "courseid": 2,
         "title": "Prüfungsvorbereitung",
         "icon": "📚",
-        "has_no_exam_date": true,
-        "warning_text": "Kein Prüfungstermin hinterlegt",
         "progress": {
             "completed": 3,
             "total": 10,
@@ -63,13 +59,6 @@
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
-
-        {{! Gray Warning Box instead of Countdown }}
-        {{#has_no_exam_date}}
-        <div class="block_nudger_warning_box block_nudger_warning_box--gray">
-            {{{warning_text}}}
-        </div>
-        {{/has_no_exam_date}}
 
         {{! Progress Bar (identical to 5.1) }}
         <div class="block_nudger_progress_section">

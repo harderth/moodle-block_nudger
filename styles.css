@@ -41,6 +41,7 @@
        =================== */
 
     --bn-font-sm: 0.75rem;    /* 12px */
+    --bn-font-md: 0.875rem;   /* 14px */
     --bn-font-base: 1rem;     /* 16px */
     --bn-font-lg: 1.125rem;   /* 18px */
     --bn-font-xl: 1.5rem;     /* 24px */
@@ -922,7 +923,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_progress_label {
-    font-size: 14px;
+    font-size: var(--bn-font-md);
     font-weight: 500;
     color: var(--bn-gray-dark);
     line-height: 1.3;
@@ -930,7 +931,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_progress_week {
-    font-size: 14px;
+    font-size: var(--bn-font-md);
     font-weight: 600;
     color: var(--bn-primary);
     text-align: right;
@@ -1108,13 +1109,13 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
+    width: 42px;
+    height: 42px;
     margin-bottom: var(--bn-space-xs);
     border-radius: var(--bn-radius-full);
     background: var(--bn-green);
     color: var(--bn-white);
-    font-size: 1.25rem;
+    font-size: var(--bn-font-lg);
 }
 
 .block_nudger_nudge--create_team .block_nudger_nudge_success_title {
@@ -1403,7 +1404,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     padding: var(--bn-space-sm);
     border: 1px solid var(--bn-gray);
     border-radius: var(--bn-radius);
-    background: var(--bn-white);
+    background: var(--bn-gray-lighter);
 }
 
 .block_nudger_team_section_icon {
@@ -1863,7 +1864,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     color: #d97706;
 }
 
-/* Tip box (blue background with left border) */
 .block_nudger_tip_box {
     display: flex;
     gap: 0.75rem;
@@ -2028,7 +2028,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 }
 
 .block_nudger_countdown_banner--red {
-    background-color: #ffebee;
+    background-color: var(--bn-red-light);
     color: #c62828;
     border: 2px solid #f44336;
 }
@@ -2697,7 +2697,7 @@ body.block_nudger_modal_open {
     font-size: var(--bn-font-sm);
     color: var(--bn-gray-dark);
     font-style: italic;
-    margin-bottom: var(--bn-space-sm);
+    margin-bottom: var(--bn-space-xs);
 }
 
 .block_nudger_nudge_note {

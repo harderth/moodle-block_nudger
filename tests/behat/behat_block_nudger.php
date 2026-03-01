@@ -239,5 +239,4 @@ class behat_block_nudger extends behat_base {
             $this->getSession()
         );
     }
-
 }

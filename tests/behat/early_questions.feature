@@ -47,5 +47,5 @@ Feature: Early questions nudge display
       | student1 | C1     | early_questions | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--early_questions" "css_element" should exist
-    And "Ask a question in the forum" "link" should exist in the ".block_nudger_nudge--early_questions" "css_element"
+    And "Ask a question →" "link" should exist in the ".block_nudger_nudge--early_questions" "css_element"
     And "[data-action='early-questions-forum']" "css_element" should exist in the ".block_nudger_nudge--early_questions" "css_element"

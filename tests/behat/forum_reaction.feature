@@ -43,7 +43,7 @@ Feature: Forum reaction nudge display
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--forum_reaction" "css_element" should exist
     And ".block_nudger_btn--primary" "css_element" should exist in the ".block_nudger_nudge--forum_reaction" "css_element"
-    And I should see "Go to discussion post" in the ".block_nudger_nudge--forum_reaction" "css_element"
+    And I should see "Go to discussion" in the ".block_nudger_nudge--forum_reaction" "css_element"
 
   @javascript
   Scenario: Nudge shows preview card with discussion title

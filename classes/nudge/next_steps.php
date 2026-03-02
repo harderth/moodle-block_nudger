@@ -170,7 +170,7 @@ class next_steps extends nudge {
             return null;
         }
 
-        $deadlinedays = (int)ceil(($assignment->duedate - $now) / DAYSECS);
+        $deadlinedays = (int)floor(($assignment->duedate - $now) / DAYSECS);
 
         // Determine badge urgency class based on days left.
         // Urgent (red): today (0 days) or tomorrow (1 day).
@@ -186,7 +186,11 @@ class next_steps extends nudge {
         return [
             'title' => $assignment->name,
             'deadline_days' => $deadlinedays,
-            'deadline_text' => get_string('deadline_badge', 'block_nudger', $deadlinedays),
+            'deadline_text' => get_string(
+                ($deadlinedays == 1) ? 'deadline_badge_singular' : 'deadline_badge',
+                'block_nudger',
+                $deadlinedays
+            ),
             'badge_class' => $badgeclass,
             'label' => get_string('next_steps_task', 'block_nudger'),
             'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $assignment->cmid]))->out(false),

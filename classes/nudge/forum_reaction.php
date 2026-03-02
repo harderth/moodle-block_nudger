@@ -286,14 +286,14 @@ class forum_reaction extends nudge {
      * @return array
      */
     private static function get_discussion_links(int $courseid, int $discussionid, int $forumid): array {
-        global $CFG;
+        global $CFG, $DB;
 
         $fallback = self::get_course_forum_links($courseid);
         $links = [
             'discussionurl' => $fallback['forumurl'],
         ];
 
-        if ($discussionid > 0) {
+        if ($discussionid > 0 && $DB->record_exists('forum_discussions', ['id' => $discussionid])) {
             $links['discussionurl'] = $CFG->wwwroot . '/mod/forum/discuss.php?d=' . $discussionid;
         }
 

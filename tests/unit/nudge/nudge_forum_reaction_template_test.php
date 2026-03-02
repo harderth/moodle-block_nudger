@@ -271,9 +271,15 @@ final class nudge_forum_reaction_template_test extends \advanced_testcase {
 
         $this->setUser($user);
 
+        // Create a real forum and discussion so the record_exists check passes.
+        $forum = $generator->create_module('forum', ['course' => $course->id]);
+        $forumgenerator = $generator->get_plugin_generator('mod_forum');
+        $discussion = $forumgenerator->create_discussion(['course' => $course->id,
+            'forum' => $forum->id, 'userid' => $user->id]);
+
         $checkeditems = [
-            'discussionid' => 789,
-            'forumid' => 101,
+            'discussionid' => $discussion->id,
+            'forumid' => $forum->id,
             'viewcount' => 7,
         ];
 
@@ -298,7 +304,7 @@ final class nudge_forum_reaction_template_test extends \advanced_testcase {
             $context['title']
         );
         // The discussion URL should point to the specific discussion.
-        $this->assertStringContainsString('/mod/forum/discuss.php?d=789', $context['discussionurl']);
+        $this->assertStringContainsString('/mod/forum/discuss.php?d=' . $discussion->id, $context['discussionurl']);
     }
 
     /**

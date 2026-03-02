@@ -97,13 +97,14 @@ class assignment_progress {
                 // Calculate days left (if duedate exists).
                 $daysleft = 0;
                 if ($assign->duedate > 0) {
-                    $daysleft = (int) ceil(($assign->duedate - $now) / DAYSECS);
+                    $daysleft = (int) floor(($assign->duedate - $now) / DAYSECS);
                 }
 
                 // Format deadline for display (relative days, same as next_steps).
                 $deadlinetext = '';
                 if ($assign->duedate > 0) {
-                    $deadlinetext = get_string('deadline_badge', 'block_nudger', $daysleft);
+                    $stringkey = ($daysleft == 1) ? 'deadline_badge_singular' : 'deadline_badge';
+                    $deadlinetext = get_string($stringkey, 'block_nudger', $daysleft);
                 }
 
                 // Determine badge urgency class based on days left.

@@ -84,7 +84,7 @@
        =================== */
 
     --bn-leading-none: 1;
-    --bn-leading-tight: 1.25;
+    --bn-leading-tight: 1.4;
     --bn-leading-normal: 1.5;
     --bn-leading-relaxed: 1.6;
 
@@ -172,7 +172,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    margin-bottom: var(--bn-space-md);
 }
 
 .block_nudger_wrapper_header_actions {
@@ -180,11 +179,21 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     gap: var(--bn-space-xs);
 }
 
-.block_nudger_wrapper_tabs {
-    display: flex;
+.block_nudger_count_badge {
+    display: inline-flex;
+    align-items: center;
     justify-content: center;
-    gap: var(--bn-space-xs);
-    margin-top: var(--bn-space-md);
+    background: var(--bn-primary);
+    color: var(--bn-white);
+    font-size: var(--bn-font-sm);
+    font-weight: 700;
+    min-width: 1.25rem;
+    height: 1.25rem;
+    padding: 0 0.3rem;
+    border-radius: 4px;
+    margin-left: 0.4rem;
+    vertical-align: middle;
+    line-height: 1;
 }
 
 .block_nudger_notice {
@@ -221,37 +230,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     }
 }
 
-.block_nudger_wrapper_tab {
-    flex: 1;
-    padding: var(--bn-space-xs) var(--bn-space-md);
-    background: transparent;
-    border: 2px solid var(--bn-primary);
-    border-radius: var(--bn-radius);
-    color: var(--bn-primary);
-    font-size: var(--bn-font-base);
-    font-weight: 600;
-    cursor: pointer;
-    transition: all var(--bn-transition-fast);
-}
-
-.block_nudger_wrapper_tab:hover {
-    background: var(--bn-primary-light);
-    border-color: var(--bn-primary-hover);
-    color: var(--bn-primary);
-    text-decoration: none;
-}
-
-.block_nudger_wrapper_tab--active {
-    background: var(--bn-primary);
-    color: var(--bn-white);
-}
-
-.block_nudger_wrapper_tab--active:hover {
-    background: var(--bn-primary-hover);
-    border-color: var(--bn-primary-hover);
-    color: var(--bn-white);
-    text-decoration: none;
-}
 
 .block_nudger_wrapper_content {
     padding: var(--bn-space-sm);
@@ -269,7 +247,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     align-items: center;
     padding: var(--bn-space-lg);
     text-align: center;
-    color: var(--bn-gray-dark);
+    color: var(--bn-black);
     background: var(--bn-white);
     border-radius: var(--bn-radius);
     border: 1px solid var(--bn-gray-light);
@@ -280,12 +258,12 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 72px;
-    height: 72px;
+    width: 60px;
+    height: 60px;
     border-radius: var(--bn-radius-full);
     background: var(--bn-gray-lighter);
     color: var(--bn-primary);
-    font-size: 2rem;
+    font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: 0.04em;
     line-height: 1;
@@ -294,13 +272,13 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 
 .block_nudger_wrapper_empty h4 {
     margin: 0 0 var(--bn-space-xs);
-    font-size: var(--bn-font-lg);
+    font-size: var(--bn-font-base);
     font-weight: 700;
 }
 
 .block_nudger_wrapper_empty p {
     margin: 0;
-    font-size: var(--bn-font-base);
+    font-size: var(--bn-font-md);
 }
 
 /* ===================
@@ -345,7 +323,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     border: none;
     color: var(--bn-primary);
     text-decoration: underline;
-    padding-top: 4px;
+    padding-top: 12px;
     padding-bottom: 4px;
     min-height: auto;
 }
@@ -998,6 +976,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     font-weight: 700;
     border-radius: 3px;
     line-height: 1;
+    white-space: nowrap;
 }
 
 .block_nudger_item_box_badge--deadline {
@@ -1576,9 +1555,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     text-align: center;
 }
 
-.block_nudger_nudge--early_questions .block_nudger_btn {
-    font-size: var(--bn-font-sm);
-}
 
 /* ===================
    NUDGE 10: LECTURE ACTIVE
@@ -1754,6 +1730,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 .block_nudger_listitem--clickable:hover {
     background: var(--bn-white);
     border-color: var(--bn-primary);
+    text-decoration: none;
 }
 
 .block_nudger_listitem_preview {
@@ -1902,7 +1879,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
 .block_nudger_tip_text {
     font-size: var(--bn-font-base);
     font-weight: 400;
-    color: var(--bn-primary);
+    color: var(--bn-black);
 }
 
 .block_nudger_tip_list {
@@ -2007,7 +1984,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 20px;
+    padding: 12px 20px;
     border-radius: var(--bn-radius);
     margin-bottom: 20px;
     font-weight: 600;
@@ -2104,7 +2081,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     display: flex;
     align-items: center;
     gap: var(--bn-space-xs);
-    padding: 8px 0;
+    padding: 4px 0;
     font-size: var(--bn-font-base);
 }
 
@@ -2689,7 +2666,7 @@ body.block_nudger_modal_open {
 .block_nudger_nudge_intro {
     font-size: var(--bn-font-base);
     color: var(--bn-black);
-    line-height: var(--bn-leading-relaxed);
+    line-height: var(--bn-leading-tight);
     margin-bottom: var(--bn-space-md);
 }
 
@@ -2927,7 +2904,7 @@ body.block_nudger_modal_open {
     background: var(--bn-gray-light);
     border: none;
     border-radius: var(--bn-radius);
-    padding: 0.5rem;
+    padding: 0.5rem 0.25rem;
     text-align: center;
 }
 

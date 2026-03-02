@@ -37,6 +37,17 @@ use Behat\Mink\Exception\ExpectationException;
  */
 class behat_block_nudger extends behat_base {
     /**
+     * Set the simulated semester time for nudge creation guards.
+     *
+     * @Given the nudger semester time is set to :datestring
+     * @param string $datestring A date string (e.g., "2026-04-01" or "2026-03-20")
+     */
+    public function the_nudger_semester_time_is_set_to(string $datestring): void {
+        // Persist via set_config so the value survives across HTTP requests (Behat runs in a separate process).
+        set_config('behat_test_now', strtotime($datestring), 'block_nudger');
+    }
+
+    /**
      * Get nudge action logs for a user, filtered to recent entries only.
      *
      * @param int $userid User ID

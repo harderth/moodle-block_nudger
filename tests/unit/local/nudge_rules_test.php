@@ -148,6 +148,7 @@ final class nudge_rules_test extends \advanced_testcase {
      */
     public function test_can_trigger_true_below_max(): void {
         $this->resetAfterTest(true);
+        nudge::set_test_now(strtotime('2026-04-01'));
 
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
@@ -168,6 +169,7 @@ final class nudge_rules_test extends \advanced_testcase {
      */
     public function test_can_trigger_queue_at_max(): void {
         $this->resetAfterTest(true);
+        nudge::set_test_now(strtotime('2026-04-01'));
 
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
@@ -187,6 +189,7 @@ final class nudge_rules_test extends \advanced_testcase {
      */
     public function test_can_trigger_queue_next_steps_with_welcome_back(): void {
         $this->resetAfterTest(true);
+        nudge::set_test_now(strtotime('2026-04-01'));
 
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
@@ -205,6 +208,7 @@ final class nudge_rules_test extends \advanced_testcase {
      */
     public function test_can_trigger_true_next_steps_without_welcome_back(): void {
         $this->resetAfterTest(true);
+        nudge::set_test_now(strtotime('2026-04-01'));
 
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
@@ -228,6 +232,7 @@ final class nudge_rules_test extends \advanced_testcase {
      */
     public function test_can_trigger_false_exam_when_other_exam_active(): void {
         $this->resetAfterTest(true);
+        nudge::set_test_now(strtotime('2026-04-01'));
 
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
@@ -250,6 +255,7 @@ final class nudge_rules_test extends \advanced_testcase {
      */
     public function test_can_trigger_true_exam_same_type(): void {
         $this->resetAfterTest(true);
+        nudge::set_test_now(strtotime('2026-04-01'));
 
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
@@ -269,6 +275,7 @@ final class nudge_rules_test extends \advanced_testcase {
      */
     public function test_can_trigger_true_for_forum(): void {
         $this->resetAfterTest(true);
+        nudge::set_test_now(strtotime('2026-04-01'));
 
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();

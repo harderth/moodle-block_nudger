@@ -48,6 +48,11 @@ class check_group_inactivity extends scheduled_task {
     public function execute() {
         global $DB;
 
+        // Skip group inactivity checks before semester start.
+        if (\block_nudger\nudge\nudge::get_current_semester_week() === 0) {
+            return;
+        }
+
         // Get all groups in active courses (visible = 1, not ended).
         $sql = "SELECT g.id as groupid, g.courseid
                   FROM {groups} g

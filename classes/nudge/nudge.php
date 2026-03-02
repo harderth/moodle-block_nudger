@@ -140,6 +140,23 @@ abstract class nudge {
     public const SEMESTER_WEEKS = 15;
 
     /**
+     * Override timestamp for unit tests.
+     * When set, get_current_semester_week() uses this instead of real time.
+     *
+     * @var int|null
+     */
+    private static ?int $testnow = null;
+
+    /**
+     * Set a fixed "now" timestamp for testing. Pass null to reset.
+     *
+     * @param int|null $timestamp Unix timestamp to simulate, or null to use real time
+     */
+    public static function set_test_now(?int $timestamp): void {
+        self::$testnow = $timestamp;
+    }
+
+    /**
      * Calculate the current semester week.
      *
      * @param int|null $timestamp Optional timestamp for testing (defaults to current time)
@@ -147,16 +164,29 @@ abstract class nudge {
      */
     public static function get_current_semester_week(?int $timestamp = null): int {
         $semesterstart = new \DateTimeImmutable(self::SEMESTER_START);
-        $now = ($timestamp !== null)
-            ? new \DateTimeImmutable("@$timestamp")
-            : new \DateTimeImmutable("now");
+
+        if ($timestamp !== null) {
+            $now = new \DateTimeImmutable("@$timestamp");
+        } else if (self::$testnow !== null) {
+            $now = new \DateTimeImmutable("@" . self::$testnow);
+        } else {
+            // Check for Behat override (persisted in DB so it survives across HTTP requests).
+            $behattestnow = get_config('block_nudger', 'behat_test_now');
+            if (!empty($behattestnow)) {
+                $now = new \DateTimeImmutable("@$behattestnow");
+            } else {
+                $now = new \DateTimeImmutable("now");
+            }
+        }
 
         $diff = $semesterstart->diff($now);
-        $daysdiff = (int)$diff->format('%r%a');
 
-        if ($daysdiff < 0) {
+        // Invert is 1 when $now is before $semesterstart.
+        // We cannot rely on (int)'%r%a' because a sub-day negative diff formats as "-0" which casts to 0.
+        if ($diff->invert === 1) {
             return 0;
         }
+        $daysdiff = (int)$diff->format('%a');
         return min((int)floor($daysdiff / 7) + 1, self::SEMESTER_WEEKS);
     }
 

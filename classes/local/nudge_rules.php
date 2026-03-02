@@ -105,6 +105,11 @@ class nudge_rules {
     public static function can_trigger(string $nudgetype, int $userid, int $courseid) {
         global $DB;
 
+        // Block all nudge creation before semester start.
+        if (nudge::get_current_semester_week() === 0) {
+            return false;
+        }
+
         // First check: maximum 2 active nudges allowed (global limit).
         $activecount = self::count_active_nudges($userid, $courseid);
 
@@ -565,5 +570,4 @@ class nudge_rules {
 
         return false;
     }
-
 }

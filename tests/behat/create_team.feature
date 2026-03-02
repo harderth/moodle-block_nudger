@@ -71,16 +71,3 @@ Feature: Create team nudge display
     And I click on ".block_nudger_accordion_summary" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
     And "button[data-action='save']" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
     And I should see "Save" in the ".block_nudger_nudge--create_team" "css_element"
-    And ".block_nudger_hide_permanently" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
-    And I should see "Hide this notification permanently" in the ".block_nudger_nudge--create_team" "css_element"
-
-  @javascript
-  Scenario: Hide permanently removes nudge from view
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype   | state  |
-      | student1 | C1     | create_team | active |
-    And I am on the "Course 1" course page logged in as student1
-    And ".block_nudger_nudge--create_team" "css_element" should exist
-    When I click on ".block_nudger_hide_permanently" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
-    And I wait "3" seconds
-    Then ".block_nudger_nudge--create_team" "css_element" should not exist

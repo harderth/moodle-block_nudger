@@ -93,6 +93,11 @@ class event_observer {
         } catch (\Throwable $e) {
             debugging('block_nudger: forum trigger error: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
+        try {
+            self::try_trigger_create_team_catchup($userid, $courseid);
+        } catch (\Throwable $e) {
+            debugging('block_nudger: create_team catchup error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
     }
 
     /**
@@ -188,6 +193,40 @@ class event_observer {
     }
 
     /**
+     * Catch up on create_team nudge for users who were added to groups before semester start.
+     *
+     * When groups are populated before the semester begins, the group_member_added event
+     * is blocked by the semester guard. On the first course visit after semester start,
+     * this method checks whether the user belongs to any group and triggers the
+     * create_team nudge if applicable. The trigger's check() ensures this only fires once.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function try_trigger_create_team_catchup(int $userid, int $courseid): void {
+        // Only run after semester has started.
+        if (nudge::get_current_semester_week() === 0) {
+            return;
+        }
+
+        // Find groups this user belongs to in this course.
+        $groups = groups_get_all_groups($courseid, $userid);
+        if (empty($groups)) {
+            return;
+        }
+
+        foreach ($groups as $group) {
+            $trigger = new group_member_added_trigger((int)$group->id, $userid, $courseid);
+            // Check() already verifies: no existing create_team nudge, no saved agreement, etc.
+            if ($trigger->check()) {
+                $trigger->trigger_nudge();
+                break; // One create_team nudge per course visit is enough.
+            }
+        }
+    }
+
+    /**
      * Handle forum nudge trigger with queue logic.
      * If a forum nudge is active, queue the new one. Otherwise create immediately.
      *
@@ -244,6 +283,11 @@ class event_observer {
 
         // Check if user has disabled nudges for this course.
         if (nudge_rules::is_disabled($userid, $courseid)) {
+            return;
+        }
+
+        // Block create_team nudge before semester start (groups may be filled early).
+        if (nudge::get_current_semester_week() === 0) {
             return;
         }
 

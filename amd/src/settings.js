@@ -23,7 +23,7 @@
 
 import Templates from 'core/templates';
 import {get_string as getString} from 'core/str';
-import {updateUserSettings, getHiddenNudgeTypes, unhideNudgeType} from './repository';
+import {updateUserSettings} from './repository';
 import Notification from 'core/notification';
 
 /**
@@ -40,9 +40,8 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     // Convert disabled state to enabled state for positive logic UI.
     const currentlyEnabled = !currentlyDisabled;
 
-    // Fetch all language strings and hidden types in parallel.
-    const [title, toggleActive, toggleInactive, hintDeactivate, hintActivate, explanation, saveText, noHiddenText,
-        hiddenTypes] =
+    // Fetch all language strings in parallel.
+    const [title, toggleActive, toggleInactive, hintDeactivate, hintActivate, explanation, saveText] =
         await Promise.all([
             getString('pluginname', 'block_nudger'),
             getString('settings_toggle_active', 'block_nudger'),
@@ -51,8 +50,6 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
             getString('settings_toggle_hint_activate', 'block_nudger'),
             getString('settings_enable_explanation', 'block_nudger'),
             getString('settings_done', 'block_nudger'),
-            getString('settings_no_hidden_types', 'block_nudger'),
-            getHiddenNudgeTypes(courseid).catch(() => []),
         ]);
 
     /* eslint-disable camelcase */
@@ -64,7 +61,6 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
         explanation: explanation,
         save_text: saveText,
         enabled: currentlyEnabled,
-        hidden_types: hiddenTypes.length > 0 ? {types: hiddenTypes} : false,
     };
     /* eslint-enable camelcase */
 
@@ -114,38 +110,6 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
         btn.addEventListener('click', () => {
             modal.style.display = 'none';
             wrapper.remove();
-        });
-    });
-
-    // Unhide handlers for hidden nudge types.
-    const unhideButtons = modal.querySelectorAll('[data-action="unhide"]');
-    unhideButtons.forEach(btn => {
-        btn.addEventListener('click', async() => {
-            const nudgetype = btn.dataset.nudgetype;
-            btn.disabled = true;
-            try {
-                await unhideNudgeType(nudgetype, courseid);
-                // Remove the row from the modal.
-                const row = btn.closest('.block_nudger_hidden_type_row');
-                if (row) {
-                    row.remove();
-                }
-                // If no more hidden types, show empty message.
-                const container = modal.querySelector('.block_nudger_hidden_types');
-                if (container && !container.querySelector('.block_nudger_hidden_type_row')) {
-                    // Remove any existing empty message first.
-                    const existing = container.querySelector('.block_nudger_hidden_types_empty');
-                    if (!existing) {
-                        const emptyMsg = document.createElement('p');
-                        emptyMsg.className = 'block_nudger_hidden_types_empty';
-                        emptyMsg.textContent = noHiddenText;
-                        container.appendChild(emptyMsg);
-                    }
-                }
-            } catch (error) {
-                btn.disabled = false;
-                Notification.exception(error);
-            }
         });
     });
 

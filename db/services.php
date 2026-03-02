@@ -95,25 +95,4 @@ $functions = [
                 'ajax' => true,
                 'loginrequired' => true,
         ],
-        'block_nudger_hide_nudge_permanently' => [
-                'classname' => 'block_nudger\external\hide_nudge_permanently',
-                'description' => 'Permanently hide a nudge type for a user in a course',
-                'type' => 'write',
-                'ajax' => true,
-                'loginrequired' => true,
-        ],
-        'block_nudger_unhide_nudge_type' => [
-                'classname' => 'block_nudger\external\unhide_nudge_type',
-                'description' => 'Unhide a previously hidden nudge type for a user in a course',
-                'type' => 'write',
-                'ajax' => true,
-                'loginrequired' => true,
-        ],
-        'block_nudger_get_hidden_nudge_types' => [
-                'classname' => 'block_nudger\external\get_hidden_nudge_types',
-                'description' => 'Get all permanently hidden nudge types for a user in a course',
-                'type' => 'read',
-                'ajax' => true,
-                'loginrequired' => true,
-        ],
 ];

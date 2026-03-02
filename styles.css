@@ -841,18 +841,6 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     margin-bottom: 0;
 }
 
-/* Nudge Footer */
-.block_nudger_nudge_footer {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin-top: var(--bn-space-md);
-    margin-left: calc(-1 * var(--bn-space-md));
-    margin-right: calc(-1 * var(--bn-space-md));
-    margin-bottom: calc(-1 * var(--bn-space-md));
-    padding: var(--bn-space-md) var(--bn-space-md);
-    border-top: 1px solid var(--bn-gray);
-}
 
 /* ===================
    NUDGE 1: WELCOME BACK
@@ -2745,28 +2733,6 @@ body.block_nudger_modal_open {
 }
 
 
-.block_nudger_hide_permanently {
-    font-size: var(--bn-font-sm);
-    color: var(--bn-gray-dark);
-    opacity: 0.75;
-    font-weight: 500;
-    text-decoration: none;
-    background: none;
-    border: none;
-    padding: 0;
-    min-height: auto;
-    cursor: pointer;
-    transition: opacity var(--bn-transition-fast);
-}
-
-.block_nudger_hide_permanently:hover {
-    opacity: 1;
-    text-decoration: underline;
-    color: var(--bn-gray-dark);
-    background: none;
-    border: none;
-}
-
 /* ----- 3. Recommendation Box / welcome_back (F2 Style) ----- */
 
 .block_nudger_rec_box {
@@ -3145,34 +3111,6 @@ body.block_nudger_modal_open {
     margin: var(--bn-space-md) 0;
 }
 
-.block_nudger_hidden_types {
-    margin-top: 0;
-}
-
-.block_nudger_hidden_types_description {
-    font-size: var(--bn-font-sm);
-    color: var(--bn-gray-dark);
-    margin-bottom: var(--bn-space-sm);
-}
-
-.block_nudger_hidden_types h4 {
-    font-size: var(--bn-font-base);
-    font-weight: 600;
-    margin-bottom: var(--bn-space-xs);
-}
-
-.block_nudger_hidden_type_row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: var(--bn-space-xs) 0;
-    border-bottom: 1px solid var(--bn-gray);
-}
-
-.block_nudger_hidden_types_empty {
-    font-size: var(--bn-font-sm);
-    color: var(--bn-gray-dark);
-}
 
 /* ----- 12. Recommended steps title ----- */
 

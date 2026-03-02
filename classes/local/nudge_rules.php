@@ -566,49 +566,4 @@ class nudge_rules {
         return false;
     }
 
-    /**
-     * Check if a nudge type is permanently hidden for a user in a course.
-     *
-     * @param string $nudgetype The nudge type.
-     * @param int $userid The user ID.
-     * @param int $courseid The course ID.
-     * @return bool True if the nudge type is permanently hidden.
-     */
-    public static function is_permanently_hidden(string $nudgetype, int $userid, int $courseid): bool {
-        return (bool) get_user_preferences("block_nudger_hidden_{$nudgetype}_{$courseid}", 0, $userid);
-    }
-
-    /**
-     * Unhide a permanently hidden nudge type for a user in a course.
-     *
-     * @param string $nudgetype The nudge type.
-     * @param int $userid The user ID.
-     * @param int $courseid The course ID.
-     */
-    public static function unhide_nudge_type(string $nudgetype, int $userid, int $courseid): void {
-        unset_user_preference("block_nudger_hidden_{$nudgetype}_{$courseid}", $userid);
-    }
-
-    /**
-     * Get all permanently hidden nudge types for a user in a course.
-     *
-     * @param int $userid The user ID.
-     * @param int $courseid The course ID.
-     * @return array List of hidden nudge type strings.
-     */
-    public static function get_hidden_nudge_types(int $userid, int $courseid): array {
-        $types = [
-            'welcome_back', 'next_steps', 'create_team', 'group_activity_reminder',
-            'exam_prep_activate', 'exam_personal', 'exam_generic',
-            'forum_stats', 'forum_activity', 'forum_reaction',
-            'early_questions', 'lecture_active',
-        ];
-        $hidden = [];
-        foreach ($types as $type) {
-            if (self::is_permanently_hidden($type, $userid, $courseid)) {
-                $hidden[] = $type;
-            }
-        }
-        return $hidden;
-    }
 }

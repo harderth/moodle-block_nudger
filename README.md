@@ -29,10 +29,8 @@ Block Nudger ist ein Hinweissystem, das Studierende durch kontextbezogene Nudges
 - **Automatische Auslösung**: Nudges erscheinen basierend auf Nutzerverhalten, Zeitpunkten und Semesterwochen
 - **Priorisierung**: Maximal 2 Nudges gleichzeitig, sortiert nach Dringlichkeit (kritisch > hoch > normal)
 - **Persönliche Team-Notizen**: Private Dokumentation von Gruppentreffen und Notizen (nur für Nutzer selbst sichtbar)
-- **Permanentes Ausblenden**: Einzelne Nudge-Typen dauerhaft deaktivieren
 - **Settings-Modal**: Toggle zum Aktivieren/Deaktivieren von Nudge-Typen und Verwaltung ausgeblendeter Nudges
 - **Transparenz**: Info-Button bei jedem Nudge erklärt verwendete Daten und Zweck
-- **Historie**: Alle vergangenen Hinweise bleiben einsehbar mit Zeitstempel
 - **Anti-Spam**: Frequenz-Limits verhindern zu häufige Anzeige (Forum-Cooldown: 48h, Global-Cooldown: 72h nach Dismiss)
 
 ---

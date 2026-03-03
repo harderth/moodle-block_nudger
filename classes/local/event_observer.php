@@ -333,7 +333,7 @@ class event_observer {
 
         // Check if user is a teacher or student.
         $context = context_course::instance($courseid);
-        $isteacher = has_capability('moodle/course:update', $context, $userid);
+        $isteacher = has_capability('moodle/grade:viewall', $context, $userid);
 
         if ($isteacher) {
             try {

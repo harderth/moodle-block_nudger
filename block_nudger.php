@@ -53,7 +53,7 @@ class block_nudger extends block_base {
 
         // Don't render the block for teachers -- nudges are only for students. Admins can still see it.
         $coursecontext = context_course::instance($this->page->course->id);
-        if (has_capability('moodle/course:update', $coursecontext) && !is_siteadmin()) {
+        if (has_capability('moodle/grade:viewall', $coursecontext) && !is_siteadmin()) {
             $this->content->text = '';
             return $this->content;
         }

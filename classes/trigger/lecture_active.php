@@ -409,12 +409,12 @@ class lecture_active extends trigger {
             return false;
         }
 
-        return has_capability('moodle/course:update', $context, $userid);
+        return has_capability('moodle/grade:viewall', $context, $userid);
     }
 
     /**
      * Get all students in a course who have logged in within the last 48 hours.
-     * Excludes users with teacher capability (moodle/course:update).
+     * Excludes users with teacher capability (moodle/grade:viewall).
      *
      * @param int $courseid Course ID
      * @return array Array of student user IDs
@@ -434,10 +434,10 @@ class lecture_active extends trigger {
         // Get all enrolled users.
         $enrolledusers = get_enrolled_users($context, '', 0, 'u.id');
 
-        // Filter out users with teacher capability (moodle/course:update).
+        // Filter out users with teacher capability (moodle/grade:viewall).
         $students = [];
         foreach ($enrolledusers as $userid => $user) {
-            if (!has_capability('moodle/course:update', $context, $userid)) {
+            if (!has_capability('moodle/grade:viewall', $context, $userid)) {
                 $students[$userid] = $user;
             }
         }

@@ -101,8 +101,9 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $this->assertEquals('exam_generic_mock_trigger', $record->triggerinfo);
         $this->assertEquals('exam_generic', $record->nudgetype);
 
-        // Prüfe dass dateexpires null ist (kein Ablaufdatum).
-        $this->assertNull($record->dateexpires);
+        // Prüfe dass dateexpires auf 7 Tage gesetzt ist.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(time() + (7 * DAYSECS), (int)$record->dateexpires, 5);
     }
 
     /**

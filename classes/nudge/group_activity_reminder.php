@@ -58,7 +58,7 @@ class group_activity_reminder extends nudge {
         $nudge->courseid = $trigger->get_courseid();
         $nudge->groupid = $trigger->get_groupid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        $nudge->dateexpires = $now + (5 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;

@@ -39,7 +39,6 @@ class early_questions extends trigger {
      */
     private const TRIGGER_WEEKS = [4, 9];
 
-    // Note: Uses nudge::SEMESTER_START and nudge::SEMESTER_WEEKS for consistent week calculation.
 
     /**
      * User who viewed the course.

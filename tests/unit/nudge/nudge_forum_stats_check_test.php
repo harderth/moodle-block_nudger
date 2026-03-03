@@ -112,6 +112,15 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $this->assertEquals($course->id, $record->courseid);
         $this->assertEquals('forum_stats', $record->nudgetype);
         $this->assertEquals(nudge::STATE_ACTIVE, $record->state);
+
+        // Verify dateexpires is set to ~7 days from now.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(
+            time() + (7 * DAYSECS),
+            (int)$record->dateexpires,
+            5,
+            'forum_stats dateexpires should be ~7 days from now'
+        );
     }
 
     /**

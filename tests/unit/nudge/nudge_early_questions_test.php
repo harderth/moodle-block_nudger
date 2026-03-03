@@ -115,6 +115,15 @@ final class nudge_early_questions_test extends \advanced_testcase {
         $this->assertEquals($course->id, $record->courseid);
         $this->assertEquals('early_questions', $record->nudgetype);
         $this->assertEquals(nudge::STATE_ACTIVE, $record->state);
+
+        // Verify dateexpires is set to ~7 days from now.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(
+            time() + (7 * DAYSECS),
+            (int)$record->dateexpires,
+            5,
+            'early_questions dateexpires should be ~7 days from now'
+        );
     }
 
     /**

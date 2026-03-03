@@ -81,7 +81,6 @@ class course_viewed extends trigger {
         }
 
         // Check if an active nudge already exists for this user/course.
-        // Note: nudgetype is a TEXT field, so we must use sql_compare_text().
         $sql = "SELECT id FROM {block_nudger_nudges}
                  WHERE userid = :userid
                    AND courseid = :courseid

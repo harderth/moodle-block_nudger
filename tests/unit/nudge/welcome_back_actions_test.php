@@ -86,6 +86,17 @@ final class welcome_back_actions_test extends \advanced_testcase {
         $triggerinfoprop = $reflection->getProperty('triggerinfo');
         $triggerinfoprop->setAccessible(true);
         $this->assertEquals('mock_trigger', $triggerinfoprop->getValue($nudge));
+
+        // Verify dateexpires is set to ~2 days from now.
+        $dateexpiresprop = $reflection->getProperty('dateexpires');
+        $dateexpiresprop->setAccessible(true);
+        $this->assertNotNull($dateexpiresprop->getValue($nudge));
+        $this->assertEqualsWithDelta(
+            time() + (2 * DAYSECS),
+            $dateexpiresprop->getValue($nudge),
+            5,
+            'welcome_back dateexpires should be ~2 days from now'
+        );
     }
 
     /**

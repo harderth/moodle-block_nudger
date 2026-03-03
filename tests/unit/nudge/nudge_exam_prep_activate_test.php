@@ -166,6 +166,11 @@ final class nudge_exam_prep_activate_test extends \advanced_testcase {
         $triggerinfoprop = $reflection->getProperty('triggerinfo');
         $triggerinfoprop->setAccessible(true);
         $this->assertEquals('exam_prep_mock_trigger', $triggerinfoprop->getValue($nudge));
+
+        // Verify dateexpires is set (phase-dependent: 5 days for Phase 1/2a, 1 day for Phase 2b).
+        $dateexpiresprop = $reflection->getProperty('dateexpires');
+        $dateexpiresprop->setAccessible(true);
+        $this->assertNotNull($dateexpiresprop->getValue($nudge));
     }
 
     /**

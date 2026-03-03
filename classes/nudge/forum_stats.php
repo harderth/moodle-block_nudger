@@ -64,7 +64,8 @@ class forum_stats extends nudge {
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire after 7 days.
+        $nudge->dateexpires = $now + (7 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;

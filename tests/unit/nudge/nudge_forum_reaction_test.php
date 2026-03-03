@@ -114,6 +114,15 @@ final class nudge_forum_reaction_test extends \advanced_testcase {
         $this->assertEquals($course->id, $record->courseid);
         $this->assertEquals('forum_reaction', $record->nudgetype);
         $this->assertEquals(nudge::STATE_ACTIVE, $record->state);
+
+        // Verify dateexpires is set to ~3 days from now.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(
+            time() + (3 * DAYSECS),
+            (int)$record->dateexpires,
+            5,
+            'forum_reaction dateexpires should be ~3 days from now'
+        );
     }
 
     /**

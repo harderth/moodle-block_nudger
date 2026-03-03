@@ -63,7 +63,7 @@ class exam_generic extends nudge {
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null; // No expiration.
+        $nudge->dateexpires = $now + (7 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $trigger->get_userid();
         $nudge->timecreated = $now;

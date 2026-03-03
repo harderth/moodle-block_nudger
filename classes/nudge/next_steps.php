@@ -58,7 +58,8 @@ class next_steps extends nudge {
         $nudge->userid = $USER->id;
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire after 3 days as per requirements.
+        $nudge->dateexpires = $now + (3 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;

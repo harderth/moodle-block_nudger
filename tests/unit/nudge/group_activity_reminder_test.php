@@ -116,6 +116,15 @@ final class group_activity_reminder_test extends \advanced_testcase {
         $this->assertEquals($group->id, $record->groupid);
         $this->assertEquals('group_activity_reminder', $record->nudgetype);
         $this->assertEquals(nudge::STATE_ACTIVE, $record->state);
+
+        // Verify dateexpires is set to ~5 days from now.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(
+            time() + (5 * DAYSECS),
+            (int)$record->dateexpires,
+            5,
+            'group_activity_reminder dateexpires should be ~5 days from now'
+        );
     }
 
     /**

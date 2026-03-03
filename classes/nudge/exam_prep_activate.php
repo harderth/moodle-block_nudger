@@ -114,7 +114,9 @@ class exam_prep_activate extends nudge {
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire based on phase: Phase 2b (daily) = 1 day, Phase 1/2a = 5 days.
+        $phase = self::get_current_phase();
+        $nudge->dateexpires = ($phase === 3) ? $now + (1 * DAYSECS) : $now + (5 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $trigger->get_userid();
         $nudge->timecreated = $now;
@@ -175,7 +177,6 @@ class exam_prep_activate extends nudge {
         $nudgecontext['is_phase2'] = ($phase === 2 || $phase === 3);
 
         // Titles and icons based on phase.
-        // Note: Phase 2b (week 10-11) uses the same UI as Phase 2a, only frequency differs.
         if ($phase === 1) {
             $nudgecontext['title'] = get_string('exam_prep_activate_title_phase1', 'block_nudger');
             $nudgecontext['icon'] = "\xF0\x9F\x94\xA7"; // Wrench emoji.

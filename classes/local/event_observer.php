@@ -51,6 +51,54 @@ use context_course;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class event_observer {
+    /** @var array<int,bool> Per-request cache for nudger block presence per course. */
+    protected static array $nudgerblockcoursecache = [];
+
+    /**
+     * Check whether the nudger block is present in a given course.
+     * Result is cached per request to avoid repeated DB queries.
+     *
+     * @param int $courseid Course ID
+     * @return bool
+     */
+    protected static function course_has_nudger_block(int $courseid): bool {
+        global $DB;
+
+        if (array_key_exists($courseid, self::$nudgerblockcoursecache)) {
+            return self::$nudgerblockcoursecache[$courseid];
+        }
+
+        $sql = "SELECT 1
+              FROM {block_instances} bi
+              JOIN {context} ctx
+                ON ctx.id = bi.parentcontextid
+             WHERE bi.blockname = :blockname
+               AND ctx.contextlevel = :contextlevel
+               AND ctx.instanceid = :courseid";
+
+        self::$nudgerblockcoursecache[$courseid] = $DB->record_exists_sql($sql, [
+            'blockname' => 'nudger',
+            'contextlevel' => CONTEXT_COURSE,
+            'courseid' => $courseid,
+        ]);
+
+        return self::$nudgerblockcoursecache[$courseid];
+    }
+
+    /**
+     * Check whether a course-related event should be processed.
+     *
+     * @param int $courseid
+     * @return bool
+     */
+    protected static function should_process_course(int $courseid): bool {
+        if ($courseid <= 0 || $courseid == SITEID) {
+            return false;
+        }
+
+        return self::course_has_nudger_block($courseid);
+    }
+
     /**
      * React to course_viewed events.
      *
@@ -444,6 +492,10 @@ class event_observer {
         $courseid = (int)($event->courseid ?? 0);
 
         if ($cmid <= 0 || $courseid <= 0) {
+            return;
+        }
+
+        if (!self::should_process_course($courseid)) {
             return;
         }
 

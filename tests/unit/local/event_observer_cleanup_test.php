@@ -38,6 +38,16 @@ use block_nudger\nudge\nudge;
  */
 final class event_observer_cleanup_test extends \advanced_testcase {
     /**
+     * Reset the nudger block cache before each test to avoid cross-test pollution.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $ref = new \ReflectionProperty(event_observer::class, 'nudgerblockcoursecache');
+        $ref->setAccessible(true);
+        $ref->setValue(null, []);
+    }
+
+    /**
      * Insert a nudge record into the database with sensible defaults.
      *
      * @param int $userid User ID
@@ -223,6 +233,72 @@ final class event_observer_cleanup_test extends \advanced_testcase {
         $this->assertEquals(1, $DB->count_records('block_nudger_exam_settings', ['courseid' => $course2->id]));
         $this->assertEquals(1, $DB->count_records('block_nudger_team_agreements', ['courseid' => $course2->id]));
         $this->assertEquals(1, $DB->count_records('block_nudger_visibility', ['courseid' => $course2->id]));
+    }
+
+    /**
+     * Test that course_module_updated does not write visibility record for courses without nudger block.
+     *
+     * @covers \block_nudger\local\event_observer::course_module_updated
+     */
+    public function test_course_module_updated_skips_courses_without_nudger_block(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $user = $generator->create_user();
+
+        // Create a real course module (page) in the course.
+        $page = $generator->create_module('page', ['course' => $course->id, 'visible' => 1]);
+        $cm = get_coursemodule_from_instance('page', $page->id, $course->id);
+
+        // No nudger block is added to this course.
+        $before = $DB->count_records('block_nudger_visibility', ['courseid' => $course->id]);
+
+        // Trigger course_module_updated event.
+        $event = \core\event\course_module_updated::create([
+            'objectid' => $cm->id,
+            'courseid' => $course->id,
+            'context' => \context_module::instance($cm->id),
+            'other' => ['modulename' => 'page', 'instanceid' => $page->id, 'name' => 'Test page'],
+        ]);
+        event_observer::course_module_updated($event);
+
+        // No visibility record should have been written.
+        $this->assertEquals($before, $DB->count_records('block_nudger_visibility', ['courseid' => $course->id]));
+    }
+
+    /**
+     * Test that course_module_updated writes visibility record for courses with nudger block.
+     *
+     * @covers \block_nudger\local\event_observer::course_module_updated
+     */
+    public function test_course_module_updated_writes_visibility_for_courses_with_nudger_block(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+
+        // Add the nudger block to the course.
+        $coursecontext = \context_course::instance($course->id);
+        $generator->create_block('nudger', ['parentcontextid' => $coursecontext->id]);
+
+        // Create a visible page module.
+        $page = $generator->create_module('page', ['course' => $course->id, 'visible' => 1]);
+        $cm = get_coursemodule_from_instance('page', $page->id, $course->id);
+
+        // Trigger course_module_updated event.
+        $event = \core\event\course_module_updated::create([
+            'objectid' => $cm->id,
+            'courseid' => $course->id,
+            'context' => \context_module::instance($cm->id),
+            'other' => ['modulename' => 'page', 'instanceid' => $page->id, 'name' => 'Test page'],
+        ]);
+        event_observer::course_module_updated($event);
+
+        // A visibility record should have been written.
+        $this->assertEquals(1, $DB->count_records('block_nudger_visibility', ['cmid' => $cm->id]));
     }
 
     /**

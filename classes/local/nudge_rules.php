@@ -363,7 +363,8 @@ class nudge_rules {
                    AND courseid = :courseid
                    AND state = :state
                    AND queueposition > 0
-                 ORDER BY timecreated ASC",
+                 ORDER BY timecreated ASC, id ASC
+                 LIMIT 1",
                 [
                     'userid' => $userid,
                     'courseid' => $courseid,

@@ -34,6 +34,11 @@ class create_team extends nudge {
     private const MAX_AVATARS = 3;
 
     /**
+     * Maximum group size eligible for team agreement form.
+     */
+    private const MAX_SMALL_GROUP = 6;
+
+    /**
      * Private constructor used internally in static factory methods.
      */
     private function __construct() {
@@ -104,7 +109,6 @@ class create_team extends nudge {
             ? (int)$USER->currentlogin
             : (int)($USER->lastlogin ?? 0);
         $nudgecontext['snoozekey'] = $loginmarker;
-        $nudgecontext['title'] = get_string('create_team_title', 'block_nudger');
         $nudgecontext['icon'] = '👥';
 
         $nudgecontext['triggerdate'] = parent::format_trigger_date((int)$nudgerecord->timecreated);
@@ -120,6 +124,20 @@ class create_team extends nudge {
         $nudgecontext['success_text'] = get_string('create_team_success', 'block_nudger', $groupname);
 
         $groupid = (int)($nudgerecord->groupid ?? 0);
+        $issmallgroup = self::is_small_group($groupid);
+        $nudgecontext['is_small_group'] = $issmallgroup;
+
+        if ($issmallgroup) {
+            $nudgecontext['title'] = get_string('create_team_title', 'block_nudger');
+        } else {
+            $nudgecontext['title'] = get_string('create_team_large_group_title', 'block_nudger', $groupname);
+            $nudgecontext['large_group_subtitle'] = get_string('create_team_large_group_subtitle', 'block_nudger');
+            $nudgecontext['large_group_cta_label'] = get_string('create_team_large_group_cta', 'block_nudger');
+            $nudgecontext['course_url'] = (new \moodle_url(
+                '/course/view.php',
+                ['id' => (int)($nudgerecord->courseid ?? 0)]
+            ))->out(false);
+        }
         $totalmembercount = self::get_total_member_count($groupid);
         $members = self::get_group_members($groupid, $PAGE);
         $moremembercount = $totalmembercount - count($members);
@@ -162,6 +180,21 @@ class create_team extends nudge {
         $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
         return $nudgecontext;
+    }
+
+    /**
+     * Check if a group qualifies as a small group (eligible for team agreement).
+     *
+     * @param int $groupid
+     * @return bool True if group has <= MAX_SMALL_GROUP members
+     */
+    private static function is_small_group(int $groupid): bool {
+        if ($groupid <= 0) {
+            return false;
+        }
+        global $DB;
+        $count = (int)$DB->count_records('groups_members', ['groupid' => $groupid]);
+        return $count <= self::MAX_SMALL_GROUP;
     }
 
     /**

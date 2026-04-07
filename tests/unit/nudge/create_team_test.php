@@ -219,6 +219,140 @@ final class create_team_test extends \advanced_testcase {
     }
 
     /**
+     * Test that is_small_group flag is true for group with <= 6 members.
+     *
+     * @covers \block_nudger\nudge\create_team::get_template_data
+     */
+    public function test_template_data_is_small_group_true_for_small_group(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Small Group']);
+
+        // Add exactly 6 members.
+        $users = [];
+        for ($i = 0; $i < 6; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $users[0]->id,
+            'courseid' => $course->id,
+            'groupid' => $group->id,
+            'nudgetype' => 'create_team',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $context = create_team::get_template_data($nudgerecord);
+        $this->resetDebugging();
+
+        $this->assertArrayHasKey('is_small_group', $context);
+        $this->assertTrue($context['is_small_group']);
+    }
+
+    /**
+     * Test that is_small_group flag is false for group with > 6 members.
+     *
+     * @covers \block_nudger\nudge\create_team::get_template_data
+     */
+    public function test_template_data_is_small_group_false_for_large_group(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Large Group']);
+
+        // Add 7 members (> 6).
+        $users = [];
+        for ($i = 0; $i < 7; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $users[0]->id,
+            'courseid' => $course->id,
+            'groupid' => $group->id,
+            'nudgetype' => 'create_team',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $context = create_team::get_template_data($nudgerecord);
+        $this->resetDebugging();
+
+        $this->assertArrayHasKey('is_small_group', $context);
+        $this->assertFalse($context['is_small_group']);
+    }
+
+    /**
+     * Test that large group nudge has correct title and course url.
+     *
+     * @covers \block_nudger\nudge\create_team::get_template_data
+     */
+    public function test_template_data_large_group_has_info_title_and_course_url(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'ITD-HCD']);
+
+        $users = [];
+        for ($i = 0; $i < 7; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $users[0]->id,
+            'courseid' => $course->id,
+            'groupid' => $group->id,
+            'nudgetype' => 'create_team',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $context = create_team::get_template_data($nudgerecord);
+        $this->resetDebugging();
+
+        $this->assertFalse($context['is_small_group']);
+        $this->assertArrayHasKey('course_url', $context);
+        $this->assertNotEmpty($context['course_url']);
+        // Title should be the large-group info title, not the team agreement title.
+        $this->assertNotEquals(get_string('create_team_title', 'block_nudger'), $context['title']);
+    }
+
+    /**
      * Test that members array has correct structure with fullname, firstname, initials, avatarurl.
      *
      * @covers \block_nudger\nudge\create_team::get_template_data

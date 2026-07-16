@@ -308,6 +308,84 @@ final class next_steps_test extends \advanced_testcase {
     }
 
     /**
+     * Test that has_items returns true when quiz exists with timeclose in 7 days.
+     *
+     * @covers \block_nudger\nudge\next_steps::has_items
+     */
+    public function test_has_items_returns_true_with_upcoming_quiz(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create a quiz with timeclose in 3 days.
+        $quizgenerator = $generator->get_plugin_generator('mod_quiz');
+        $quizgenerator->create_instance([
+            'course' => $course->id,
+            'name' => 'Test Quiz',
+            'timeclose' => time() + (3 * DAYSECS),
+        ]);
+
+        $result = next_steps::has_items($course->id, $user->id);
+
+        $this->assertTrue($result);
+    }
+
+    /**
+     * Test that has_items ignores quiz without timeclose.
+     *
+     * @covers \block_nudger\nudge\next_steps::has_items
+     */
+    public function test_has_items_ignores_quiz_without_timeclose(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create a quiz without timeclose (timeclose = 0).
+        $quizgenerator = $generator->get_plugin_generator('mod_quiz');
+        $quizgenerator->create_instance([
+            'course' => $course->id,
+            'name' => 'Quiz without deadline',
+            'timeclose' => 0,
+        ]);
+
+        $result = next_steps::has_items($course->id, $user->id);
+
+        $this->assertFalse($result);
+    }
+
+    /**
+     * Test that has_items ignores quiz with timeclose more than 7 days away.
+     *
+     * @covers \block_nudger\nudge\next_steps::has_items
+     */
+    public function test_has_items_ignores_quiz_deadline_at_8_days(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create a quiz with timeclose in 8 days (outside the 7-day window).
+        $quizgenerator = $generator->get_plugin_generator('mod_quiz');
+        $quizgenerator->create_instance([
+            'course' => $course->id,
+            'name' => 'Quiz far away',
+            'timeclose' => time() + (8 * DAYSECS),
+        ]);
+
+        $result = next_steps::has_items($course->id, $user->id);
+
+        $this->assertFalse($result);
+    }
+
+    /**
      * Test that is_cancelled respects week boundary (new week resets counter).
      *
      * @covers \block_nudger\nudge\next_steps::is_cancelled

@@ -142,6 +142,59 @@ final class next_steps_template_test extends \advanced_testcase {
     }
 
     /**
+     * Test that deactivate_after_page_views deactivates when user views a quiz.
+     *
+     * @covers \block_nudger\nudge\next_steps::deactivate_after_page_views
+     */
+    public function test_deactivate_on_quiz_view(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create an active next_steps nudge.
+        $nudgecreated = time() - HOURSECS;
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'next_steps',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => $nudgecreated,
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        // Simulate a quiz view after the nudge was created.
+        $DB->insert_record('logstore_standard_log', [
+            'eventname' => '\mod_quiz\event\course_module_viewed',
+            'component' => 'mod_quiz',
+            'action' => 'viewed',
+            'target' => 'course_module',
+            'objecttable' => 'quiz',
+            'objectid' => 1,
+            'courseid' => $course->id,
+            'userid' => $user->id,
+            'timecreated' => $nudgecreated + 60,
+            'contextid' => \context_course::instance($course->id)->id,
+            'contextlevel' => CONTEXT_MODULE,
+            'contextinstanceid' => 1,
+            'edulevel' => 2,
+            'crud' => 'r',
+            'origin' => 'web',
+            'ip' => '127.0.0.1',
+        ]);
+
+        next_steps::deactivate_after_page_views($user->id, $course->id);
+
+        $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertEquals(nudge::STATE_INACTIVE, $updatednudge->state);
+    }
+
+    /**
      * Test that has_items returns true when assignment deadline is exactly 7 days away.
      *
      * @covers \block_nudger\nudge\next_steps::has_items
@@ -199,5 +252,50 @@ final class next_steps_template_test extends \advanced_testcase {
         $result = next_steps::has_items($course->id, $user->id);
 
         $this->assertFalse($result);
+    }
+
+    /**
+     * Test that get_template_data returns an empty array for a nudge without deadline.
+     *
+     * When deactivate_if_no_deadline kicks in, the returned context must stay
+     * completely empty so read_nudge skips the nudge. If the base class enriches
+     * the empty context (e.g. with courseid), the frontend renders a broken
+     * template without nudgeid, causing a JS error in {{#js}}.
+     *
+     * @covers \block_nudger\nudge\nudge::get_template_data
+     */
+    public function test_get_template_data_empty_when_no_deadline(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+        $this->setUser($user);
+
+        // Active next_steps nudge, but NO assignment with upcoming deadline exists.
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'next_steps',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $context = nudge::get_template_data($nudgerecord);
+
+        // Context must be completely empty so the caller skips rendering.
+        $this->assertSame([], $context);
+
+        // The nudge itself must have been deactivated.
+        $this->assertEquals(
+            nudge::STATE_INACTIVE,
+            $DB->get_field('block_nudger_nudges', 'state', ['id' => $nudgeid])
+        );
     }
 }

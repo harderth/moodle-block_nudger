@@ -72,6 +72,23 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
     }
 
     /**
+     * Create a quiz with a closing date in a course.
+     *
+     * @param int $courseid The course ID
+     * @param int $timeclose The quiz closing timestamp
+     * @return \stdClass The created quiz
+     */
+    private function create_quiz_with_deadline(int $courseid, int $timeclose): \stdClass {
+        $generator = $this->getDataGenerator();
+        $quizgenerator = $generator->get_plugin_generator('mod_quiz');
+
+        return $quizgenerator->create_instance([
+            'course' => $courseid,
+            'timeclose' => $timeclose,
+        ]);
+    }
+
+    /**
      * Create a resource (material) in a course for has_items() check.
      *
      * @param int $courseid The course ID
@@ -370,6 +387,33 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
         $trigger = new old_login_next_steps($course->id, $user->id);
 
         // Should return true because deadline is well within 7 days.
+        $this->assertTrue($trigger->check());
+    }
+
+    /**
+     * Test that check() returns true when only a quiz deadline is within 7 days.
+     *
+     * @covers \block_nudger\trigger\old_login_next_steps::check
+     */
+    public function test_check_returns_true_with_upcoming_quiz_deadline(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $elevendaysago = time() - (11 * DAYSECS);
+        $this->set_user_last_access($user->id, $course->id, $elevendaysago);
+
+        // No assignment exists; the quiz alone must satisfy the deadline condition.
+        $this->create_quiz_with_deadline($course->id, time() + (3 * DAYSECS));
+        $this->create_resource($course->id);
+
+        $trigger = new old_login_next_steps($course->id, $user->id);
+
         $this->assertTrue($trigger->check());
     }
 

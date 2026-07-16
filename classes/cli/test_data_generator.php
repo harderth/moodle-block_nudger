@@ -102,9 +102,10 @@ class test_data_generator {
      * @param int $userid User ID
      * @param int $courseid Course ID
      * @param int|null $groupid Group ID (for group nudges)
+     * @param bool $usequiz Whether to use a quiz activity instead of the default
      * @return array Setup result with 'success' and 'messages' keys
      */
-    public function setup_for_nudge(string $type, int $userid, int $courseid, ?int $groupid = null): array {
+    public function setup_for_nudge(string $type, int $userid, int $courseid, ?int $groupid = null, bool $usequiz = false): array {
         $this->actionlog = [];
         $logger = $this->get_logger();
 
@@ -120,7 +121,7 @@ class test_data_generator {
         try {
             $result = match ($type) {
                 'welcome_back' => $this->setup_welcome_back($userid, $courseid),
-                'next_steps' => $this->setup_next_steps($userid, $courseid),
+                'next_steps' => $this->setup_next_steps($userid, $courseid, $usequiz),
                 'early_questions' => $this->setup_early_questions($userid, $courseid),
                 'exam_prep_activate' => $this->setup_exam_prep_activate($userid, $courseid),
                 'exam_personal' => $this->setup_exam_personal($userid, $courseid),
@@ -183,26 +184,37 @@ class test_data_generator {
      *
      * Requirements:
      * - User inactive for >10 days
-     * - Assignment deadline within 7 days
+     * - Assignment or quiz deadline within 7 days
      * - No active next_steps or welcome_back nudge
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
+     * @param bool $usequiz Create a quiz deadline instead of an assignment deadline
      * @return array Created data
      */
-    private function setup_next_steps(int $userid, int $courseid): array {
+    private function setup_next_steps(int $userid, int $courseid, bool $usequiz = false): array {
         $logger = $this->get_logger();
 
         test_data_cleaner::cleanup_blocking_nudges('next_steps', $userid, $courseid, $logger);
         test_data_cleaner::cleanup_trigger_logs('next_steps', $userid, $logger);
         user_state_manager::set_user_lastaccess($userid, $courseid, 11, $logger);
 
-        $assignment = entity_creator::create_assignment($courseid, 3, $logger);
+        if ($usequiz) {
+            $quiz = entity_creator::create_quiz($courseid, 3, $logger);
+            return [
+                'lastaccess_days_ago' => 11,
+                'quiz_id' => $quiz->id,
+                'due_in_days' => 3,
+                'item_type' => 'quiz',
+            ];
+        }
 
+        $assignment = entity_creator::create_assignment($courseid, 3, $logger);
         return [
             'lastaccess_days_ago' => 11,
             'assignment_id' => $assignment->id,
             'due_in_days' => 3,
+            'item_type' => 'assignment',
         ];
     }
 

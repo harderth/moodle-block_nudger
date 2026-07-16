@@ -91,7 +91,7 @@ class event_observer {
      * @param int $courseid
      * @return bool
      */
-    protected static function should_process_course(int $courseid): bool {
+    public static function should_process_course(int $courseid): bool {
         if ($courseid <= 0 || $courseid == SITEID) {
             return false;
         }
@@ -116,6 +116,10 @@ class event_observer {
         $courseid = (int)($event->courseid ?? $event->objectid ?? 0);
         $userid = (int)($event->userid ?? 0);
         if ($courseid <= 0 || $userid <= 0) {
+            return;
+        }
+
+        if (!self::should_process_course($courseid)) {
             return;
         }
 
@@ -253,24 +257,27 @@ class event_observer {
      * @return void
      */
     private static function try_trigger_create_team_catchup(int $userid, int $courseid): void {
+        global $DB;
+
         // Only run after semester has started.
         if (nudge::get_current_semester_week() === 0) {
             return;
         }
 
-        // Find groups this user belongs to in this course.
-        $groups = groups_get_all_groups($courseid, $userid);
-        if (empty($groups)) {
+        $groupid = group_resolver::get_preferred_small_group_id($courseid, $userid);
+        if (!$groupid) {
             return;
         }
 
-        foreach ($groups as $group) {
-            $trigger = new group_member_added_trigger((int)$group->id, $userid, $courseid);
-            // Check() already verifies: no existing create_team nudge, no saved agreement, etc.
-            if ($trigger->check()) {
-                $trigger->trigger_nudge();
-                break; // One create_team nudge per course visit is enough.
-            }
+        $group = $DB->get_record('groups', ['id' => $groupid, 'courseid' => $courseid], 'id', IGNORE_MISSING);
+        if (!$group) {
+            return;
+        }
+
+        $trigger = new group_member_added_trigger((int)$group->id, $userid, $courseid);
+        // Check() already verifies: no existing create_team nudge, no saved agreement, etc.
+        if ($trigger->check()) {
+            $trigger->trigger_nudge();
         }
     }
 
@@ -329,6 +336,10 @@ class event_observer {
             return;
         }
 
+        if (!self::should_process_course($courseid)) {
+            return;
+        }
+
         // Check if user has disabled nudges for this course.
         if (nudge_rules::is_disabled($userid, $courseid)) {
             return;
@@ -379,6 +390,10 @@ class event_observer {
             return;
         }
 
+        if (!self::should_process_course($courseid)) {
+            return;
+        }
+
         // Check if user is a teacher or student.
         $context = context_course::instance($courseid);
         $isteacher = has_capability('moodle/grade:viewall', $context, $userid);
@@ -422,6 +437,10 @@ class event_observer {
             return;
         }
 
+        if (!self::should_process_course($courseid)) {
+            return;
+        }
+
         // Check if user has disabled nudges for this course.
         if (nudge_rules::is_disabled($userid, $courseid)) {
             return;
@@ -454,6 +473,10 @@ class event_observer {
         $userid = (int)($event->userid ?? 0);
 
         if ($courseid <= 0 || $userid <= 0) {
+            return;
+        }
+
+        if (!self::should_process_course($courseid)) {
             return;
         }
 
@@ -555,6 +578,10 @@ class event_observer {
             $courseid = (int)$DB->get_field('groups', 'courseid', ['id' => $groupid]);
         }
         if ($groupid <= 0 || $userid <= 0 || $courseid <= 0) {
+            return;
+        }
+
+        if (!self::should_process_course($courseid)) {
             return;
         }
 

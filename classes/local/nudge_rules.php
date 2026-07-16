@@ -105,6 +105,10 @@ class nudge_rules {
     public static function can_trigger(string $nudgetype, int $userid, int $courseid) {
         global $DB;
 
+        if (!event_observer::should_process_course($courseid)) {
+            return;
+        }
+
         // Block all nudge creation before semester start.
         if (nudge::get_current_semester_week() === 0) {
             return false;
@@ -516,7 +520,7 @@ class nudge_rules {
                 'userid' => $userid,
                 'courseid' => $courseid,
                 'state' => nudge::STATE_ACTIVE,
-            ]);
+            ], IGNORE_MULTIPLE);
 
             if (!$nextnudge) {
                 return false; // Queue is empty.

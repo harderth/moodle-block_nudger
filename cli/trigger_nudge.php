@@ -433,37 +433,10 @@ function create_welcome_back_trigger(array $options): object {
         (int)$options['courseid'],
         (int)$options['userid']
     );
-    return new class ($trigger) extends \block_nudger\trigger\trigger {
-        /** @var \block_nudger\trigger\user_inactivity Inner trigger this wrapper delegates to. */
-        private \block_nudger\trigger\user_inactivity $inner;
-
-        /**
-         * Constructor.
-         *
-         * @param \block_nudger\trigger\user_inactivity $t Inner trigger to delegate to.
-         */
-        public function __construct(\block_nudger\trigger\user_inactivity $t) {
-            $this->inner = $t;
-        }
-
-        /**
-         * Check whether the welcome_back nudge should be triggered.
-         *
-         * @return bool
-         */
-        public function check(): bool {
-            return $this->inner->check_welcome_back();
-        }
-
-        /**
-         * Trigger the welcome_back nudge.
-         *
-         * @return int|false
-         */
-        public function trigger_nudge(): int|false {
-            return $this->inner->trigger_welcome_back();
-        }
-    };
+    return new \block_nudger\cli\user_inactivity_adapter(
+        $trigger,
+        \block_nudger\cli\user_inactivity_adapter::MODE_WELCOME_BACK
+    );
 }
 
 /**
@@ -480,37 +453,10 @@ function create_next_steps_trigger(array $options): object {
         (int)$options['courseid'],
         (int)$options['userid']
     );
-    return new class ($trigger) extends \block_nudger\trigger\trigger {
-        /** @var \block_nudger\trigger\user_inactivity Inner trigger this wrapper delegates to. */
-        private \block_nudger\trigger\user_inactivity $inner;
-
-        /**
-         * Constructor.
-         *
-         * @param \block_nudger\trigger\user_inactivity $t Inner trigger to delegate to.
-         */
-        public function __construct(\block_nudger\trigger\user_inactivity $t) {
-            $this->inner = $t;
-        }
-
-        /**
-         * Check whether the next_steps nudge should be triggered.
-         *
-         * @return bool
-         */
-        public function check(): bool {
-            return $this->inner->check_next_steps();
-        }
-
-        /**
-         * Trigger the next_steps nudge.
-         *
-         * @return int|false
-         */
-        public function trigger_nudge(): int|false {
-            return $this->inner->trigger_next_steps();
-        }
-    };
+    return new \block_nudger\cli\user_inactivity_adapter(
+        $trigger,
+        \block_nudger\cli\user_inactivity_adapter::MODE_NEXT_STEPS
+    );
 }
 
 /**

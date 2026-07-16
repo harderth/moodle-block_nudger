@@ -35,15 +35,13 @@ class test_data_cleaner {
      * @param int $userid User ID
      * @param int $courseid Course ID
      * @param int|null $groupid Group ID
-     * @param callable $logger Logger callback
      * @return int Number of deleted records
      */
     public static function cleanup_existing_nudges(
         string $type,
         int $userid,
         int $courseid,
-        ?int $groupid,
-        callable $logger
+        ?int $groupid
     ): int {
         global $DB;
 
@@ -139,7 +137,7 @@ class test_data_cleaner {
         }
 
         foreach ($blockingtypes as $blockingtype) {
-            $deleted = self::cleanup_existing_nudges($blockingtype, $userid, $courseid, null, $logger);
+            $deleted = self::cleanup_existing_nudges($blockingtype, $userid, $courseid, null);
             if ($deleted > 0) {
                 $logger("Deleted $deleted blocking $blockingtype nudge(s)", 'success');
             }
@@ -151,10 +149,9 @@ class test_data_cleaner {
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
-     * @param callable $logger Logger callback
      * @return int Number of deleted posts
      */
-    public static function cleanup_user_forum_posts(int $userid, int $courseid, callable $logger): int {
+    public static function cleanup_user_forum_posts(int $userid, int $courseid): int {
         global $DB;
 
         $sql = "SELECT p.id

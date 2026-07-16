@@ -16,7 +16,6 @@
 
 namespace block_nudger;
 
-use block_nudger\nudge\exam_prep_activate as exam_prep_activate_nudge;
 use block_nudger\nudge\nudge;
 use block_nudger\trigger\exam_personal;
 
@@ -33,9 +32,24 @@ use block_nudger\trigger\exam_personal;
  */
 final class exam_personal_milestones_test extends \advanced_testcase {
     /**
+     * Pin "now" to semester week 4 (phase 1) so phase-dependent
+     * trigger logic behaves deterministically regardless of the real date.
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        nudge::set_test_now(strtotime('2026-04-15 10:00:00'));
+    }
+
+    /**
+     * Reset the pinned "now" timestamp.
+     */
+    protected function tearDown(): void {
+        nudge::set_test_now(null);
+        parent::tearDown();
+    }
+
+    /**
      * Test that inactive/dismissed nudge does not block new trigger.
-     *
-     * Adapts behavior based on current phase.
      *
      * @covers \block_nudger\trigger\exam_personal::check
      */
@@ -47,9 +61,6 @@ final class exam_personal_milestones_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
-
-        $phase = exam_prep_activate_nudge::get_current_phase();
-        $week = exam_prep_activate_nudge::get_current_semester_week();
 
         $examdate = time() + (14 * DAYSECS);
 
@@ -78,18 +89,11 @@ final class exam_personal_milestones_test extends \advanced_testcase {
 
         $trigger = new exam_personal($course->id, $user->id);
 
-        // Inactive nudge should not block new trigger (except in Phase 0).
-        if ($phase === 0) {
-            $this->assertFalse(
-                $trigger->check(),
-                "Phase 0 (week {$week}) should return false"
-            );
-        } else {
-            $this->assertTrue(
-                $trigger->check(),
-                "Phase {$phase} (week {$week}) should allow new trigger when previous nudge is dismissed"
-            );
-        }
+        // Inactive nudge without unexpired dateexpires should not block a new trigger.
+        $this->assertTrue(
+            $trigger->check(),
+            'Trigger should fire when the previous nudge is dismissed without pending expiry'
+        );
     }
 
     /**
@@ -141,18 +145,10 @@ final class exam_personal_milestones_test extends \advanced_testcase {
         // Trigger should not fire because dismissed nudge hasn't expired
         // (we're still at T-14, dateexpires is ~2 days in the future).
         $trigger = new exam_personal($course->id, $user->id);
-        $phase = exam_prep_activate_nudge::get_current_phase();
-
-        if ($phase === 0) {
-            // Phase 0: Always false anyway.
-            $this->assertFalse($trigger->check());
-        } else {
-            // In active phases: should respect dismissed nudge expiry.
-            $this->assertFalse(
-                $trigger->check(),
-                'Trigger should return false when dismissed nudge has not expired yet'
-            );
-        }
+        $this->assertFalse(
+            $trigger->check(),
+            'Trigger should return false when dismissed nudge has not expired yet'
+        );
     }
 
     /**
@@ -201,18 +197,10 @@ final class exam_personal_milestones_test extends \advanced_testcase {
 
         // Trigger should fire because dismissed nudge has expired.
         $trigger = new exam_personal($course->id, $user->id);
-        $phase = exam_prep_activate_nudge::get_current_phase();
-
-        if ($phase === 0) {
-            // Phase 0: Always false.
-            $this->assertFalse($trigger->check());
-        } else {
-            // In active phases: should allow re-trigger after expiry.
-            $this->assertTrue(
-                $trigger->check(),
-                'Trigger should return true when dismissed nudge has expired'
-            );
-        }
+        $this->assertTrue(
+            $trigger->check(),
+            'Trigger should return true when dismissed nudge has expired'
+        );
     }
 
     /**
@@ -234,11 +222,6 @@ final class exam_personal_milestones_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
 
         $this->setUser($user);
-
-        $phase = exam_prep_activate_nudge::get_current_phase();
-        if ($phase === 0) {
-            $this->markTestSkipped('Test requires non-zero phase (semester not in week 12+)');
-        }
 
         // Exam is 14 days away (T-14 window).
         $examdate = time() + (14 * DAYSECS);
@@ -313,11 +296,6 @@ final class exam_personal_milestones_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
 
         $this->setUser($user);
-
-        $phase = exam_prep_activate_nudge::get_current_phase();
-        if ($phase === 0) {
-            $this->markTestSkipped('Test requires non-zero phase (semester not in week 12+)');
-        }
 
         // Exam is 3 days away (T-3 window).
         $examdate = time() + (3 * DAYSECS);

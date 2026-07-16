@@ -110,7 +110,7 @@ class test_data_generator {
         $logger = $this->get_logger();
 
         // First cleanup existing nudges of this type.
-        $cleanedcount = test_data_cleaner::cleanup_existing_nudges($type, $userid, $courseid, $groupid, $logger);
+        $cleanedcount = test_data_cleaner::cleanup_existing_nudges($type, $userid, $courseid, $groupid);
         if ($cleanedcount > 0) {
             $this->log("Deleted $cleanedcount existing $type nudge(s)", 'success');
         }
@@ -244,7 +244,7 @@ class test_data_generator {
             $this->log("Current semester week is $currentweek (valid for early_questions)", 'success');
         }
 
-        $deleted = test_data_cleaner::cleanup_user_forum_posts($userid, $courseid, $logger);
+        $deleted = test_data_cleaner::cleanup_user_forum_posts($userid, $courseid);
         if ($deleted > 0) {
             $this->log("Deleted $deleted existing forum post(s)", 'success');
         } else {
@@ -372,7 +372,7 @@ class test_data_generator {
         $logger = $this->get_logger();
 
         test_data_cleaner::cleanup_trigger_logs('forum_stats', $userid, $logger);
-        test_data_cleaner::cleanup_user_forum_posts($userid, $courseid, $logger);
+        test_data_cleaner::cleanup_user_forum_posts($userid, $courseid);
 
         $forum = entity_creator::ensure_forum_exists($courseid, $logger);
 
@@ -434,7 +434,7 @@ class test_data_generator {
         $logger = $this->get_logger();
 
         test_data_cleaner::cleanup_trigger_logs('forum_activity', $userid, $logger);
-        test_data_cleaner::cleanup_user_forum_posts($userid, $courseid, $logger);
+        test_data_cleaner::cleanup_user_forum_posts($userid, $courseid);
 
         $forum = entity_creator::ensure_forum_exists($courseid, $logger);
         forum_activity_creator::create_log_entries($userid, $courseid, 'mod_forum', 'viewed', 20, 21, $logger);
@@ -634,7 +634,7 @@ class test_data_generator {
      * @return int Number of deleted records
      */
     public function cleanup_existing_nudges(string $type, int $userid, int $courseid, ?int $groupid = null): int {
-        return test_data_cleaner::cleanup_existing_nudges($type, $userid, $courseid, $groupid, $this->get_logger());
+        return test_data_cleaner::cleanup_existing_nudges($type, $userid, $courseid, $groupid);
     }
 
     /**

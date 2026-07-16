@@ -114,6 +114,18 @@ final class semester_guard_test extends \advanced_testcase {
     }
 
     /**
+     * Add the nudger block to a course so event_observer processes it.
+     *
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private function add_nudger_block(int $courseid): void {
+        $generator = $this->getDataGenerator();
+        $coursecontext = \context_course::instance($courseid);
+        $generator->create_block('nudger', ['parentcontextid' => $coursecontext->id]);
+    }
+
+    /**
      * Add a user to a group without triggering the event observer.
      *
      * @param int $groupid The group ID
@@ -137,6 +149,12 @@ final class semester_guard_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp();
         set_config('version', '2026030200', 'block_nudger');
+
+        // Reset the nudger block cache to avoid cross-test pollution
+        // (course IDs are reused across tests after resetAfterTest()).
+        $ref = new \ReflectionProperty(event_observer::class, 'nudgerblockcoursecache');
+        $ref->setAccessible(true);
+        $ref->setValue(null, []);
     }
 
     /**
@@ -163,6 +181,7 @@ final class semester_guard_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // Every nudge type that goes through can_trigger() should be blocked.
         $types = [
@@ -192,6 +211,7 @@ final class semester_guard_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         $this->assertNotFalse(
             nudge_rules::can_trigger('welcome_back', $user->id, $course->id),
@@ -210,6 +230,7 @@ final class semester_guard_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // Well before semester start (2026-03-20, clearly week 0).
         nudge::set_test_now(strtotime('2026-03-20 12:00:00'));
@@ -244,6 +265,7 @@ final class semester_guard_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
+        $this->add_nudger_block($course->id);
         $group = $generator->create_group(['courseid' => $course->id]);
 
         // Simulate group_member_added event.
@@ -279,6 +301,7 @@ final class semester_guard_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
+        $this->add_nudger_block($course->id);
         $group = $generator->create_group(['courseid' => $course->id]);
 
         // Simulate group_member_added event.
@@ -351,6 +374,7 @@ final class semester_guard_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
+        $this->add_nudger_block($course->id);
         $group = $generator->create_group(['courseid' => $course->id]);
 
         // Phase 1: Before semester — add user to group, no nudge should be created.
@@ -404,6 +428,7 @@ final class semester_guard_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
+        $this->add_nudger_block($course->id);
         $group = $generator->create_group(['courseid' => $course->id]);
         $this->add_group_member_silent($group->id, $user->id);
         $this->setUser($user);
@@ -443,6 +468,7 @@ final class semester_guard_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
+        $this->add_nudger_block($course->id);
 
         // User is not in any group.
         $this->setUser($user);
@@ -475,6 +501,7 @@ final class semester_guard_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
+        $this->add_nudger_block($course->id);
         $group = $generator->create_group(['courseid' => $course->id]);
         $this->add_group_member_silent($group->id, $user->id);
         $this->setUser($user);
@@ -508,6 +535,7 @@ final class semester_guard_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
+        $this->add_nudger_block($course->id);
         $group = $generator->create_group(['courseid' => $course->id]);
         $this->add_group_member_silent($group->id, $user->id);
         $this->setUser($user);
@@ -535,6 +563,58 @@ final class semester_guard_test extends \advanced_testcase {
             $this->count_nudges_by_type($user->id, 0, 'create_team'),
             'No catchup nudge when team agreement already exists'
         );
+    }
+
+    /**
+     * Test create_team catchup prefers the user's small group over a large group.
+     *
+     * @covers \block_nudger\local\event_observer::course_viewed
+     */
+    public function test_create_team_catchup_prefers_small_group(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+        nudge::set_test_now(self::after_semester());
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+        $this->add_nudger_block($course->id);
+
+        $largegroup = $generator->create_group(['courseid' => $course->id, 'name' => 'Large']);
+        $smallgroup = $generator->create_group(['courseid' => $course->id, 'name' => 'Small']);
+
+        $this->add_group_member_silent($largegroup->id, $user->id);
+        for ($i = 0; $i < 6; $i++) {
+            $member = $generator->create_user();
+            $this->add_group_member_silent($largegroup->id, $member->id);
+        }
+        $this->add_group_member_silent($smallgroup->id, $user->id);
+
+        $this->setUser($user);
+        $event = \core\event\course_viewed::create([
+            'objectid' => $course->id,
+            'courseid' => $course->id,
+            'userid' => $user->id,
+            'context' => \context_course::instance($course->id),
+        ]);
+        event_observer::course_viewed($event);
+
+        $nudge = $DB->get_record_sql(
+            "SELECT *
+               FROM {block_nudger_nudges}
+              WHERE userid = :userid
+                AND courseid = :courseid
+                AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype",
+            [
+                'userid' => $user->id,
+                'courseid' => $course->id,
+                'nudgetype' => 'create_team',
+            ],
+            MUST_EXIST
+        );
+
+        $this->assertEquals($smallgroup->id, (int)$nudge->groupid);
     }
 
     // -------------------------------------------------------------------------

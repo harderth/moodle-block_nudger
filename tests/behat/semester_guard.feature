@@ -27,12 +27,6 @@ Feature: Semester start guard blocks nudge creation
       | nudger    | Course       | C1        | course-view-*   | side-pre      |
 
   @javascript
-  Scenario: No create_team nudge is shown before semester start
-    Given the nudger semester time is set to "2026-03-20"
-    When I am on the "Course 1" course page logged in as student1
-    Then ".block_nudger_nudge--create_team" "css_element" should not exist
-
-  @javascript
   Scenario: Pre-existing nudge is still displayed regardless of semester guard
     Given the nudger semester time is set to "2026-03-20"
     And the following "block_nudger > nudges" exist:

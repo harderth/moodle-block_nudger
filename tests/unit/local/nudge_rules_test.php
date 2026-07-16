@@ -24,6 +24,7 @@
 
 namespace block_nudger;
 
+use block_nudger\local\event_observer;
 use block_nudger\local\nudge_rules;
 use block_nudger\nudge\nudge;
 
@@ -37,6 +38,17 @@ use block_nudger\nudge\nudge;
  * @covers     \block_nudger\local\nudge_rules
  */
 final class nudge_rules_test extends \advanced_testcase {
+    /**
+     * Reset the nudger block cache before each test to avoid cross-test pollution
+     * (course IDs are reused across tests after resetAfterTest()).
+     */
+    protected function setUp(): void {
+        parent::setUp();
+        $ref = new \ReflectionProperty(event_observer::class, 'nudgerblockcoursecache');
+        $ref->setAccessible(true);
+        $ref->setValue(null, []);
+    }
+
     /**
      * Insert a nudge record into the database with sensible defaults.
      *
@@ -63,6 +75,17 @@ final class nudge_rules_test extends \advanced_testcase {
         ], $overrides);
 
         return $DB->insert_record('block_nudger_nudges', $record);
+    }
+
+    /**
+     * Add the nudger block to a course so should_process_course() allows it.
+     *
+     * @param int $courseid The course ID
+     */
+    private function add_nudger_block(int $courseid): void {
+        $generator = $this->getDataGenerator();
+        $coursecontext = \context_course::instance($courseid);
+        $generator->create_block('nudger', ['parentcontextid' => $coursecontext->id]);
     }
 
     // -------------------------------------------------------------------------
@@ -142,6 +165,23 @@ final class nudge_rules_test extends \advanced_testcase {
     // -------------------------------------------------------------------------
 
     /**
+     * Test can_trigger returns a falsy result for courses without the nudger block.
+     *
+     * @covers \block_nudger\local\nudge_rules::can_trigger
+     */
+    public function test_can_trigger_falsy_without_nudger_block(): void {
+        $this->resetAfterTest(true);
+        nudge::set_test_now(strtotime('2026-04-01'));
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+
+        // No nudger block added to this course.
+        $this->assertFalse((bool)nudge_rules::can_trigger('welcome_back', $user->id, $course->id));
+    }
+
+    /**
      * Test can_trigger returns true when below max active nudges.
      *
      * @covers \block_nudger\local\nudge_rules::can_trigger
@@ -153,6 +193,7 @@ final class nudge_rules_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // 0 active -> true.
         $this->assertTrue(nudge_rules::can_trigger('welcome_back', $user->id, $course->id));
@@ -174,6 +215,7 @@ final class nudge_rules_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // 2 active nudges (max).
         $this->insert_nudge($user->id, $course->id, 'welcome_back');
@@ -194,6 +236,7 @@ final class nudge_rules_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // Welcome_back active at pos=0.
         $this->insert_nudge($user->id, $course->id, 'welcome_back', ['queueposition' => 0]);
@@ -213,6 +256,7 @@ final class nudge_rules_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // No welcome_back at all.
         $this->assertTrue(nudge_rules::can_trigger('next_steps', $user->id, $course->id));
@@ -237,6 +281,7 @@ final class nudge_rules_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // Exam_generic active.
         $this->insert_nudge($user->id, $course->id, 'exam_generic');
@@ -260,6 +305,7 @@ final class nudge_rules_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // Exam_personal active.
         $this->insert_nudge($user->id, $course->id, 'exam_personal');
@@ -280,6 +326,7 @@ final class nudge_rules_test extends \advanced_testcase {
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
+        $this->add_nudger_block($course->id);
 
         // 1 active nudge, below max.
         $this->insert_nudge($user->id, $course->id, 'welcome_back');

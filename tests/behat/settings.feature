@@ -21,32 +21,6 @@ Feature: Nudge settings functionality
       | nudger    | Course       | C1        | course-view-*   | side-pre      |
 
   @javascript
-  Scenario: Student sees nudges when enabled (default state)
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype          | state  |
-      | student1 | C1     | exam_prep_activate | active |
-    When I am on the "Course 1" course page logged in as student1
-    Then ".block_nudger_nudge--exam_prep_activate" "css_element" should exist
-
-  @javascript
-  Scenario: Student can disable nudges via settings toggle
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype          | state  |
-      | student1 | C1     | exam_prep_activate | active |
-    And I am on the "Course 1" course page logged in as student1
-    And ".block_nudger_nudge--exam_prep_activate" "css_element" should exist
-    # Click the settings gear button in the block header
-    When I click on "#block_nudger_wrapper_cog_button" "css_element"
-    And I wait "3" seconds
-    # The settings modal should now be visible - click the toggle row to disable
-    And ".block_nudger_settings_modal" "css_element" should be visible
-    And I click on ".block_nudger_toggle_row" "css_element"
-    # Click save button
-    And I click on "[data-action='save-settings']" "css_element"
-    And I wait until the page is ready
-    Then ".block_nudger_nudge--exam_prep_activate" "css_element" should not exist
-
-  @javascript
   Scenario: Disabled nudges stay hidden on page reload
     Given the following "block_nudger > nudges" exist:
       | user     | course | nudgetype          | state  |
@@ -56,6 +30,8 @@ Feature: Nudge settings functionality
     # Disable nudges via settings
     When I click on "#block_nudger_wrapper_cog_button" "css_element"
     And I wait "3" seconds
+    # The settings modal should now be visible - click the toggle row to disable
+    And ".block_nudger_settings_modal" "css_element" should be visible
     And I click on ".block_nudger_toggle_row" "css_element"
     And I click on "[data-action='save-settings']" "css_element"
     And I wait "2" seconds

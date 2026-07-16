@@ -59,32 +59,6 @@ final class nudge_forum_reaction_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $trigger = new mock_forum_reaction_trigger($user->id, $course->id);
-        $nudge = forum_reaction::from_trigger($trigger);
-
-        // Persist and check the nudgetype.
-        global $DB;
-        $nudgeid = $nudge->write_to_db();
-        $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-
-        $this->assertEquals('forum_reaction', $record->nudgetype);
-    }
-
-    /**
      * Test that from_trigger creates nudge correctly.
      *
      * @covers \block_nudger\nudge\forum_reaction::from_trigger

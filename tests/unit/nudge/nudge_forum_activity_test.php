@@ -59,32 +59,6 @@ final class nudge_forum_activity_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\forum_activity::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $this->setUser($user);
-
-        $trigger = new mock_forum_activity_trigger($user->id, $course->id);
-        $nudge = forum_activity::from_trigger($trigger);
-
-        // Use reflection to access the protected static method.
-        $reflection = new \ReflectionClass($nudge);
-        $method = $reflection->getMethod('get_nudgetype');
-        $method->setAccessible(true);
-        $type = $method->invoke(null);
-
-        $this->assertEquals('forum_activity', $type);
-    }
-
-    /**
      * Test that from_trigger creates nudge correctly.
      *
      * @covers \block_nudger\nudge\forum_activity::from_trigger

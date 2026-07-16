@@ -59,30 +59,6 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
     }
 
     /**
-     * Test that nudge type is forum_stats by checking template data.
-     *
-     * @covers \block_nudger\nudge\forum_stats
-     */
-    public function test_get_nudgetype(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $trigger = new mock_forum_stats_trigger($user->id, $course->id);
-        $nudge = forum_stats::from_trigger($trigger);
-        $nudgeid = $nudge->write_to_db();
-
-        $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $this->assertEquals('forum_stats', $record->nudgetype);
-    }
-
-    /**
      * Test that from_trigger creates nudge correctly.
      *
      * @covers \block_nudger\nudge\forum_stats::from_trigger

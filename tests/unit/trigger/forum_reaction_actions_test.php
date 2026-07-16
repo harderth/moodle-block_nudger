@@ -30,49 +30,6 @@ use block_nudger\trigger\forum_reaction;
  */
 final class forum_reaction_actions_test extends \advanced_testcase {
     /**
-     * Test that get_userid() returns the correct user ID.
-     *
-     * @covers \block_nudger\trigger\forum_reaction::get_userid
-     */
-    public function test_get_userid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new forum_reaction($course->id, $user->id);
-
-        $this->assertEquals($user->id, $trigger->get_userid());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\forum_reaction::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new forum_reaction($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\forum_reaction::get_triggertype
-     */
-    public function test_get_triggertype(): void {
-        $this->assertEquals('forum_reaction', forum_reaction::get_triggertype());
-    }
-
-    /**
      * Test that get_discussioninfo() returns null before check().
      *
      * @covers \block_nudger\trigger\forum_reaction::get_discussioninfo

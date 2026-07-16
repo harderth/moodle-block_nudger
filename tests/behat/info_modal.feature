@@ -21,18 +21,6 @@ Feature: Info modal functionality
       | nudger    | Course       | C1        | course-view-*   | side-pre      |
 
   @javascript
-  Scenario: Student can open info modal from nudge header
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype          | state  |
-      | student1 | C1     | exam_prep_activate | active |
-    And I am on the "Course 1" course page logged in as student1
-    And ".block_nudger_nudge--exam_prep_activate" "css_element" should exist
-    # Click the info button in the nudge header
-    When I click on "[id^='block_nudger_nudge_info_button']" "css_element" in the ".block_nudger_nudge" "css_element"
-    And I wait until the page is ready
-    Then ".block_nudger_info_modal" "css_element" should be visible
-
-  @javascript
   Scenario: Info modal shows purpose section
     Given the following "block_nudger > nudges" exist:
       | user     | course | nudgetype          | state  |

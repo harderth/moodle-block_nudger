@@ -21,21 +21,13 @@ Feature: Early questions nudge display
       | nudger    | Course       | C1        | course-view-*   | side-pre      |
 
   @javascript
-  Scenario: Student sees early questions nudge
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype       | state  |
-      | student1 | C1     | early_questions | active |
-    When I am on the "Course 1" course page logged in as student1
-    Then ".block_nudger_nudge--early_questions" "css_element" should exist
-    And I should see "Asking questions early pays off!" in the ".block_nudger" "css_element"
-
-  @javascript
   Scenario: Nudge encourages forum participation
     Given the following "block_nudger > nudges" exist:
       | user     | course | nudgetype       | state  |
       | student1 | C1     | early_questions | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--early_questions" "css_element" should exist
+    And I should see "Asking questions early pays off!" in the ".block_nudger" "css_element"
     And I should see "Asking questions early often means:" in the ".block_nudger_nudge--early_questions" "css_element"
     And ".block_nudger_recommended_steps" "css_element" should exist in the ".block_nudger_nudge--early_questions" "css_element"
     And ".block_nudger_nudge_note" "css_element" should exist in the ".block_nudger_nudge--early_questions" "css_element"
@@ -49,3 +41,6 @@ Feature: Early questions nudge display
     Then ".block_nudger_nudge--early_questions" "css_element" should exist
     And "Ask a question →" "link" should exist in the ".block_nudger_nudge--early_questions" "css_element"
     And "[data-action='early-questions-forum']" "css_element" should exist in the ".block_nudger_nudge--early_questions" "css_element"
+    And I click on "[data-action='early-questions-forum']" "css_element" in the ".block_nudger_nudge--early_questions" "css_element"
+    And I wait until the page is ready
+    And a nudge action "primary_click" for nudge type "early_questions" should be logged for user "student1"

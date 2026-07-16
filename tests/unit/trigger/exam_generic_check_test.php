@@ -31,6 +31,14 @@ use block_nudger\trigger\exam_generic;
  */
 final class exam_generic_check_test extends \advanced_testcase {
     /**
+     * Reset the simulated semester clock after each test.
+     */
+    protected function tearDown(): void {
+        nudge::set_test_now(null);
+        parent::tearDown();
+    }
+
+    /**
      * Test that check() returns false with invalid IDs (both course and user).
      *
      * @covers \block_nudger\trigger\exam_generic::check
@@ -208,10 +216,11 @@ final class exam_generic_check_test extends \advanced_testcase {
     }
 
     /**
-     * Test that an inactive (dismissed) nudge does not block new triggers.
+     * Test that an expired inactive (dismissed) nudge does not block new triggers.
      *
-     * Unlike exam_prep_activate, exam_generic does NOT check for dismissed nudges
-     * or dateexpires. A dismissed nudge should not block a new trigger.
+     * exam_generic only blocks re-triggering while a dismissed nudge still has a
+     * future dateexpires (see check() step 5). Once that expiry has passed, the
+     * dismissed nudge must no longer block a new trigger.
      *
      * @covers \block_nudger\trigger\exam_generic::check
      */
@@ -219,34 +228,29 @@ final class exam_generic_check_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
+        // Fix the clock into Phase 0 (week 12+), where exam_generic is eligible.
+        nudge::set_test_now(strtotime('2026-06-15 10:00:00'));
+
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle inaktiven (dismissed) exam_generic Nudge.
+        // Inaktiver (dismissed) exam_generic Nudge mit bereits abgelaufenem dateexpires.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'exam_generic',
             'state' => nudge::STATE_INACTIVE,
             'triggerinfo' => 'exam_generic',
-            'dateexpires' => time() + (7 * DAYSECS), // Noch nicht abgelaufen.
-            'timecreated' => time() - HOURSECS,
-            'timemodified' => time(),
+            'dateexpires' => time() - DAYSECS, // Bereits abgelaufen -> blockiert nicht.
+            'timecreated' => time() - (2 * DAYSECS),
+            'timemodified' => time() - DAYSECS,
             'usermodified' => $user->id,
         ]);
 
         $trigger = new exam_generic($course->id, $user->id);
-
-        $phase = exam_prep_activate_nudge::get_current_phase();
-        if ($phase === 0) {
-            // Inaktiver Nudge sollte keinen neuen Trigger blockieren.
-            // exam_generic prueft nur auf STATE_ACTIVE.
-            $this->assertTrue($trigger->check());
-        } else {
-            $this->assertFalse($trigger->check());
-        }
+        $this->assertTrue($trigger->check());
     }
 
     /**
@@ -353,7 +357,10 @@ final class exam_generic_check_test extends \advanced_testcase {
         );
 
         // Verify only one nudge exists.
-        $count = $DB->count_records('block_nudger_nudges', [
+        $sql = "SELECT COUNT(*) FROM {block_nudger_nudges}
+                 WHERE userid = :userid AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype";
+        $count = $DB->count_records_sql($sql, [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'exam_generic',

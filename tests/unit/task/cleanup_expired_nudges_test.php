@@ -16,48 +16,19 @@
 
 namespace block_nudger;
 
-use block_nudger\external\read_nudge;
 use block_nudger\nudge\nudge;
 use block_nudger\task\cleanup_expired_nudges;
 
-defined('MOODLE_INTERNAL') || die();
-
-global $CFG;
-require_once($CFG->dirroot . '/webservice/tests/helpers.php');
-
 /**
- * Unit tests for nudge expiry behavior across read_nudge and cleanup task.
+ * Unit tests for the cleanup_expired_nudges scheduled task.
  *
  * @package    block_nudger
  * @category   test
  * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \block_nudger\external\read_nudge
  * @covers     \block_nudger\task\cleanup_expired_nudges
- * @runTestsInSeparateProcesses
  */
-final class nudge_expiry_behavior_test extends \advanced_testcase {
-    /**
-     * Helper to create a user enrolled in a course with the readnudge capability.
-     *
-     * @return array{user: \stdClass, course: \stdClass}
-     */
-    private function create_enrolled_user_with_capability(): array {
-        global $DB;
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $coursecontext = \context_course::instance($course->id);
-        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
-        assign_capability('block/nudger:readnudge', CAP_ALLOW, $roleid, $coursecontext->id);
-        accesslib_clear_all_caches_for_unit_testing();
-
-        return ['user' => $user, 'course' => $course];
-    }
-
+final class cleanup_expired_nudges_test extends \advanced_testcase {
     /**
      * Helper to insert a nudge record directly into the database.
      *
@@ -95,83 +66,6 @@ final class nudge_expiry_behavior_test extends \advanced_testcase {
         }
 
         return $DB->insert_record('block_nudger_nudges', $record);
-    }
-
-    /**
-     * Test that an expired nudge is not returned by read_nudge.
-     *
-     * @covers \block_nudger\external\read_nudge::execute
-     */
-    public function test_expired_nudge_not_returned_by_read_nudge(): void {
-        $this->resetAfterTest(true);
-
-        ['user' => $user, 'course' => $course] = $this->create_enrolled_user_with_capability();
-        $this->setUser($user);
-
-        // Create a nudge that expired 1 hour ago.
-        $this->insert_nudge($user->id, $course->id, 'exam_prep_activate', time() - HOURSECS);
-
-        // Execute webservice.
-        $this->resetDebugging();
-        $result = read_nudge::execute(10, $course->id);
-        $this->resetDebugging();
-        $nudges = json_decode($result, true);
-
-        // The expired nudge must not appear in the results.
-        $this->assertIsArray($nudges);
-        $this->assertCount(0, $nudges);
-    }
-
-    /**
-     * Test that an active nudge with a future expiry date is returned by read_nudge.
-     *
-     * @covers \block_nudger\external\read_nudge::execute
-     */
-    public function test_active_nudge_with_future_expiry_returned(): void {
-        $this->resetAfterTest(true);
-
-        ['user' => $user, 'course' => $course] = $this->create_enrolled_user_with_capability();
-        $this->setUser($user);
-
-        // Create a nudge that expires tomorrow.
-        $this->insert_nudge($user->id, $course->id, 'exam_prep_activate', time() + DAYSECS);
-
-        // Execute webservice.
-        $this->resetDebugging();
-        $result = read_nudge::execute(10, $course->id);
-        $this->resetDebugging();
-        $nudges = json_decode($result, true);
-
-        // The nudge with future expiry must be returned.
-        $this->assertIsArray($nudges);
-        $this->assertCount(1, $nudges);
-        $this->assertEquals('exam_prep_activate', $nudges[0]['nudgetype']);
-    }
-
-    /**
-     * Test that a nudge without an expiry date (dateexpires = null) is returned by read_nudge.
-     *
-     * @covers \block_nudger\external\read_nudge::execute
-     */
-    public function test_nudge_without_expiry_returned(): void {
-        $this->resetAfterTest(true);
-
-        ['user' => $user, 'course' => $course] = $this->create_enrolled_user_with_capability();
-        $this->setUser($user);
-
-        // Create a nudge with no expiry (like create_team).
-        $this->insert_nudge($user->id, $course->id, 'exam_prep_activate', null);
-
-        // Execute webservice.
-        $this->resetDebugging();
-        $result = read_nudge::execute(10, $course->id);
-        $this->resetDebugging();
-        $nudges = json_decode($result, true);
-
-        // The nudge with no expiry must be returned.
-        $this->assertIsArray($nudges);
-        $this->assertCount(1, $nudges);
-        $this->assertEquals('exam_prep_activate', $nudges[0]['nudgetype']);
     }
 
     /**

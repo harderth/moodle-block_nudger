@@ -333,24 +333,6 @@ final class nudge_exam_generic_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_nudgetype returns the correct type string.
-     *
-     * @covers \block_nudger\nudge\exam_generic::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        // Erstelle eine Instanz über Reflection um get_nudgetype zu testen.
-        $reflection = new \ReflectionClass(exam_generic::class);
-        $method = $reflection->getMethod('get_nudgetype');
-        $method->setAccessible(true);
-
-        $nudgetype = $method->invoke(null);
-
-        $this->assertEquals('exam_generic', $nudgetype);
-    }
-
-    /**
      * Test tip_box content changes based on semester phase.
      *
      * Phase early (week < 14): early tip

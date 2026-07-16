@@ -179,32 +179,6 @@ final class course_viewed_actions_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\course_viewed::get_triggertype
-     */
-    public function test_get_triggertype_returns_correct_name(): void {
-        $this->assertEquals('course_viewed', course_viewed::get_triggertype());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\course_viewed::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new course_viewed($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
      * Test that nudges from different courses are isolated.
      *
      * @covers \block_nudger\trigger\course_viewed::check

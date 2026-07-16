@@ -59,33 +59,6 @@ final class nudge_early_questions_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\early_questions::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $trigger = new mock_early_questions_trigger($user->id, $course->id);
-        early_questions::from_trigger($trigger);
-
-        // Use reflection to access protected method.
-        $reflection = new \ReflectionClass(early_questions::class);
-        $method = $reflection->getMethod('get_nudgetype');
-        $method->setAccessible(true);
-
-        $type = $method->invoke(null);
-        $this->assertEquals('early_questions', $type);
-    }
-
-    /**
      * Test that from_trigger creates nudge correctly.
      *
      * @covers \block_nudger\nudge\early_questions::from_trigger

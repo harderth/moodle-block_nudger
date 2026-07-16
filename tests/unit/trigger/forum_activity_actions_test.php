@@ -31,49 +31,6 @@ use block_nudger\trigger\forum_activity;
  */
 final class forum_activity_actions_test extends \advanced_testcase {
     /**
-     * Test that get_userid() returns the correct user ID.
-     *
-     * @covers \block_nudger\trigger\forum_activity::get_userid
-     */
-    public function test_get_userid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new forum_activity($course->id, $user->id);
-
-        $this->assertEquals($user->id, $trigger->get_userid());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\forum_activity::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new forum_activity($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\forum_activity::get_triggertype
-     */
-    public function test_get_triggertype(): void {
-        $this->assertEquals('forum_activity', forum_activity::get_triggertype());
-    }
-
-    /**
      * Test that trigger_nudge() creates a nudge in the database.
      *
      * @covers \block_nudger\trigger\forum_activity::trigger_nudge

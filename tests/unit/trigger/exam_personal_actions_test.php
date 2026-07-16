@@ -83,49 +83,6 @@ final class exam_personal_actions_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_userid() returns the correct user ID.
-     *
-     * @covers \block_nudger\trigger\exam_personal::get_userid
-     */
-    public function test_get_userid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new exam_personal($course->id, $user->id);
-
-        $this->assertEquals($user->id, $trigger->get_userid());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\exam_personal::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new exam_personal($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\exam_personal::get_triggertype
-     */
-    public function test_get_triggertype_returns_correct_name(): void {
-        $this->assertEquals('exam_personal', exam_personal::get_triggertype());
-    }
-
-    /**
      * Test that trigger_nudge() creates a nudge in the database.
      *
      * @covers \block_nudger\trigger\exam_personal::trigger_nudge

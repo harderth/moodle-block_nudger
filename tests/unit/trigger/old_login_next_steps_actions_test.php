@@ -93,32 +93,6 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\old_login_next_steps::get_triggertype
-     */
-    public function test_get_triggertype_returns_correct_name(): void {
-        $this->assertEquals('old_login_next_steps', old_login_next_steps::get_triggertype());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\old_login_next_steps::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new old_login_next_steps($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
      * Test that trigger_nudge() creates a nudge in the database.
      *
      * @covers \block_nudger\trigger\old_login_next_steps::trigger_nudge

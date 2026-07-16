@@ -546,4 +546,82 @@ final class save_team_agreement_test extends \advanced_testcase {
 
         $this->assertInstanceOf(\external_value::class, $returns);
     }
+
+    /**
+     * Test that saving agreement for large group (>6 members) throws exception.
+     *
+     * @covers \block_nudger\external\save_team_agreement::execute
+     */
+    public function test_execute_rejects_large_group(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'ITD-HCD']);
+
+        $users = [];
+        for ($i = 0; $i < 7; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $this->expectException(\moodle_exception::class);
+        save_team_agreement::execute($group->id, 'notes', '');
+    }
+
+    /**
+     * Test that saving agreement for small group (<=6 members) succeeds.
+     *
+     * @covers \block_nudger\external\save_team_agreement::execute
+     */
+    public function test_execute_accepts_small_group(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'P1']);
+
+        $users = [];
+        for ($i = 0; $i < 4; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $result = save_team_agreement::execute($group->id, 'notes', '');
+        $this->assertTrue($result);
+    }
+
+    /**
+     * Test that exactly 6 members (boundary) is accepted.
+     *
+     * @covers \block_nudger\external\save_team_agreement::execute
+     */
+    public function test_execute_accepts_boundary_6_members(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Boundary Group']);
+
+        $users = [];
+        for ($i = 0; $i < 6; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $result = save_team_agreement::execute($group->id, 'test notes', '');
+        $this->assertTrue($result);
+    }
 }

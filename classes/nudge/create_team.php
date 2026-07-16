@@ -16,6 +16,7 @@
 
 namespace block_nudger\nudge;
 
+use block_nudger\local\group_resolver;
 use block_nudger\trigger\trigger;
 use DateTimeImmutable;
 use stdClass;
@@ -32,11 +33,6 @@ class create_team extends nudge {
      * Maximum number of avatars to display.
      */
     private const MAX_AVATARS = 3;
-
-    /**
-     * Maximum group size eligible for team agreement form.
-     */
-    private const MAX_SMALL_GROUP = 6;
 
     /**
      * Private constructor used internally in static factory methods.
@@ -189,12 +185,7 @@ class create_team extends nudge {
      * @return bool True if group has <= MAX_SMALL_GROUP members
      */
     private static function is_small_group(int $groupid): bool {
-        if ($groupid <= 0) {
-            return false;
-        }
-        global $DB;
-        $count = (int)$DB->count_records('groups_members', ['groupid' => $groupid]);
-        return $count <= self::MAX_SMALL_GROUP;
+        return group_resolver::is_small_group($groupid);
     }
 
     /**

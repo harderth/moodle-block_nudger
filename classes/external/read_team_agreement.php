@@ -18,6 +18,7 @@ namespace block_nudger\external;
 
 defined('MOODLE_INTERNAL') || die();
 
+use block_nudger\local\group_resolver;
 use context_course;
 use external_api;
 use external_function_parameters;
@@ -144,21 +145,7 @@ class read_team_agreement extends external_api {
      * @return int|null
      */
     private static function get_current_group_id(int $courseid, int $userid): ?int {
-        global $DB;
-
-        $sql = "SELECT gm.groupid
-                  FROM {groups_members} gm
-                  JOIN {groups} g ON g.id = gm.groupid
-                 WHERE gm.userid = :userid
-                   AND g.courseid = :courseid
-                 ORDER BY gm.timeadded DESC";
-
-        $record = $DB->get_record_sql($sql, [
-            'userid' => $userid,
-            'courseid' => $courseid,
-        ], IGNORE_MULTIPLE);
-
-        return $record ? (int)$record->groupid : null;
+        return group_resolver::get_preferred_small_group_id($courseid, $userid);
     }
 
     /**
@@ -246,17 +233,23 @@ class read_team_agreement extends external_api {
     private static function get_latest_agreement_group(int $userid): ?\stdClass {
         global $DB;
 
-        // Find the most recent agreement for any group the user belongs to.
+        // Find the most recent agreement for any small group the user belongs to.
         $sql = "SELECT ta.groupid, ta.courseid
                   FROM {block_nudger_team_agreements} ta
                   JOIN {groups_members} gm ON gm.groupid = ta.groupid
                  WHERE gm.userid = :userid
                    AND ta.status = :status
+                   AND (
+                       SELECT COUNT(*)
+                         FROM {groups_members} gm2
+                        WHERE gm2.groupid = ta.groupid
+                   ) <= :maxsize
                  ORDER BY ta.timemodified DESC";
 
         $record = $DB->get_record_sql($sql, [
             'userid' => $userid,
             'status' => 'saved',
+            'maxsize' => group_resolver::MAX_SMALL_GROUP,
         ], IGNORE_MULTIPLE);
 
         return $record ?: null;

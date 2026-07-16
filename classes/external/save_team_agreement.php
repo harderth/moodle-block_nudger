@@ -37,6 +37,11 @@ require_once($CFG->libdir . '/externallib.php');
  */
 class save_team_agreement extends external_api {
     /**
+     * Maximum group size eligible for team agreement.
+     */
+    private const MAX_SMALL_GROUP = 6;
+
+    /**
      * Execute the service, saving agreement data for a group.
      *
      * @param int $groupid
@@ -71,6 +76,12 @@ class save_team_agreement extends external_api {
         // Ensure user is member of the group.
         if (!$DB->record_exists('groups_members', ['groupid' => $groupid, 'userid' => $USER->id])) {
             throw new moodle_exception('nopermission', 'block_nudger');
+        }
+
+        // Reject large groups — team agreements are only for small groups (<=6 members).
+        $membercount = (int)$DB->count_records('groups_members', ['groupid' => $groupid]);
+        if ($membercount > self::MAX_SMALL_GROUP) {
+            throw new moodle_exception('error:group_too_large', 'block_nudger');
         }
 
         $now = time();

@@ -174,6 +174,62 @@ final class group_member_added_check_test extends \advanced_testcase {
     }
 
     /**
+     * Test that check() returns false when the group is too large.
+     *
+     * @covers \block_nudger\trigger\group_member_added::check
+     */
+    public function test_check_returns_false_for_large_group(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id]);
+
+        $users = [];
+        for ($i = 0; $i < 7; $i++) {
+            $users[] = $generator->create_user();
+        }
+
+        foreach ($users as $user) {
+            $this->add_group_member_silent($group->id, $user->id);
+        }
+
+        $trigger = new group_member_added($group->id, $users[0]->id, $course->id);
+        $this->assertFalse($trigger->check());
+    }
+
+    /**
+     * Test that check() prefers a small group over a large one for the same user.
+     *
+     * @covers \block_nudger\trigger\group_member_added::check
+     */
+    public function test_check_prefers_small_group_when_user_has_multiple_groups(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+
+        $largegroup = $generator->create_group(['courseid' => $course->id]);
+        $smallgroup = $generator->create_group(['courseid' => $course->id]);
+
+        $this->add_group_member_silent($largegroup->id, $user->id);
+        for ($i = 0; $i < 6; $i++) {
+            $member = $generator->create_user();
+            $this->add_group_member_silent($largegroup->id, $member->id);
+        }
+
+        // Add the preferred small-group membership after the large one.
+        $this->add_group_member_silent($smallgroup->id, $user->id);
+
+        $largetrigger = new group_member_added($largegroup->id, $user->id, $course->id);
+        $smalltrigger = new group_member_added($smallgroup->id, $user->id, $course->id);
+
+        $this->assertFalse($largetrigger->check());
+        $this->assertTrue($smalltrigger->check());
+    }
+
+    /**
      * Test that check() returns false when a create_team nudge already exists for this user/group.
      *
      * @covers \block_nudger\trigger\group_member_added::check

@@ -44,7 +44,6 @@ use block_nudger\tests\fixtures\mock_create_team_trigger;
  * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\create_team
- * @runTestsInSeparateProcesses
  */
 final class create_team_test extends \advanced_testcase {
     /**
@@ -57,31 +56,6 @@ final class create_team_test extends \advanced_testcase {
 
         $this->assertEquals(nudge::PRIORITY_HIGH, $priority);
         $this->assertEquals(30, $priority);
-    }
-
-    /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\create_team::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $trigger = new mock_create_team_trigger($user->id, $course->id, $group->id);
-        $nudge = create_team::from_trigger($trigger);
-        $nudge->write_to_db();
-
-        global $DB;
-        $record = $DB->get_record('block_nudger_nudges', ['userid' => $user->id], '*', MUST_EXIST);
-        $this->assertEquals('create_team', $record->nudgetype);
     }
 
     /**

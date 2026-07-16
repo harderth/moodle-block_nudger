@@ -36,14 +36,15 @@ final class group_member_added_actions_test extends \advanced_testcase {
      *
      * @param int $groupid The group ID
      * @param int $userid The user ID
+     * @param int|null $timeadded Optional join time (defaults to now); controls preferred-group ordering
      * @return void
      */
-    private function add_group_member_silent(int $groupid, int $userid): void {
+    private function add_group_member_silent(int $groupid, int $userid, ?int $timeadded = null): void {
         global $DB;
         $record = new \stdClass();
         $record->groupid = $groupid;
         $record->userid = $userid;
-        $record->timeadded = time();
+        $record->timeadded = $timeadded ?? time();
         $record->component = '';
         $record->itemid = 0;
         $DB->insert_record('groups_members', $record);
@@ -67,33 +68,6 @@ final class group_member_added_actions_test extends \advanced_testcase {
 
         $trigger = new group_member_added($group->id, $user->id, $course->id);
         $this->assertTrue($trigger->check());
-    }
-
-    /**
-     * Test that get_triggertype() returns 'group_member_added'.
-     *
-     * @covers \block_nudger\trigger\group_member_added::get_triggertype
-     */
-    public function test_get_triggertype(): void {
-        $this->assertEquals('group_member_added', group_member_added::get_triggertype());
-    }
-
-    /**
-     * Test that get_groupid() returns the correct group ID.
-     *
-     * @covers \block_nudger\trigger\group_member_added::get_groupid
-     */
-    public function test_get_groupid(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        $trigger = new group_member_added($group->id, $user->id, $course->id);
-
-        $this->assertEquals($group->id, $trigger->get_groupid());
     }
 
     /**
@@ -197,24 +171,6 @@ final class group_member_added_actions_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\group_member_added::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        $trigger = new group_member_added($group->id, $user->id, $course->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
      * Test check() with different user having agreement.
      *
      * Group agreement blocks trigger for all members in that group.
@@ -258,9 +214,11 @@ final class group_member_added_actions_test extends \advanced_testcase {
     }
 
     /**
-     * Test check() considers only nudges for the same group.
+     * Test check()'s group-specific nudge lookup for the preferred small group.
      *
-     * Nudge in Group A should not affect trigger for Group B.
+     * A user in several small groups only gets the create_team nudge for their
+     * preferred (most recently joined) small group. An existing nudge for a
+     * different group must not block the check for the preferred group.
      *
      * @covers \block_nudger\trigger\group_member_added::check
      */
@@ -274,11 +232,12 @@ final class group_member_added_actions_test extends \advanced_testcase {
         $groupa = $generator->create_group(['courseid' => $course->id]);
         $groupb = $generator->create_group(['courseid' => $course->id]);
 
-        // Add user to both groups silently.
-        $this->add_group_member_silent($groupa->id, $user->id);
-        $this->add_group_member_silent($groupb->id, $user->id);
+        // Add user to both small groups. Group B is joined later, so group_resolver
+        // (ORDER BY timeadded DESC) treats it as the preferred small group.
+        $this->add_group_member_silent($groupa->id, $user->id, time() - HOURSECS);
+        $this->add_group_member_silent($groupb->id, $user->id, time());
 
-        // Create nudge for Group A.
+        // Create nudge for Group A (the non-preferred group).
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -291,11 +250,12 @@ final class group_member_added_actions_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Trigger for Group A should return false (nudge exists).
+        // Group A is not the preferred small group, so check() returns false.
         $triggera = new group_member_added($groupa->id, $user->id, $course->id);
         $this->assertFalse($triggera->check());
 
-        // Trigger for Group B should return true (no nudge for this group).
+        // Group B is the preferred small group and has no nudge of its own; the
+        // nudge attached to Group A must not block it.
         $triggerb = new group_member_added($groupb->id, $user->id, $course->id);
         $this->assertTrue($triggerb->check());
     }

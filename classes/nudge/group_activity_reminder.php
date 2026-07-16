@@ -175,50 +175,6 @@ class group_activity_reminder extends nudge {
     // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
-     * Calculate days of inactivity for a group.
-     *
-     * Uses logstore to find last relevant activity by any group member in the course.
-     * Only counts forum posts and file uploads.
-     *
-     * @param int $groupid
-     * @param int $courseid
-     * @return int
-     */
-    private static function calculate_days_inactive(int $groupid, int $courseid): int {
-        global $DB;
-
-        if ($groupid <= 0 || $courseid <= 0) {
-            return 99; // Arbitrary high number.
-        }
-
-        // Only count relevant group activities: forum posts and uploads.
-        $sql = "SELECT MAX(l.timecreated)
-                  FROM {logstore_standard_log} l
-                  JOIN {groups_members} gm ON gm.userid = l.userid
-                 WHERE l.courseid = :courseid
-                   AND gm.groupid = :groupid
-                   AND (
-                       " . $DB->sql_compare_text('l.eventname') . " = :forumpost
-                       OR (l.target = :cmtarget AND l.action = :created AND l.component LIKE :modcomponent)
-                   )";
-
-        $lastactivity = $DB->get_field_sql($sql, [
-            'courseid' => $courseid,
-            'groupid' => $groupid,
-            'forumpost' => '\mod_forum\event\post_created',
-            'cmtarget' => 'course_module',
-            'created' => 'created',
-            'modcomponent' => 'mod_%',
-        ]);
-
-        if (!$lastactivity) {
-            return 99; // No relevant activity ever.
-        }
-
-        return (int)floor((time() - $lastactivity) / DAYSECS);
-    }
-
-    /**
      * Get URL to course forum or fallback to course page.
      *
      * @param int $courseid

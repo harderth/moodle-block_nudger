@@ -85,7 +85,7 @@ class update_nudge_state extends external_api {
         require_capability('block/nudger:editnudge', $context);
 
         // Validate JSON.
-        $decoded = json_decode($checkeditems, true);
+        json_decode($checkeditems, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             throw new invalid_parameter_exception('Invalid JSON in checkeditems');
         }

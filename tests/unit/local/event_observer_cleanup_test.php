@@ -246,7 +246,6 @@ final class event_observer_cleanup_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator();
         $course = $generator->create_course();
-        $user = $generator->create_user();
 
         // Create a real course module (page) in the course.
         $page = $generator->create_module('page', ['course' => $course->id, 'visible' => 1]);

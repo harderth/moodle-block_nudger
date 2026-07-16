@@ -350,7 +350,7 @@ final class welcome_back_check_test extends \advanced_testcase {
 
         // Create 2 resources in the course.
         $resourcegenerator = $generator->get_plugin_generator('mod_resource');
-        $resource1 = $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Active Resource']);
+        $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Active Resource']);
         $resource2 = $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Deleted Resource']);
 
         // Mark the second resource as deletion in progress.

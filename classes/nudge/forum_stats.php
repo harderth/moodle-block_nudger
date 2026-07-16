@@ -99,7 +99,7 @@ class forum_stats extends nudge {
 
         $stats = self::get_stats_context($courseid);
         $relevantitems = self::get_relevant_discussions($userid, $courseid, $since);
-        $unansweredcount = self::count_user_unanswered($userid, $courseid, $since);
+        $unansweredcount = self::count_user_unanswered($userid, $courseid);
 
         $nudgecontext = [
             'nudgeid' => $nudgerecord->id,
@@ -310,10 +310,9 @@ class forum_stats extends nudge {
      *
      * @param int $userid
      * @param int $courseid
-     * @param int $since
      * @return int
      */
-    private static function count_user_unanswered(int $userid, int $courseid, int $since): int {
+    private static function count_user_unanswered(int $userid, int $courseid): int {
         global $DB;
 
         if ($courseid <= 0 || $userid <= 0) {

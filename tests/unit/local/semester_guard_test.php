@@ -64,34 +64,6 @@ final class semester_guard_test extends \advanced_testcase {
     }
 
     /**
-     * Insert a nudge record into the database with sensible defaults.
-     *
-     * @param int $userid User ID
-     * @param int $courseid Course ID
-     * @param string $type Nudge type
-     * @param array $overrides Optional field overrides
-     * @return int The inserted record ID
-     */
-    private function insert_nudge(int $userid, int $courseid, string $type, array $overrides = []): int {
-        global $DB;
-
-        $record = array_merge([
-            'userid' => $userid,
-            'courseid' => $courseid,
-            'nudgetype' => $type,
-            'state' => nudge::STATE_ACTIVE,
-            'queueposition' => 0,
-            'priority' => nudge::PRIORITY_NORMAL,
-            'triggerinfo' => 'test',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $userid,
-        ], $overrides);
-
-        return $DB->insert_record('block_nudger_nudges', $record);
-    }
-
-    /**
      * Count nudges by type for a user, using sql_compare_text for MariaDB compatibility.
      *
      * @param int $userid User ID
@@ -257,7 +229,6 @@ final class semester_guard_test extends \advanced_testcase {
      * @covers \block_nudger\local\event_observer::group_member_added
      */
     public function test_group_member_added_blocked_before_semester(): void {
-        global $DB;
         $this->resetAfterTest(true);
         nudge::set_test_now(self::before_semester());
 
@@ -293,7 +264,6 @@ final class semester_guard_test extends \advanced_testcase {
      * @covers \block_nudger\local\event_observer::group_member_added
      */
     public function test_group_member_added_allowed_after_semester(): void {
-        global $DB;
         $this->resetAfterTest(true);
         nudge::set_test_now(self::after_semester());
 
@@ -367,7 +337,6 @@ final class semester_guard_test extends \advanced_testcase {
      * @covers \block_nudger\local\event_observer::course_viewed
      */
     public function test_create_team_catchup_on_course_visit(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -420,7 +389,6 @@ final class semester_guard_test extends \advanced_testcase {
      * @covers \block_nudger\local\event_observer::course_viewed
      */
     public function test_create_team_catchup_no_duplicate(): void {
-        global $DB;
         $this->resetAfterTest(true);
         nudge::set_test_now(self::after_semester());
 
@@ -460,7 +428,6 @@ final class semester_guard_test extends \advanced_testcase {
      * @covers \block_nudger\local\event_observer::course_viewed
      */
     public function test_create_team_catchup_no_group(): void {
-        global $DB;
         $this->resetAfterTest(true);
         nudge::set_test_now(self::after_semester());
 
@@ -493,7 +460,6 @@ final class semester_guard_test extends \advanced_testcase {
      * @covers \block_nudger\local\event_observer::course_viewed
      */
     public function test_create_team_catchup_blocked_before_semester(): void {
-        global $DB;
         $this->resetAfterTest(true);
         nudge::set_test_now(self::before_semester());
 

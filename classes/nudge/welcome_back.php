@@ -587,15 +587,7 @@ class welcome_back extends nudge {
         // Get the first (most urgent) upcoming item.
         $nextdeadline = array_values($upcomingitems)[0];
 
-        // Format the deadline text.
         $daysleft = $nextdeadline['days_left'];
-        if ($daysleft == 0) {
-            $deadlinetext = get_string('welcome_back_deadline_today', 'block_nudger');
-        } else if ($daysleft == 1) {
-            $deadlinetext = get_string('welcome_back_deadline_tomorrow', 'block_nudger');
-        } else {
-            $deadlinetext = get_string('welcome_back_deadline_days', 'block_nudger', $daysleft);
-        }
 
         // Build segmented bar: each segment = 1 day of the total deadline period.
         $totaldays = max($daysleft + 1, 2);

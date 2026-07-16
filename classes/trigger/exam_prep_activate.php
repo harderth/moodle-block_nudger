@@ -67,7 +67,7 @@ class exam_prep_activate extends trigger {
      * @return bool
      */
     public function check(): bool {
-        global $DB, $USER;
+        global $DB;
 
         if ($this->courseid <= 0 || $this->userid <= 0) {
             return false;

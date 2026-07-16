@@ -529,7 +529,6 @@ final class read_nudge_test extends \advanced_testcase {
      * @covers \block_nudger\external\read_nudge::execute
      */
     public function test_execute_rejects_invalid_course(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         // Create test data.
@@ -549,7 +548,6 @@ final class read_nudge_test extends \advanced_testcase {
      * @covers \block_nudger\external\read_nudge::execute
      */
     public function test_execute_rejects_nonexistent_course(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         // Create test data.

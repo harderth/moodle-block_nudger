@@ -345,7 +345,7 @@ final class semester_journey_full_test extends \advanced_testcase {
         // Week 10: Lisa posts in forum for the first time.
         $this->simulate_week(10);
         $this->set_user_last_access($lisa->id, $this->course->id, time() - 2 * DAYSECS);
-        $this->insert_forum_post($lisa->id, $this->forum->id, $this->discussion->id);
+        $this->insert_forum_post($lisa->id, $this->discussion->id);
         $this->simulate_course_visit($lisa->id, $this->course->id);
         $this->dismiss_all_nudges($lisa->id, $this->course->id);
 
@@ -928,11 +928,10 @@ final class semester_journey_full_test extends \advanced_testcase {
      * Insert a forum post by a user in a discussion.
      *
      * @param int $userid User ID
-     * @param int $forumid Forum ID
      * @param int $discussionid Discussion ID
      * @return void
      */
-    private function insert_forum_post(int $userid, int $forumid, int $discussionid): void {
+    private function insert_forum_post(int $userid, int $discussionid): void {
         global $DB;
         $DB->insert_record('forum_posts', [
             'discussion' => $discussionid,

@@ -60,7 +60,7 @@ class dismiss_nudge extends external_api {
      * @return string $result
      */
     public static function execute(int $nudgeid): string {
-        global $COURSE, $DB, $USER;
+        global $DB, $USER;
         self::validate_parameters(self::execute_parameters(), [
                 'nudgeid' => $nudgeid,
         ]);

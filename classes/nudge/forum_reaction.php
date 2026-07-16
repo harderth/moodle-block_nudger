@@ -127,7 +127,6 @@ class forum_reaction extends nudge {
         $userid = (int)($nudgerecord->userid ?? 0);
         $checkeditems = self::get_checkeditems($nudgerecord);
         $discussionid = (int)($checkeditems['discussionid'] ?? 0);
-        $forumid = (int)($checkeditems['forumid'] ?? 0);
         $viewcount = 0;
         if ($discussionid > 0) {
             $viewcount = self::count_discussion_views($courseid, $userid, $discussionid);
@@ -137,7 +136,7 @@ class forum_reaction extends nudge {
         }
         $viewcount = max(self::MIN_VIEW_COUNT, $viewcount);
 
-        $links = self::get_discussion_links($courseid, $discussionid, $forumid);
+        $links = self::get_discussion_links($courseid, $discussionid);
         $preview = self::get_discussion_preview($discussionid);
 
         $nudgecontext = [
@@ -283,10 +282,9 @@ class forum_reaction extends nudge {
      *
      * @param int $courseid
      * @param int $discussionid
-     * @param int $forumid
      * @return array
      */
-    private static function get_discussion_links(int $courseid, int $discussionid, int $forumid): array {
+    private static function get_discussion_links(int $courseid, int $discussionid): array {
         global $CFG, $DB;
 
         $fallback = self::get_course_forum_links($courseid);

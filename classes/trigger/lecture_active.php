@@ -265,31 +265,6 @@ class lecture_active extends trigger {
     }
 
     /**
-     * Check if the student has logged in within the last 48 hours.
-     *
-     * @return bool
-     */
-    private function student_logged_in_recently(): bool {
-        global $DB;
-
-        $since = time() - (self::LOGIN_WINDOW_HOURS * HOURSECS);
-
-        $sql = "SELECT MAX(timecreated)
-                  FROM {logstore_standard_log}
-                 WHERE userid = :userid
-                   AND eventname = :eventname
-                   AND timecreated >= :since";
-
-        $lastlogin = $DB->get_field_sql($sql, [
-            'userid' => $this->userid,
-            'eventname' => '\core\event\user_loggedin',
-            'since' => $since,
-        ]);
-
-        return $lastlogin !== false;
-    }
-
-    /**
      * Create nudges for all eligible students in the course.
      *
      * This static method is called from the event observer when a teacher posts.

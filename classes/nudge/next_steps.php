@@ -184,10 +184,9 @@ class next_steps extends nudge {
      * Get upcoming assignments with deadlines in the next 7 days.
      *
      * @param int $courseid Course ID
-     * @param int $userid User ID
      * @return array|null First upcoming assignment or null if none
      */
-    private static function get_upcoming_assignment(int $courseid, int $userid): ?array {
+    private static function get_upcoming_assignment(int $courseid): ?array {
         global $DB;
 
         $now = time();
@@ -349,7 +348,7 @@ class next_steps extends nudge {
      * @return bool True if at least one item exists
      */
     public static function has_items(int $courseid, int $userid): bool {
-        $task = self::get_upcoming_assignment($courseid, $userid);
+        $task = self::get_upcoming_assignment($courseid);
         $material = self::get_new_material($courseid, $userid);
         return ($task !== null || $material !== null);
     }
@@ -419,7 +418,7 @@ class next_steps extends nudge {
         $material = null;
 
         if ($courseid > 0) {
-            $task = self::get_upcoming_assignment($courseid, $nudgerecord->userid);
+            $task = self::get_upcoming_assignment($courseid);
             $material = self::get_new_material($courseid, $nudgerecord->userid);
         }
 
@@ -528,7 +527,7 @@ class next_steps extends nudge {
             return false;
         }
 
-        $assignment = self::get_upcoming_assignment($courseid, $userid);
+        $assignment = self::get_upcoming_assignment($courseid);
         if ($assignment !== null) {
             return false; // Still has deadline — keep active.
         }

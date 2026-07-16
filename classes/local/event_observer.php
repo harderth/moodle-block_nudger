@@ -370,8 +370,6 @@ class event_observer {
      * @return void
      */
     public static function forum_post_created(forum_post_created_event $event): void {
-        global $DB;
-
         if (during_initial_install()) {
             return;
         }

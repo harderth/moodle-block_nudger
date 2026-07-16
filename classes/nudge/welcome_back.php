@@ -80,8 +80,51 @@ class welcome_back extends nudge {
      * @return bool
      */
     public static function is_cancelled(): bool {
-        global $DB, $USER;
-        $oneweekago = (new DateTimeImmutable("now"))->sub(DateInterval::createFromDateString('1 week'))->format("U");
+        global $USER;
+        return self::count_triggered_in_week((int)$USER->id) >= self::MAX_TRIGGERED;
+    }
+
+    /**
+     * Creates a new nudge from the scheduled task context (no $USER available).
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return self
+     */
+    public static function from_task(int $userid, int $courseid): self {
+        $now = time();
+        $nudge = new welcome_back();
+        $nudge->userid = $userid;
+        $nudge->courseid = $courseid;
+        $nudge->triggerinfo = 'task_user_inactivity';
+        $nudge->dateexpires = $now + (DAYSECS); // 24h expiry.
+        $nudge->state = parent::STATE_ACTIVE;
+        $nudge->usermodified = $userid;
+        $nudge->timecreated = $now;
+        $nudge->timemodified = $now;
+        return $nudge;
+    }
+
+    /**
+     * Check weekly nudge trigger limit for a specific user across all courses (used by scheduled task without $USER).
+     * Equivalent to is_cancelled() but accepts explicit $userid instead of using $USER.
+     *
+     * @param int $userid
+     * @return bool True if limit exceeded
+     */
+    public static function is_cancelled_for_user(int $userid): bool {
+        return self::count_triggered_in_week($userid) >= self::MAX_TRIGGERED;
+    }
+
+    /**
+     * Count how many times this nudge type was triggered for a user in the past week.
+     *
+     * @param int $userid
+     * @return int
+     */
+    private static function count_triggered_in_week(int $userid): int {
+        global $DB;
+        $oneweekago = (new \DateTimeImmutable("now"))->sub(\DateInterval::createFromDateString('1 week'))->format("U");
         $where = implode(' AND ', [
             'userid = :userid',
             'component = :component',
@@ -90,16 +133,18 @@ class welcome_back extends nudge {
             'timecreated > :oneweekago',
         ]);
         $params = [
-            'userid' => $USER->id,
+            'userid' => $userid,
             'component' => "block_nudger",
             'target' => "nudge",
             'action' => "triggered",
             'oneweekago' => $oneweekago,
         ];
-
         $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
-        $logs = array_filter($logs, fn($log) => json_decode($log->other)->nudgetype == self::get_nudgetype());
-        return count($logs) >= self::MAX_TRIGGERED;
+        $logs = array_filter(
+            $logs,
+            fn($log) => ($decoded = json_decode($log->other)) && $decoded->nudgetype == self::get_nudgetype()
+        );
+        return \count($logs);
     }
 
     /**

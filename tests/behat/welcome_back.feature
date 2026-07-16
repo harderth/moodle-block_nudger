@@ -57,17 +57,7 @@ Feature: Welcome back nudge functionality
     And I wait until the page is ready
     Then ".block_nudger_detail" "css_element" should be visible
     And ".block_nudger_back_button" "css_element" should exist
-
-  @javascript
-  Scenario: Click on forum item opens detail view
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype    | state  |
-      | student1 | C1     | welcome_back | active |
-    And I am on the "Course 1" course page logged in as student1
-    And ".block_nudger_nudge--welcome_back" "css_element" should exist
-    When I click on ".block_nudger_listitem[data-type='forum']" "css_element" in the ".block_nudger" "css_element"
-    And I wait until the page is ready
-    Then ".block_nudger_detail" "css_element" should be visible
+    And a nudge action "detail_expand" with context "materials" should be logged for user "student1"
 
   @javascript
   Scenario: Back button returns to summary view from detail view

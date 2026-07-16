@@ -228,6 +228,11 @@ abstract class nudge {
     public static function get_template_data(stdClass $nudgerecord): array {
         $c = new ReflectionClass("block_nudger\\nudge\\$nudgerecord->nudgetype");
         $data = $c->getMethod('get_t_data')->invoke(null, $nudgerecord);
+        // An empty result means "do not display" (e.g. nudge deactivated at render
+        // time) — it must stay empty so callers can skip rendering entirely.
+        if (empty($data)) {
+            return [];
+        }
         // Ensure courseid is always available for shared components.
         if (!isset($data['courseid'])) {
             $data['courseid'] = (int)($nudgerecord->courseid ?? 0);

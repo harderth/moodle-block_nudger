@@ -130,10 +130,19 @@ class read_nudge extends external_api {
                 }
             }
             $context = nudge::get_template_data($nudge);
+            if (empty($context)) {
+                continue;
+            }
             if (!isset($context['uniqid'])) {
                 $context['uniqid'] = $nudge->id;
             }
             $result[] = $context;
+
+            // Log first view: only once per nudge (timecreated === timemodified means never seen before).
+            if ((int)$nudge->timecreated === (int)$nudge->timemodified) {
+                \block_nudger\event\nudge_viewed::create_from_nudge((int)$nudge->id)->trigger();
+                $DB->set_field('block_nudger_nudges', 'timemodified', time(), ['id' => $nudge->id]);
+            }
         }
         return json_encode($result);
     }

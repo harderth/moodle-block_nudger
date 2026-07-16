@@ -103,16 +103,18 @@ require_once($CFG->libdir . '/clilib.php');
  */
 const NUDGE_TYPE_MAP = [
     'welcome_back' => [
-        'trigger_class' => \block_nudger\trigger\course_viewed::class,
+        'trigger_class' => \block_nudger\trigger\user_inactivity::class,
         'nudge_class' => \block_nudger\nudge\welcome_back::class,
         'params' => ['courseid', 'userid'],
-        'description' => 'Welcome back nudge showing new materials and forum posts',
+        'special_handling' => 'create_welcome_back_trigger',
+        'description' => 'Welcome back nudge showing new materials and forum posts (>5 days inactivity)',
     ],
     'next_steps' => [
-        'trigger_class' => \block_nudger\trigger\old_login_next_steps::class,
+        'trigger_class' => \block_nudger\trigger\user_inactivity::class,
         'nudge_class' => \block_nudger\nudge\next_steps::class,
         'params' => ['courseid', 'userid'],
-        'description' => 'Next steps guidance with semester progress and assignments',
+        'special_handling' => 'create_next_steps_trigger',
+        'description' => 'Next steps guidance with semester progress and assignments (>10 days inactivity)',
     ],
     'early_questions' => [
         'trigger_class' => \block_nudger\trigger\early_questions::class,
@@ -194,6 +196,7 @@ const NUDGE_TYPE_MAP = [
     'verbose' => false,
     'status' => false,
     'days' => 3,
+    'quiz' => false,
     'setup' => false,
     'setup-only' => false,
     'create-user' => false,
@@ -410,6 +413,104 @@ function create_forum_reaction_trigger(array $options): \block_nudger\trigger\fo
     }
 
     return $trigger;
+}
+
+/**
+ * Creates a CLI-friendly wrapper for the welcome_back inactivity trigger.
+ *
+ * The user_inactivity trigger uses check_welcome_back() / trigger_welcome_back()
+ * instead of the generic check() / trigger_nudge(). This wrapper adapts it to
+ * the standard trigger interface expected by the CLI script.
+ *
+ * @param array $options CLI options with 'courseid' and 'userid'
+ * @return object Wrapper object implementing check() and trigger_nudge()
+ */
+function create_welcome_back_trigger(array $options): object {
+    if (empty($options['courseid']) || empty($options['userid'])) {
+        cli_error("--courseid and --userid are required for welcome_back");
+    }
+    $trigger = new \block_nudger\trigger\user_inactivity(
+        (int)$options['courseid'],
+        (int)$options['userid']
+    );
+    return new class ($trigger) extends \block_nudger\trigger\trigger {
+        /** @var \block_nudger\trigger\user_inactivity Inner trigger this wrapper delegates to. */
+        private \block_nudger\trigger\user_inactivity $inner;
+
+        /**
+         * Constructor.
+         *
+         * @param \block_nudger\trigger\user_inactivity $t Inner trigger to delegate to.
+         */
+        public function __construct(\block_nudger\trigger\user_inactivity $t) {
+            $this->inner = $t;
+        }
+
+        /**
+         * Check whether the welcome_back nudge should be triggered.
+         *
+         * @return bool
+         */
+        public function check(): bool {
+            return $this->inner->check_welcome_back();
+        }
+
+        /**
+         * Trigger the welcome_back nudge.
+         *
+         * @return int|false
+         */
+        public function trigger_nudge(): int|false {
+            return $this->inner->trigger_welcome_back();
+        }
+    };
+}
+
+/**
+ * Creates a CLI-friendly wrapper for the next_steps inactivity trigger.
+ *
+ * @param array $options CLI options with 'courseid' and 'userid'
+ * @return object Wrapper object implementing check() and trigger_nudge()
+ */
+function create_next_steps_trigger(array $options): object {
+    if (empty($options['courseid']) || empty($options['userid'])) {
+        cli_error("--courseid and --userid are required for next_steps");
+    }
+    $trigger = new \block_nudger\trigger\user_inactivity(
+        (int)$options['courseid'],
+        (int)$options['userid']
+    );
+    return new class ($trigger) extends \block_nudger\trigger\trigger {
+        /** @var \block_nudger\trigger\user_inactivity Inner trigger this wrapper delegates to. */
+        private \block_nudger\trigger\user_inactivity $inner;
+
+        /**
+         * Constructor.
+         *
+         * @param \block_nudger\trigger\user_inactivity $t Inner trigger to delegate to.
+         */
+        public function __construct(\block_nudger\trigger\user_inactivity $t) {
+            $this->inner = $t;
+        }
+
+        /**
+         * Check whether the next_steps nudge should be triggered.
+         *
+         * @return bool
+         */
+        public function check(): bool {
+            return $this->inner->check_next_steps();
+        }
+
+        /**
+         * Trigger the next_steps nudge.
+         *
+         * @return int|false
+         */
+        public function trigger_nudge(): int|false {
+            return $this->inner->trigger_next_steps();
+        }
+    };
 }
 
 /**
@@ -1141,6 +1242,8 @@ function display_failure_hints(string $type, array $options): void {
         case 'next_steps':
             cli_writeln("  • User must be inactive for 5+ days");
             cli_writeln("  • Maximum 1 trigger per week");
+            cli_writeln("  • --setup creates an assignment deadline within 7 days");
+            cli_writeln("  • --setup --quiz creates a quiz deadline within 7 days instead");
             break;
 
         case 'welcome_back':
@@ -1338,6 +1441,7 @@ Options:
 Test Data Generation:
       --setup          Generate test data before triggering (makes check() pass)
       --setup-only     Generate test data without triggering
+      --quiz           Use quiz instead of assignment for next_steps setup
       --create-user    Create test user if userid=0 or missing
       --create-course  Create test course if courseid=0 or missing
       --create-group   Create test group if groupid=0 or missing
@@ -1353,8 +1457,11 @@ Examples:
   # Force trigger (bypass validation)
   php trigger_nudge.php --type=exam_prep_activate -u 2 -c 3 -f
 
-  # Generate test data and trigger naturally
+  # Generate test data and trigger naturally (assignment deadline)
   php trigger_nudge.php --type=next_steps -u 2 -c 3 --setup
+
+  # Generate test data with quiz deadline instead of assignment
+  php trigger_nudge.php --type=next_steps -u 2 -c 3 --setup --quiz
 
   # Only generate test data (no trigger)
   php trigger_nudge.php --type=next_steps -u 2 -c 3 --setup-only
@@ -1517,7 +1624,8 @@ function execute_setup(string $type, array $options): bool {
     cli_separator();
     cli_writeln("");
 
-    $result = $generator->setup_for_nudge($type, $userid, $courseid, $groupid);
+    $usequiz = !empty($options['quiz']);
+    $result = $generator->setup_for_nudge($type, $userid, $courseid, $groupid, $usequiz);
 
     // Display action log.
     foreach ($result['messages'] as $msg) {

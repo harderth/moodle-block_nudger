@@ -161,11 +161,14 @@ class group_inactivity extends trigger {
 
         // Query logstore for last relevant activity by any group member in this course.
         // Only count forum posts and file uploads (e.g., assignments, resources).
+        // Subquery on groups_members first (small table) so the DB can use the
+        // logstore index on (courseid, userid) instead of joining the full logstore.
         $sql = "SELECT MAX(l.timecreated)
                   FROM {logstore_standard_log} l
-                  JOIN {groups_members} gm ON gm.userid = l.userid
                  WHERE l.courseid = :courseid
-                   AND gm.groupid = :groupid
+                   AND l.userid IN (
+                       SELECT gm.userid FROM {groups_members} gm WHERE gm.groupid = :groupid
+                   )
                    AND (
                        " . $DB->sql_compare_text('l.eventname') . " = :forumpost
                        OR (l.target = :cmtarget AND l.action = :created AND l.component LIKE :modcomponent)
@@ -202,23 +205,21 @@ class group_inactivity extends trigger {
 
         $oneweekago = time() - WEEKSECS;
 
-        // Count how many times this group triggered a nudge in the last 7 days.
-        // We query logstore_standard_log for nudge_triggered events.
-        $sql = "SELECT COUNT(*)
-                  FROM {logstore_standard_log}
-                 WHERE component = :component
-                   AND target = :target
-                   AND action = :action
-                   AND timecreated > :oneweekago
-                   AND " . $DB->sql_like('other', ':grouppattern');
-
-        $count = $DB->count_records_sql($sql, [
-            'component' => 'block_nudger',
-            'target' => 'nudge',
-            'action' => 'triggered',
-            'oneweekago' => $oneweekago,
-            'grouppattern' => '%"groupid":' . $this->groupid . '}',
-        ]);
+        // Count how many nudges were created for this group in the last 7 days.
+        // Include all states (active, dismissed, expired) — once the limit is hit
+        // it should hold for the full week regardless of cleanup tasks deactivating nudges.
+        $count = $DB->count_records_sql(
+            "SELECT COUNT(*)
+               FROM {block_nudger_nudges}
+              WHERE groupid = :groupid
+                AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                AND timecreated > :oneweekago",
+            [
+                'groupid' => $this->groupid,
+                'nudgetype' => 'group_activity_reminder',
+                'oneweekago' => $oneweekago,
+            ]
+        );
 
         return $count >= 1; // Max 1 per week.
     }

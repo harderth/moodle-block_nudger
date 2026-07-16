@@ -53,14 +53,22 @@ class check_group_inactivity extends scheduled_task {
             return;
         }
 
-        // Get all groups in active courses (visible = 1, not ended).
-        $sql = "SELECT g.id as groupid, g.courseid
+        // Get all groups in active courses that have the nudger block installed.
+        $sql = "SELECT DISTINCT g.id as groupid, g.courseid
                   FROM {groups} g
                   JOIN {course} c ON c.id = g.courseid
+                  JOIN {context} ctx ON ctx.instanceid = c.id
+                       AND ctx.contextlevel = :contextlevel
+                  JOIN {block_instances} bi ON bi.parentcontextid = ctx.id
+                       AND bi.blockname = :blockname
                  WHERE c.visible = 1
                    AND (c.enddate > :now OR c.enddate = 0)";
 
-        $groups = $DB->get_records_sql($sql, ['now' => time()]);
+        $groups = $DB->get_records_sql($sql, [
+            'now' => time(),
+            'contextlevel' => CONTEXT_COURSE,
+            'blockname' => 'nudger',
+        ]);
 
         if (empty($groups)) {
             mtrace('No groups found to check.');

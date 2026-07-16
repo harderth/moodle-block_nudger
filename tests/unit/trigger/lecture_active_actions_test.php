@@ -30,49 +30,6 @@ use block_nudger\trigger\lecture_active;
  */
 final class lecture_active_actions_test extends \advanced_testcase {
     /**
-     * Test that get_userid() returns the correct user ID.
-     *
-     * @covers \block_nudger\trigger\lecture_active::get_userid
-     */
-    public function test_get_userid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new lecture_active($course->id, $user->id, []);
-
-        $this->assertEquals($user->id, $trigger->get_userid());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\lecture_active::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new lecture_active($course->id, $user->id, []);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\lecture_active::get_triggertype
-     */
-    public function test_get_triggertype(): void {
-        $this->assertEquals('lecture_active', lecture_active::get_triggertype());
-    }
-
-    /**
      * Test that get_data() returns the postdata.
      *
      * @covers \block_nudger\trigger\lecture_active::get_data

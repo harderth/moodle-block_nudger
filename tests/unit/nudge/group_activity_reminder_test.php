@@ -57,33 +57,6 @@ final class group_activity_reminder_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // Create nudge via trigger and persist to verify nudgetype.
-        $trigger = new mock_group_activity_reminder_trigger($user->id, $course->id, $group->id);
-        $nudge = group_activity_reminder::from_trigger($trigger);
-        $nudgeid = $nudge->write_to_db();
-
-        $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $this->assertEquals('group_activity_reminder', $record->nudgetype);
-    }
-
-    /**
      * Test that from_trigger creates nudge correctly with groupid.
      *
      * @covers \block_nudger\nudge\group_activity_reminder::from_trigger

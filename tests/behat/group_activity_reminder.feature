@@ -21,21 +21,13 @@ Feature: Group activity reminder nudge display
       | nudger    | Course       | C1        | course-view-*   | side-pre      |
 
   @javascript
-  Scenario: Student sees group activity reminder nudge
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype               | state  |
-      | student1 | C1     | group_activity_reminder | active |
-    When I am on the "Course 1" course page logged in as student1
-    Then ".block_nudger_nudge--group_activity_reminder" "css_element" should exist
-    And I should see "quick check-in?" in the ".block_nudger" "css_element"
-
-  @javascript
   Scenario: Nudge shows inactivity information
     Given the following "block_nudger > nudges" exist:
       | user     | course | nudgetype               | state  |
       | student1 | C1     | group_activity_reminder | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--group_activity_reminder" "css_element" should exist
+    And I should see "quick check-in?" in the ".block_nudger" "css_element"
     And ".block_nudger_nudge_intro" "css_element" should exist in the ".block_nudger_nudge--group_activity_reminder" "css_element"
     And ".block_nudger_highlight--primary" "css_element" should exist in the ".block_nudger_nudge--group_activity_reminder" "css_element"
 
@@ -59,3 +51,6 @@ Feature: Group activity reminder nudge display
     Then ".block_nudger_nudge--group_activity_reminder" "css_element" should exist
     And ".block_nudger_btn--primary" "css_element" should exist in the ".block_nudger_nudge--group_activity_reminder" "css_element"
     And I should see "Coordinate in forum" in the ".block_nudger_nudge--group_activity_reminder" "css_element"
+    And I click on ".block_nudger_btn--primary" "css_element" in the ".block_nudger_nudge--group_activity_reminder" "css_element"
+    And I wait until the page is ready
+    And a nudge action "primary_click" for nudge type "group_activity_reminder" should be logged for user "student1"

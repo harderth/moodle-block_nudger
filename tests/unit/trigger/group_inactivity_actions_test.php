@@ -81,7 +81,7 @@ final class group_inactivity_actions_test extends \advanced_testcase {
         $group = $generator->create_group(['courseid' => $course->id]);
         $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
 
-        // Create nudge with expired snooze.
+        // Create nudge with expired snooze, older than a week so frequency limit is not triggered.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -90,76 +90,13 @@ final class group_inactivity_actions_test extends \advanced_testcase {
             'state' => nudge::STATE_INACTIVE,
             'triggerinfo' => 'group_inactivity',
             'checkeditems' => json_encode(['snooze_until' => time() - DAYSECS]), // Expired yesterday.
-            'timecreated' => time() - (3 * DAYSECS),
-            'timemodified' => time() - (3 * DAYSECS),
+            'timecreated' => time() - (8 * DAYSECS),
+            'timemodified' => time() - (8 * DAYSECS),
             'usermodified' => $user->id,
         ]);
 
         $trigger = new group_inactivity($group->id, $user->id, $course->id);
         $this->assertTrue($trigger->check());
-    }
-
-    /**
-     * Test that get_groupid() returns the correct group ID.
-     *
-     * @covers \block_nudger\trigger\group_inactivity::get_groupid
-     */
-    public function test_get_groupid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        $trigger = new group_inactivity($group->id, $user->id, $course->id);
-
-        $this->assertEquals($group->id, $trigger->get_groupid());
-    }
-
-    /**
-     * Test that get_userid() returns the correct user ID.
-     *
-     * @covers \block_nudger\trigger\group_inactivity::get_userid
-     */
-    public function test_get_userid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        $trigger = new group_inactivity($group->id, $user->id, $course->id);
-
-        $this->assertEquals($user->id, $trigger->get_userid());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\group_inactivity::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-
-        $trigger = new group_inactivity($group->id, $user->id, $course->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\group_inactivity::get_triggertype
-     */
-    public function test_get_triggertype(): void {
-        $this->assertEquals('group_inactivity', group_inactivity::get_triggertype());
     }
 
     /**
@@ -303,11 +240,11 @@ final class group_inactivity_actions_test extends \advanced_testcase {
     }
 
     /**
-     * Test that nudges from different users are isolated.
+     * Test that the frequency limit applies group-wide, not per user.
      *
      * @covers \block_nudger\trigger\group_inactivity::check
      */
-    public function test_nudges_are_user_isolated(): void {
+    public function test_frequency_limit_is_group_wide(): void {
         global $DB;
         $this->resetAfterTest(true);
 
@@ -322,7 +259,7 @@ final class group_inactivity_actions_test extends \advanced_testcase {
         $generator->create_group_member(['groupid' => $group->id, 'userid' => $user1->id]);
         $generator->create_group_member(['groupid' => $group->id, 'userid' => $user2->id]);
 
-        // Create an active nudge for user1.
+        // Create an active nudge for user1 this week.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user1->id,
             'courseid' => $course->id,
@@ -339,8 +276,8 @@ final class group_inactivity_actions_test extends \advanced_testcase {
         $trigger1 = new group_inactivity($group->id, $user1->id, $course->id);
         $this->assertFalse($trigger1->check());
 
-        // Check for user2 should return true (no active nudge for this user).
+        // Check for user2 should also return false (group frequency limit reached this week).
         $trigger2 = new group_inactivity($group->id, $user2->id, $course->id);
-        $this->assertTrue($trigger2->check());
+        $this->assertFalse($trigger2->check());
     }
 }

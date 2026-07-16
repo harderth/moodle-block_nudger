@@ -166,18 +166,19 @@ class lecture_active extends trigger {
 
         // Check if student has already had a login session after the post.
         // If they logged in after the post was created, this is NOT their first session.
+        // Use windowend instead of now to limit the logstore scan to the 24h window only.
         $sql = "SELECT COUNT(*) as logincount
                   FROM {logstore_standard_log}
                  WHERE userid = :userid
                    AND eventname = :eventname
                    AND timecreated > :postcreated
-                   AND timecreated < :now";
+                   AND timecreated < :windowend";
 
         $count = $DB->count_records_sql($sql, [
             'userid' => $this->userid,
             'eventname' => '\core\event\user_loggedin',
             'postcreated' => $postcreated,
-            'now' => $now,
+            'windowend' => $windowend,
         ]);
 
         // If no logins found after the post, the student was already in a session

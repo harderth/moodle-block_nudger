@@ -95,20 +95,13 @@ class group_inactivity extends trigger {
      * @return bool
      */
     public function check(): bool {
-        global $DB;
-
         // 1. Validate IDs.
         if ($this->groupid <= 0 || $this->userid <= 0 || $this->courseid <= 0) {
             return false;
         }
 
-        // 2. Validate group belongs to the course.
-        if (!$DB->record_exists('groups', ['id' => $this->groupid, 'courseid' => $this->courseid])) {
-            return false;
-        }
-
-        // 3. Ensure user is member of the group.
-        if (!$DB->record_exists('groups_members', ['groupid' => $this->groupid, 'userid' => $this->userid])) {
+        // 2./3. Group must belong to the course and the user must be a member.
+        if (!$this->is_valid_group_member()) {
             return false;
         }
 
@@ -118,19 +111,7 @@ class group_inactivity extends trigger {
         }
 
         // 5. Skip if an active nudge already exists for this user+group combination.
-        $sql = "SELECT 1
-                  FROM {block_nudger_nudges}
-                 WHERE userid = :userid
-                   AND groupid = :groupid
-                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
-                   AND state = :state";
-        $exists = $DB->record_exists_sql($sql, [
-            'userid' => $this->userid,
-            'groupid' => $this->groupid,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => 1, // STATE_ACTIVE.
-        ]);
-        if ($exists) {
+        if ($this->has_active_nudge()) {
             return false;
         }
 
@@ -145,6 +126,45 @@ class group_inactivity extends trigger {
         }
 
         return true;
+    }
+
+    /**
+     * Check that the group belongs to the trigger's course and the user
+     * is a member of the group.
+     *
+     * @return bool
+     */
+    private function is_valid_group_member(): bool {
+        global $DB;
+
+        if (!$DB->record_exists('groups', ['id' => $this->groupid, 'courseid' => $this->courseid])) {
+            return false;
+        }
+
+        return $DB->record_exists('groups_members', ['groupid' => $this->groupid, 'userid' => $this->userid]);
+    }
+
+    /**
+     * Check whether an active group_activity_reminder nudge already exists
+     * for this user+group combination.
+     *
+     * @return bool
+     */
+    private function has_active_nudge(): bool {
+        global $DB;
+
+        $sql = "SELECT 1
+                  FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND groupid = :groupid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+        return $DB->record_exists_sql($sql, [
+            'userid' => $this->userid,
+            'groupid' => $this->groupid,
+            'nudgetype' => 'group_activity_reminder',
+            'state' => 1, // STATE_ACTIVE.
+        ]);
     }
 
     /**

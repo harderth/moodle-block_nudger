@@ -73,8 +73,6 @@ class old_login_next_steps extends trigger {
      * @return bool
      */
     public function check(): bool {
-        global $DB;
-
         if ($this->courseid <= 0 || $this->userid <= 0) {
             return false;
         }
@@ -94,31 +92,8 @@ class old_login_next_steps extends trigger {
             return false;
         }
 
-        // Check if an active next_steps nudge already exists for this user/course.
-        $sql = "SELECT id FROM {block_nudger_nudges}
-                 WHERE userid = :userid
-                   AND courseid = :courseid
-                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
-                   AND state = :state";
-        $exists = $DB->record_exists_sql($sql, [
-            'userid' => $this->userid,
-            'courseid' => $this->courseid,
-            'nudgetype' => 'next_steps',
-            'state' => nudge::STATE_ACTIVE,
-        ]);
-        if ($exists) {
-            return false;
-        }
-
-        // Exclusion: Check if an active welcome_back nudge exists.
-        // If welcome_back is active, don't create next_steps.
-        $wbexists = $DB->record_exists_sql($sql, [
-            'userid' => $this->userid,
-            'courseid' => $this->courseid,
-            'nudgetype' => 'welcome_back',
-            'state' => nudge::STATE_ACTIVE,
-        ]);
-        if ($wbexists) {
+        // No active next_steps nudge and no active welcome_back nudge may exist.
+        if ($this->has_blocking_nudge()) {
             return false;
         }
 
@@ -133,6 +108,41 @@ class old_login_next_steps extends trigger {
         }
 
         return true;
+    }
+
+    /**
+     * Check whether an active next_steps nudge already exists for this
+     * user/course, or an active welcome_back nudge blocks next_steps
+     * (exclusion rule).
+     *
+     * @return bool True if a blocking nudge exists
+     */
+    private function has_blocking_nudge(): bool {
+        global $DB;
+
+        $sql = "SELECT id FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+
+        $exists = $DB->record_exists_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'next_steps',
+            'state' => nudge::STATE_ACTIVE,
+        ]);
+        if ($exists) {
+            return true;
+        }
+
+        // Exclusion: if welcome_back is active, don't create next_steps.
+        return $DB->record_exists_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'welcome_back',
+            'state' => nudge::STATE_ACTIVE,
+        ]);
     }
 
     /**

@@ -67,8 +67,6 @@ class exam_prep_activate extends trigger {
      * @return bool
      */
     public function check(): bool {
-        global $DB;
-
         if ($this->courseid <= 0 || $this->userid <= 0) {
             return false;
         }
@@ -89,20 +87,24 @@ class exam_prep_activate extends trigger {
             return false;
         }
 
-        // Check if an active exam_prep_activate nudge already exists.
-        $sql = "SELECT id, checkeditems FROM {block_nudger_nudges}
-                 WHERE userid = :userid
-                   AND courseid = :courseid
-                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
-                   AND state = :state";
-        $existing = $DB->get_record_sql($sql, [
-            'userid' => $this->userid,
-            'courseid' => $this->courseid,
-            'nudgetype' => 'exam_prep_activate',
-            'state' => nudge::STATE_ACTIVE,
-        ], IGNORE_MULTIPLE);
+        // No unexpired dismissed nudge and no active nudge may exist.
+        return !$this->has_blocking_nudge();
+    }
 
-        // Also check if there's a dismissed nudge that hasn't expired yet.
+    /**
+     * Check whether a dismissed exam_prep_activate nudge that has not expired
+     * yet, or an active one, blocks creating a new nudge.
+     *
+     * Note: an active nudge always blocks — whether snoozed or not. If the
+     * snooze has expired the existing nudge is simply shown again, so a new
+     * one is never created here.
+     *
+     * @return bool True if a blocking nudge exists
+     */
+    private function has_blocking_nudge(): bool {
+        global $DB;
+
+        // Dismissed nudge that hasn't expired yet: still in dismiss period.
         $sql = "SELECT id, dateexpires FROM {block_nudger_nudges}
                  WHERE userid = :userid
                    AND courseid = :courseid
@@ -119,29 +121,23 @@ class exam_prep_activate extends trigger {
         ], IGNORE_MULTIPLE);
 
         if ($dismissed) {
-            return false; // Still in dismiss period.
+            return true;
         }
 
-        if ($existing) {
-            // Check if user has snoozed.
-            $checkeditems = !empty($existing->checkeditems)
-                ? json_decode($existing->checkeditems, true)
-                : [];
+        // Active nudge already exists.
+        $sql = "SELECT id, checkeditems FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+        $existing = $DB->get_record_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'exam_prep_activate',
+            'state' => nudge::STATE_ACTIVE,
+        ], IGNORE_MULTIPLE);
 
-            // Check time-based snooze (7 days for Phase 1/2a, 1 day for Phase 2b).
-            if (isset($checkeditems['snooze_until'])) {
-                $snoozeuntil = (int)$checkeditems['snooze_until'];
-                if (time() < $snoozeuntil) {
-                    return false; // Still snoozed - don't show yet.
-                }
-            }
-
-            // Active nudge exists but snooze has expired - no need to create new one.
-            // The existing nudge will be shown again.
-            return false;
-        }
-
-        return true;
+        return (bool)$existing;
     }
 
     /**

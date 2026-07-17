@@ -94,7 +94,7 @@ class create_team extends nudge {
      * @return array
      */
     protected static function get_t_data(stdClass $nudgerecord): array {
-        global $DB, $PAGE, $USER;
+        global $PAGE, $USER;
 
         $nudgecontext = [];
         $nudgecontext['nudgeid'] = $nudgerecord->id;
@@ -109,6 +109,33 @@ class create_team extends nudge {
 
         $nudgecontext['triggerdate'] = parent::format_trigger_date((int)$nudgerecord->timecreated);
 
+        $groupname = self::get_group_name($nudgerecord);
+        $nudgecontext['groupname'] = $groupname;
+        $nudgecontext['success_text'] = get_string('create_team_success', 'block_nudger', $groupname);
+
+        $groupid = (int)($nudgerecord->groupid ?? 0);
+        $nudgecontext += self::build_title_context($groupid, $groupname, $nudgerecord);
+        $nudgecontext += self::build_member_context($groupid, $PAGE);
+        $nudgecontext += self::build_agreement_context($nudgerecord);
+
+        $nudgecontext['visible_hint'] = get_string('create_team_visible_hint', 'block_nudger');
+
+        // Add info modal context.
+        $infocontext = self::get_info_context();
+        $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
+
+        return $nudgecontext;
+    }
+
+    /**
+     * Resolve the group name for a nudge record.
+     *
+     * @param stdClass $nudgerecord Nudge record
+     * @return string Group name or empty string
+     */
+    private static function get_group_name(stdClass $nudgerecord): string {
+        global $DB;
+
         $groupname = '';
         if (!empty($nudgerecord->groupid)) {
             $group = $DB->get_record('groups', ['id' => $nudgerecord->groupid], 'id,name', IGNORE_MISSING);
@@ -116,26 +143,47 @@ class create_team extends nudge {
                 $groupname = $group->name;
             }
         }
-        $nudgecontext['groupname'] = $groupname;
-        $nudgecontext['success_text'] = get_string('create_team_success', 'block_nudger', $groupname);
+        return $groupname;
+    }
 
-        $groupid = (int)($nudgerecord->groupid ?? 0);
+    /**
+     * Build the title-related template context depending on group size.
+     *
+     * @param int $groupid Group ID
+     * @param string $groupname Group name
+     * @param stdClass $nudgerecord Nudge record (for the course URL in large groups)
+     * @return array Context keys: is_small_group, title, and for large groups
+     *               large_group_subtitle, large_group_cta_label, course_url
+     */
+    private static function build_title_context(int $groupid, string $groupname, stdClass $nudgerecord): array {
         $issmallgroup = self::is_small_group($groupid);
-        $nudgecontext['is_small_group'] = $issmallgroup;
+        $context = ['is_small_group' => $issmallgroup];
 
         if ($issmallgroup) {
-            $nudgecontext['title'] = get_string('create_team_title', 'block_nudger');
+            $context['title'] = get_string('create_team_title', 'block_nudger');
         } else {
-            $nudgecontext['title'] = get_string('create_team_large_group_title', 'block_nudger', $groupname);
-            $nudgecontext['large_group_subtitle'] = get_string('create_team_large_group_subtitle', 'block_nudger');
-            $nudgecontext['large_group_cta_label'] = get_string('create_team_large_group_cta', 'block_nudger');
-            $nudgecontext['course_url'] = (new \moodle_url(
+            $context['title'] = get_string('create_team_large_group_title', 'block_nudger', $groupname);
+            $context['large_group_subtitle'] = get_string('create_team_large_group_subtitle', 'block_nudger');
+            $context['large_group_cta_label'] = get_string('create_team_large_group_cta', 'block_nudger');
+            $context['course_url'] = (new \moodle_url(
                 '/course/view.php',
                 ['id' => (int)($nudgerecord->courseid ?? 0)]
             ))->out(false);
         }
+        return $context;
+    }
+
+    /**
+     * Build the member list template context including last-member marker
+     * and overflow badge data.
+     *
+     * @param int $groupid Group ID
+     * @param \moodle_page $page Global page object (for user pictures)
+     * @return array Context keys: members, totalmembercount, moremembercount, hasmoremembercount
+     */
+    private static function build_member_context(int $groupid, $page): array {
         $totalmembercount = self::get_total_member_count($groupid);
-        $members = self::get_group_members($groupid, $PAGE);
+        $members = self::get_group_members($groupid, $page);
         $moremembercount = $totalmembercount - count($members);
         $hasmoremembercount = $moremembercount > 0;
 
@@ -147,35 +195,43 @@ class create_team extends nudge {
             $members[$i]['moremembercount'] = $moremembercount;
         }
 
-        $nudgecontext['members'] = $members;
-        $nudgecontext['totalmembercount'] = $totalmembercount;
-        $nudgecontext['moremembercount'] = $moremembercount;
-        $nudgecontext['hasmoremembercount'] = $hasmoremembercount;
+        return [
+            'members' => $members,
+            'totalmembercount' => $totalmembercount,
+            'moremembercount' => $moremembercount,
+            'hasmoremembercount' => $hasmoremembercount,
+        ];
+    }
+
+    /**
+     * Build the team agreement template context (notes, next meeting, last edited).
+     *
+     * @param stdClass $nudgerecord Nudge record
+     * @return array Context keys: notes, next_meeting_value, next_meeting_display,
+     *               next_meeting_suggestion, last_edited_text
+     */
+    private static function build_agreement_context(stdClass $nudgerecord): array {
+        global $DB;
 
         $agreement = null;
         if (!empty($nudgerecord->groupid)) {
             $agreement = $DB->get_record('block_nudger_team_agreements', ['groupid' => $nudgerecord->groupid]);
         }
 
-        $nudgecontext['notes'] = ($agreement && !empty($agreement->notes)) ? $agreement->notes : '';
+        $context = [];
+        $context['notes'] = ($agreement && !empty($agreement->notes)) ? $agreement->notes : '';
         [$meetingvalue, $meetingdisplay] = self::normalize_next_meeting(
             ($agreement && !empty($agreement->nextmeeting)) ? $agreement->nextmeeting : ''
         );
-        $nudgecontext['next_meeting_value'] = $meetingvalue;
-        $nudgecontext['next_meeting_display'] = $meetingdisplay;
-        $nudgecontext['next_meeting_suggestion'] = self::get_next_meeting_suggestion();
-        $nudgecontext['visible_hint'] = get_string('create_team_visible_hint', 'block_nudger');
+        $context['next_meeting_value'] = $meetingvalue;
+        $context['next_meeting_display'] = $meetingdisplay;
+        $context['next_meeting_suggestion'] = self::get_next_meeting_suggestion();
 
-        $nudgecontext['last_edited_text'] = '';
+        $context['last_edited_text'] = '';
         if ($agreement && !empty($agreement->last_edited_by)) {
-            $nudgecontext['last_edited_text'] = \block_nudger\external\read_team_agreement::format_last_edited_text($agreement);
+            $context['last_edited_text'] = \block_nudger\external\read_team_agreement::format_last_edited_text($agreement);
         }
-
-        // Add info modal context.
-        $infocontext = self::get_info_context();
-        $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
-
-        return $nudgecontext;
+        return $context;
     }
 
     /**

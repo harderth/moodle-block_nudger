@@ -303,25 +303,8 @@ class lecture_active extends trigger {
         if (!$teacher) {
             return 0;
         }
-        $teachername = fullname($teacher);
 
-        // Get forum/discussion info.
-        $discussion = $DB->get_record('forum_discussions', ['id' => $discussionid], 'name');
-        $forum = $DB->get_record('forum', ['id' => $forumid], 'name');
-        $discussionname = $discussion ? $discussion->name : '';
-        $forumname = $forum ? $forum->name : '';
-
-        // Prepare post data to store in nudge.
-        $postdata = [
-            'teacherid' => $teacherid,
-            'teachername' => $teachername,
-            'postid' => $postid,
-            'discussionid' => $discussionid,
-            'discussionname' => $discussionname,
-            'forumid' => $forumid,
-            'forumname' => $forumname,
-            'postcreated' => $postcreated,
-        ];
+        $postdata = self::build_post_data($teacherid, fullname($teacher), $postid, $discussionid, $forumid, $postcreated);
 
         // Get all students in course who logged in within 48h.
         $students = self::get_students_with_recent_login($courseid);
@@ -329,43 +312,101 @@ class lecture_active extends trigger {
         // Create nudges for each eligible student.
         $count = 0;
         foreach ($students as $studentid) {
-            // Check if student has disabled nudges for this course.
-            if (\block_nudger\local\nudge_rules::is_disabled($studentid, $courseid)) {
-                continue; // Skip this student - nudges disabled.
-            }
-
-            // Check if student can receive a new nudge (max 3 active nudges rule).
-            if (!\block_nudger\local\nudge_rules::can_trigger('lecture_active', $studentid, $courseid)) {
-                continue; // Skip this student - already at max active nudges or blocked by exclusion.
-            }
-
-            $trigger = new self($courseid, $studentid, $postdata);
-            if ($trigger->check()) {
-                // Check if should be queued.
-                $shouldqueue = \block_nudger\local\nudge_rules::should_queue_forum_nudge(
-                    'lecture_active',
-                    $studentid,
-                    $courseid
-                );
-
-                $nudgeid = $trigger->trigger_nudge();
-
-                if ($nudgeid) {
-                    $count++;
-
-                    if ($shouldqueue) {
-                        // Update the just-created nudge to be queued.
-                        $queuepos = \block_nudger\local\nudge_rules::get_next_forum_queue_position($studentid, $courseid);
-                        $DB->set_field('block_nudger_nudges', 'queueposition', $queuepos, ['id' => $nudgeid]);
-
-                        // Enforce queue size limit.
-                        \block_nudger\local\nudge_rules::enforce_forum_queue_limit($studentid, $courseid);
-                    }
-                }
+            if (self::create_for_student($courseid, (int)$studentid, $postdata)) {
+                $count++;
             }
         }
 
         return $count;
+    }
+
+    /**
+     * Build the post data payload stored in the nudge, resolving discussion
+     * and forum names.
+     *
+     * @param int $teacherid Teacher user ID
+     * @param string $teachername Teacher full name
+     * @param int $postid Forum post ID
+     * @param int $discussionid Forum discussion ID
+     * @param int $forumid Forum ID
+     * @param int $postcreated Post creation timestamp
+     * @return array Post data payload
+     */
+    private static function build_post_data(
+        int $teacherid,
+        string $teachername,
+        int $postid,
+        int $discussionid,
+        int $forumid,
+        int $postcreated
+    ): array {
+        global $DB;
+
+        // Get forum/discussion info.
+        $discussion = $DB->get_record('forum_discussions', ['id' => $discussionid], 'name');
+        $forum = $DB->get_record('forum', ['id' => $forumid], 'name');
+
+        return [
+            'teacherid' => $teacherid,
+            'teachername' => $teachername,
+            'postid' => $postid,
+            'discussionid' => $discussionid,
+            'discussionname' => $discussion ? $discussion->name : '',
+            'forumid' => $forumid,
+            'forumname' => $forum ? $forum->name : '',
+            'postcreated' => $postcreated,
+        ];
+    }
+
+    /**
+     * Try to create a lecture_active nudge for a single student, including
+     * disabled/exclusion checks and forum queue handling.
+     *
+     * @param int $courseid Course ID
+     * @param int $studentid Student user ID
+     * @param array $postdata Post data payload from build_post_data()
+     * @return bool True if a nudge was created
+     */
+    private static function create_for_student(int $courseid, int $studentid, array $postdata): bool {
+        global $DB;
+
+        // Check if student has disabled nudges for this course.
+        if (\block_nudger\local\nudge_rules::is_disabled($studentid, $courseid)) {
+            return false;
+        }
+
+        // Check if student can receive a new nudge (max active nudges rule).
+        if (!\block_nudger\local\nudge_rules::can_trigger('lecture_active', $studentid, $courseid)) {
+            return false;
+        }
+
+        $trigger = new self($courseid, $studentid, $postdata);
+        if (!$trigger->check()) {
+            return false;
+        }
+
+        // Check if should be queued.
+        $shouldqueue = \block_nudger\local\nudge_rules::should_queue_forum_nudge(
+            'lecture_active',
+            $studentid,
+            $courseid
+        );
+
+        $nudgeid = $trigger->trigger_nudge();
+        if (!$nudgeid) {
+            return false;
+        }
+
+        if ($shouldqueue) {
+            // Update the just-created nudge to be queued.
+            $queuepos = \block_nudger\local\nudge_rules::get_next_forum_queue_position($studentid, $courseid);
+            $DB->set_field('block_nudger_nudges', 'queueposition', $queuepos, ['id' => $nudgeid]);
+
+            // Enforce queue size limit.
+            \block_nudger\local\nudge_rules::enforce_forum_queue_limit($studentid, $courseid);
+        }
+
+        return true;
     }
 
     /**

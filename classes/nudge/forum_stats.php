@@ -203,8 +203,6 @@ class forum_stats extends nudge {
      * @return array Array of discussion items for the template
      */
     private static function get_relevant_discussions(int $userid, int $courseid, int $since): array {
-        global $DB, $CFG;
-
         if ($courseid <= 0 || $userid <= 0) {
             return [];
         }
@@ -212,7 +210,37 @@ class forum_stats extends nudge {
         $items = [];
         $viewlabel = get_string('forum_stats_relevant_view', 'block_nudger');
 
-        // Query 1: Discussions the user started that have new replies.
+        $replyitem = self::build_new_reply_item($userid, $courseid, $since, $viewlabel);
+        if ($replyitem !== null) {
+            $items[] = $replyitem;
+        }
+
+        $remaining = self::MAX_RELEVANT_ITEMS - count($items);
+        if ($remaining > 0) {
+            $openitem = self::build_open_question_item($userid, $courseid, $viewlabel);
+            if ($openitem !== null) {
+                $items[] = $openitem;
+            }
+        }
+
+        return array_slice($items, 0, self::MAX_RELEVANT_ITEMS);
+    }
+
+    /**
+     * Build the "new replies" item: discussions the user started that received
+     * new replies since the given timestamp. A single discussion links directly
+     * to the thread, multiple discussions aggregate into one forum-overview item.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @param int $since Timestamp to look for replies after
+     * @param string $viewlabel Localised label for the view link
+     * @return array|null Template item or null if there are no new replies
+     */
+    private static function build_new_reply_item(int $userid, int $courseid, int $since, string $viewlabel): ?array {
+        global $DB, $CFG;
+
+        // Discussions the user started that have new replies.
         $sql = "SELECT fd.id, fd.name,
                        COUNT(fp_reply.id) AS replycount
                   FROM {forum_discussions} fd
@@ -233,76 +261,87 @@ class forum_stats extends nudge {
             'since' => $since,
         ]);
 
-        if (!empty($newreplies)) {
-            $count = count($newreplies);
-            if ($count === 1) {
-                // Single discussion: link directly to that thread.
-                $disc = reset($newreplies);
-                $items[] = [
-                    'is_new_reply' => true,
-                    'is_open_question' => false,
-                    'title' => get_string('forum_stats_relevant_new_reply', 'block_nudger'),
-                    'subtitle' => get_string('forum_stats_relevant_new_reply_detail', 'block_nudger', [
-                        'name' => $disc->name,
-                        'count' => $disc->replycount,
-                    ]),
-                    'url' => $CFG->wwwroot . '/mod/forum/discuss.php?d=' . $disc->id,
-                    'view_label' => $viewlabel,
-                ];
-            } else {
-                // Multiple discussions: aggregate into one item, link to forum overview.
-                $totalreplies = array_sum(array_column((array)$newreplies, 'replycount'));
-                $items[] = [
-                    'is_new_reply' => true,
-                    'is_open_question' => false,
-                    'title' => get_string('forum_stats_relevant_new_reply', 'block_nudger'),
-                    'subtitle' => get_string('forum_stats_relevant_new_reply_summary', 'block_nudger', [
-                        'discussions' => $count,
-                        'replies' => $totalreplies,
-                    ]),
-                    'url' => self::get_course_forum_url($courseid),
-                    'view_label' => $viewlabel,
-                ];
-            }
+        if (empty($newreplies)) {
+            return null;
         }
 
-        // Query 2: Count all unanswered discussions the user started — aggregated as one item.
-        $remaining = self::MAX_RELEVANT_ITEMS - count($items);
-        if ($remaining > 0) {
-            $sql = "SELECT COUNT(fd.id)
-                      FROM {forum_discussions} fd
-                      JOIN {forum} f ON f.id = fd.forum
-                     WHERE f.course = :courseid
-                       AND fd.userid = :userid
-                       AND NOT EXISTS (
-                            SELECT 1
-                              FROM {forum_posts} fp_reply
-                             WHERE fp_reply.discussion = fd.id
-                               AND fp_reply.parent > 0
-                           )";
-
-            $opencount = (int)$DB->count_records_sql($sql, [
-                'courseid' => $courseid,
-                'userid' => $userid,
-            ]);
-
-            if ($opencount > 0) {
-                $items[] = [
-                    'is_new_reply' => false,
-                    'is_open_question' => true,
-                    'title' => get_string('forum_stats_relevant_open_question', 'block_nudger'),
-                    'subtitle' => get_string(
-                        'forum_stats_relevant_open_question_count',
-                        'block_nudger',
-                        $opencount
-                    ),
-                    'url' => self::get_course_forum_url($courseid),
-                    'view_label' => $viewlabel,
-                ];
-            }
+        $count = count($newreplies);
+        if ($count === 1) {
+            // Single discussion: link directly to that thread.
+            $disc = reset($newreplies);
+            return [
+                'is_new_reply' => true,
+                'is_open_question' => false,
+                'title' => get_string('forum_stats_relevant_new_reply', 'block_nudger'),
+                'subtitle' => get_string('forum_stats_relevant_new_reply_detail', 'block_nudger', [
+                    'name' => $disc->name,
+                    'count' => $disc->replycount,
+                ]),
+                'url' => $CFG->wwwroot . '/mod/forum/discuss.php?d=' . $disc->id,
+                'view_label' => $viewlabel,
+            ];
         }
 
-        return array_slice($items, 0, self::MAX_RELEVANT_ITEMS);
+        // Multiple discussions: aggregate into one item, link to forum overview.
+        $totalreplies = array_sum(array_column((array)$newreplies, 'replycount'));
+        return [
+            'is_new_reply' => true,
+            'is_open_question' => false,
+            'title' => get_string('forum_stats_relevant_new_reply', 'block_nudger'),
+            'subtitle' => get_string('forum_stats_relevant_new_reply_summary', 'block_nudger', [
+                'discussions' => $count,
+                'replies' => $totalreplies,
+            ]),
+            'url' => self::get_course_forum_url($courseid),
+            'view_label' => $viewlabel,
+        ];
+    }
+
+    /**
+     * Build the "open questions" item: aggregated count of unanswered
+     * discussions the user started.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @param string $viewlabel Localised label for the view link
+     * @return array|null Template item or null if there are no open questions
+     */
+    private static function build_open_question_item(int $userid, int $courseid, string $viewlabel): ?array {
+        global $DB;
+
+        $sql = "SELECT COUNT(fd.id)
+                  FROM {forum_discussions} fd
+                  JOIN {forum} f ON f.id = fd.forum
+                 WHERE f.course = :courseid
+                   AND fd.userid = :userid
+                   AND NOT EXISTS (
+                        SELECT 1
+                          FROM {forum_posts} fp_reply
+                         WHERE fp_reply.discussion = fd.id
+                           AND fp_reply.parent > 0
+                       )";
+
+        $opencount = (int)$DB->count_records_sql($sql, [
+            'courseid' => $courseid,
+            'userid' => $userid,
+        ]);
+
+        if ($opencount <= 0) {
+            return null;
+        }
+
+        return [
+            'is_new_reply' => false,
+            'is_open_question' => true,
+            'title' => get_string('forum_stats_relevant_open_question', 'block_nudger'),
+            'subtitle' => get_string(
+                'forum_stats_relevant_open_question_count',
+                'block_nudger',
+                $opencount
+            ),
+            'url' => self::get_course_forum_url($courseid),
+            'view_label' => $viewlabel,
+        ];
     }
 
     /**

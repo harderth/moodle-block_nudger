@@ -103,8 +103,6 @@ class nudge_rules {
      * @return bool|string True if nudge can be triggered, 'queue' if should be queued, false if blocked
      */
     public static function can_trigger(string $nudgetype, int $userid, int $courseid) {
-        global $DB;
-
         if (!event_observer::should_process_course($courseid)) {
             return;
         }
@@ -115,69 +113,112 @@ class nudge_rules {
         }
 
         // First check: maximum 2 active nudges allowed (global limit).
-        $activecount = self::count_active_nudges($userid, $courseid);
-
-        if ($activecount >= self::MAX_ACTIVE_NUDGES) {
+        if (self::count_active_nudges($userid, $courseid) >= self::MAX_ACTIVE_NUDGES) {
             return 'queue'; // Queue if already at maximum active nudges limit.
         }
 
-        // Check inactivity group: welcome_back has precedence, next_steps gets queued.
-        if ($nudgetype === 'next_steps') {
-            $welcomebackexists = $DB->record_exists_sql(
+        // Inactivity group: welcome_back has precedence, next_steps gets queued.
+        if (self::is_queued_behind_welcome_back($nudgetype, $userid, $courseid)) {
+            return 'queue';
+        }
+
+        // Exam group: only one exam nudge allowed.
+        if (self::is_blocked_by_exam_group($nudgetype, $userid, $courseid)) {
+            return false;
+        }
+
+        // Forum group: forum-specific cooldown (48h) and global cooldown.
+        if (self::is_blocked_by_forum_cooldowns($nudgetype, $userid, $courseid)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Check whether a next_steps nudge must be queued because a
+     * welcome_back nudge is currently displayed.
+     *
+     * @param string $nudgetype The nudge type to check
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return bool
+     */
+    private static function is_queued_behind_welcome_back(string $nudgetype, int $userid, int $courseid): bool {
+        global $DB;
+
+        if ($nudgetype !== 'next_steps') {
+            return false;
+        }
+        return $DB->record_exists_sql(
+            "SELECT id FROM {block_nudger_nudges}
+             WHERE userid = :userid
+               AND courseid = :courseid
+               AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+               AND state = :state
+               AND (queueposition = 0 OR queueposition IS NULL)",
+            [
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'nudgetype' => 'welcome_back',
+                'state' => nudge::STATE_ACTIVE,
+            ]
+        );
+    }
+
+    /**
+     * Check whether another exam nudge is already active (exam nudges
+     * are mutually exclusive).
+     *
+     * @param string $nudgetype The nudge type to check
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return bool
+     */
+    private static function is_blocked_by_exam_group(string $nudgetype, int $userid, int $courseid): bool {
+        global $DB;
+
+        if (!in_array($nudgetype, self::GROUP_EXAM)) {
+            return false;
+        }
+        foreach (self::GROUP_EXAM as $examtype) {
+            if ($examtype === $nudgetype) {
+                continue; // Don't check against itself.
+            }
+            $examexists = $DB->record_exists_sql(
                 "SELECT id FROM {block_nudger_nudges}
                  WHERE userid = :userid
                    AND courseid = :courseid
                    AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
-                   AND state = :state
-                   AND (queueposition = 0 OR queueposition IS NULL)",
+                   AND state = :state",
                 [
                     'userid' => $userid,
                     'courseid' => $courseid,
-                    'nudgetype' => 'welcome_back',
+                    'nudgetype' => $examtype,
                     'state' => nudge::STATE_ACTIVE,
                 ]
             );
-            if ($welcomebackexists) {
-                return 'queue'; // Queue next_steps when welcome_back is active.
+            if ($examexists) {
+                return true; // Another exam nudge is already active.
             }
         }
+        return false;
+    }
 
-        // Check exam group: only one exam nudge allowed.
-        if (in_array($nudgetype, self::GROUP_EXAM)) {
-            foreach (self::GROUP_EXAM as $examtype) {
-                if ($examtype === $nudgetype) {
-                    continue; // Don't check against itself.
-                }
-                $examexists = $DB->record_exists_sql(
-                    "SELECT id FROM {block_nudger_nudges}
-                     WHERE userid = :userid
-                       AND courseid = :courseid
-                       AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
-                       AND state = :state",
-                    [
-                        'userid' => $userid,
-                        'courseid' => $courseid,
-                        'nudgetype' => $examtype,
-                        'state' => nudge::STATE_ACTIVE,
-                    ]
-                );
-                if ($examexists) {
-                    return false; // Another exam nudge is already active.
-                }
-            }
+    /**
+     * Check whether a forum nudge is blocked by the forum-specific (48h)
+     * or the global cooldown.
+     *
+     * @param string $nudgetype The nudge type to check
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return bool
+     */
+    private static function is_blocked_by_forum_cooldowns(string $nudgetype, int $userid, int $courseid): bool {
+        if (!in_array($nudgetype, self::GROUP_FORUM)) {
+            return false;
         }
-
-        // Forum group: check forum-specific cooldown (48h) and global cooldown.
-        if (in_array($nudgetype, self::GROUP_FORUM)) {
-            if (self::has_forum_cooldown($userid, $courseid)) {
-                return false;
-            }
-            if (self::has_cooldown($userid, $courseid)) {
-                return false;
-            }
-        }
-
-        return true;
+        return self::has_forum_cooldown($userid, $courseid) || self::has_cooldown($userid, $courseid);
     }
 
     /**
@@ -498,8 +539,7 @@ class nudge_rules {
         }
 
         // Check if there's space (less than MAX_ACTIVE_NUDGES).
-        $activecount = self::count_active_nudges($userid, $courseid);
-        if ($activecount >= self::MAX_ACTIVE_NUDGES) {
+        if (self::count_active_nudges($userid, $courseid) >= self::MAX_ACTIVE_NUDGES) {
             return false; // No space for promotion.
         }
 
@@ -526,35 +566,8 @@ class nudge_rules {
                 return false; // Queue is empty.
             }
 
-            // Re-validate trigger conditions before promoting.
-            require_once(__DIR__ . '/../trigger/trigger.php');
-            $triggermap = [
-                'group_activity_reminder' => 'group_inactivity',
-                'create_team' => 'group_member_added',
-                'next_steps' => 'old_login_next_steps',
-                'welcome_back' => 'course_viewed',
-            ];
-            $triggername = $triggermap[$nextnudge->nudgetype] ?? $nextnudge->nudgetype;
-            $triggerclass = "block_nudger\\trigger\\{$triggername}";
-
-            if (class_exists($triggerclass)) {
-                try {
-                    // Group triggers need (groupid, userid, courseid).
-                    if (!empty($nextnudge->groupid) && in_array($triggername, ['group_inactivity', 'group_member_added'])) {
-                        $trigger = new $triggerclass((int)$nextnudge->groupid, $userid, $courseid);
-                    } else {
-                        $trigger = new $triggerclass($courseid, $userid);
-                    }
-                    if (!$trigger->check()) {
-                        // Trigger conditions no longer met - delete and try next.
-                        $DB->delete_records('block_nudger_nudges', ['id' => $nextnudge->id]);
-                        continue;
-                    }
-                } catch (\Exception $e) {
-                    // If trigger validation fails, delete the nudge.
-                    $DB->delete_records('block_nudger_nudges', ['id' => $nextnudge->id]);
-                    continue;
-                }
+            if (!self::revalidate_queued_nudge($nextnudge, $userid, $courseid)) {
+                continue; // Conditions no longer met - nudge was deleted, try next.
             }
 
             // Race guard: check if already promoted by concurrent advance_queue call.
@@ -574,5 +587,53 @@ class nudge_rules {
         }
 
         return false;
+    }
+
+    /**
+     * Re-validate the trigger conditions of a queued nudge before promoting it.
+     * Deletes the nudge and returns false when its conditions are no longer met
+     * or the trigger check throws.
+     *
+     * @param \stdClass $nudge Queued nudge record
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return bool True if the nudge may be promoted
+     */
+    private static function revalidate_queued_nudge(\stdClass $nudge, int $userid, int $courseid): bool {
+        global $DB;
+
+        require_once(__DIR__ . '/../trigger/trigger.php');
+        $triggermap = [
+            'group_activity_reminder' => 'group_inactivity',
+            'create_team' => 'group_member_added',
+            'next_steps' => 'old_login_next_steps',
+            'welcome_back' => 'course_viewed',
+        ];
+        $triggername = $triggermap[$nudge->nudgetype] ?? $nudge->nudgetype;
+        $triggerclass = "block_nudger\\trigger\\{$triggername}";
+
+        if (!class_exists($triggerclass)) {
+            return true;
+        }
+
+        try {
+            // Group triggers need (groupid, userid, courseid).
+            if (!empty($nudge->groupid) && in_array($triggername, ['group_inactivity', 'group_member_added'])) {
+                $trigger = new $triggerclass((int)$nudge->groupid, $userid, $courseid);
+            } else {
+                $trigger = new $triggerclass($courseid, $userid);
+            }
+            if (!$trigger->check()) {
+                // Trigger conditions no longer met - delete and try next.
+                $DB->delete_records('block_nudger_nudges', ['id' => $nudge->id]);
+                return false;
+            }
+        } catch (\Exception $e) {
+            // If trigger validation fails, delete the nudge.
+            $DB->delete_records('block_nudger_nudges', ['id' => $nudge->id]);
+            return false;
+        }
+
+        return true;
     }
 }

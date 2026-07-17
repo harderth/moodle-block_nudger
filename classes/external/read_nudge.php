@@ -51,19 +51,7 @@ class read_nudge extends external_api {
                 'courseid' => $courseid,
         ]);
 
-        // Validate course ID before creating context.
-        if ($courseid <= 0) {
-            throw new invalid_parameter_exception('Invalid course ID');
-        }
-
-        if (!$DB->record_exists('course', ['id' => $courseid])) {
-            throw new moodle_exception('invalidcourseid', 'error');
-        }
-
-        // Security checks.
-        $context = context_course::instance($courseid);
-        self::validate_context($context);
-        require_capability('block/nudger:readnudge', $context);
+        self::validate_request($courseid);
 
         // Check if user has disabled nudges for this course.
         if (\block_nudger\local\nudge_rules::is_disabled($USER->id, $courseid)) {
@@ -95,39 +83,17 @@ class read_nudge extends external_api {
             0,
             $limit
         );
+
         $result = [];
         $loginmarker = isset($USER->currentlogin)
             ? (int)$USER->currentlogin
             : (int)($USER->lastlogin ?? 0);
         foreach ($nudges as $nudge) {
-            if (!empty($nudge->checkeditems)) {
-                $checkeditems = json_decode($nudge->checkeditems, true);
-                if (json_last_error() === JSON_ERROR_NONE) {
-                    // Login-based snooze (for Nudge 3: create_team).
-                    if (
-                        isset($checkeditems['snooze_login']) &&
-                        (int)$checkeditems['snooze_login'] === $loginmarker
-                    ) {
-                        continue;
-                    }
-
-                    // Time-based snooze (for Nudge 4: group_activity_reminder).
-                    if (
-                        isset($checkeditems['snooze_until']) &&
-                        time() < (int)$checkeditems['snooze_until']
-                    ) {
-                        continue;
-                    }
-                }
+            if (self::is_snoozed($nudge, $loginmarker)) {
+                continue;
             }
-            if (!empty($nudge->nudgetype) && $nudge->nudgetype === 'exam_personal') {
-                $settings = $DB->get_record('block_nudger_exam_settings', [
-                    'userid' => $nudge->userid,
-                    'courseid' => $nudge->courseid,
-                ], 'id, exam_date', IGNORE_MISSING);
-                if (!$settings || empty($settings->exam_date)) {
-                    continue;
-                }
+            if (!self::has_valid_exam_settings($nudge)) {
+                continue;
             }
             $context = nudge::get_template_data($nudge);
             if (empty($context)) {
@@ -138,13 +104,105 @@ class read_nudge extends external_api {
             }
             $result[] = $context;
 
-            // Log first view: only once per nudge (timecreated === timemodified means never seen before).
-            if ((int)$nudge->timecreated === (int)$nudge->timemodified) {
-                \block_nudger\event\nudge_viewed::create_from_nudge((int)$nudge->id)->trigger();
-                $DB->set_field('block_nudger_nudges', 'timemodified', time(), ['id' => $nudge->id]);
-            }
+            self::mark_first_view($nudge);
         }
         return json_encode($result);
+    }
+
+    /**
+     * Validate course ID, context and capability for the request.
+     *
+     * @param int $courseid Course ID
+     * @return void
+     * @throws invalid_parameter_exception If the course ID is not positive
+     * @throws moodle_exception If the course does not exist
+     */
+    private static function validate_request(int $courseid): void {
+        global $DB;
+
+        // Validate course ID before creating context.
+        if ($courseid <= 0) {
+            throw new invalid_parameter_exception('Invalid course ID');
+        }
+
+        if (!$DB->record_exists('course', ['id' => $courseid])) {
+            throw new moodle_exception('invalidcourseid', 'error');
+        }
+
+        // Security checks.
+        $context = context_course::instance($courseid);
+        self::validate_context($context);
+        require_capability('block/nudger:readnudge', $context);
+    }
+
+    /**
+     * Check whether a nudge is currently snoozed via its checkeditems JSON.
+     *
+     * @param \stdClass $nudge Nudge record
+     * @param int $loginmarker Current login timestamp used for login-based snooze
+     * @return bool True if the nudge must be hidden
+     */
+    private static function is_snoozed(\stdClass $nudge, int $loginmarker): bool {
+        if (empty($nudge->checkeditems)) {
+            return false;
+        }
+        $checkeditems = json_decode($nudge->checkeditems, true);
+        if (json_last_error() !== JSON_ERROR_NONE) {
+            return false;
+        }
+        // Login-based snooze (for Nudge 3: create_team).
+        if (
+            isset($checkeditems['snooze_login']) &&
+            (int)$checkeditems['snooze_login'] === $loginmarker
+        ) {
+            return true;
+        }
+        // Time-based snooze (for Nudge 4: group_activity_reminder).
+        if (
+            isset($checkeditems['snooze_until']) &&
+            time() < (int)$checkeditems['snooze_until']
+        ) {
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * For exam_personal nudges, verify that exam settings with a date exist.
+     * All other nudge types pass unconditionally.
+     *
+     * @param \stdClass $nudge Nudge record
+     * @return bool True if the nudge may be displayed
+     */
+    private static function has_valid_exam_settings(\stdClass $nudge): bool {
+        global $DB;
+
+        if (empty($nudge->nudgetype) || $nudge->nudgetype !== 'exam_personal') {
+            return true;
+        }
+        $settings = $DB->get_record('block_nudger_exam_settings', [
+            'userid' => $nudge->userid,
+            'courseid' => $nudge->courseid,
+        ], 'id, exam_date', IGNORE_MISSING);
+
+        return $settings && !empty($settings->exam_date);
+    }
+
+    /**
+     * Log the first view of a nudge (timecreated === timemodified means never seen)
+     * and bump timemodified so the event fires only once.
+     *
+     * @param \stdClass $nudge Nudge record
+     * @return void
+     */
+    private static function mark_first_view(\stdClass $nudge): void {
+        global $DB;
+
+        if ((int)$nudge->timecreated !== (int)$nudge->timemodified) {
+            return;
+        }
+        \block_nudger\event\nudge_viewed::create_from_nudge((int)$nudge->id)->trigger();
+        $DB->set_field('block_nudger_nudges', 'timemodified', time(), ['id' => $nudge->id]);
     }
 
     /**

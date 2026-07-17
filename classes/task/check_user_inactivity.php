@@ -104,60 +104,68 @@ class check_user_inactivity extends scheduled_task {
      */
     private function check_course(int $courseid): array {
         $context = \context_course::instance($courseid);
-
-        // Get all enrolled users, then filter out teachers.
-        $enrolledusers = get_enrolled_users($context, '', 0, 'u.id', null, 0, 0, true);
-
-        if (empty($enrolledusers)) {
-            return ['users' => 0, 'nudges' => 0];
-        }
-
-        // Filter out teachers (moodle/grade:viewall), keeping only students.
-        $students = [];
-        foreach ($enrolledusers as $userid => $user) {
-            if (!has_capability('moodle/grade:viewall', $context, $userid)) {
-                $students[$userid] = $user;
-            }
-        }
+        $students = $this->get_students($context);
 
         if (empty($students)) {
             return ['users' => 0, 'nudges' => 0];
         }
 
         $nudgecount = 0;
-
         foreach ($students as $student) {
-            $userid = (int)$student->id;
-
-            if (nudge_rules::is_disabled($userid, $courseid)) {
-                continue;
-            }
-
-            $trigger = new user_inactivity($courseid, $userid);
-            $welcomebacktriggered = false;
-
-            // 1. welcome_back has priority.
-            if (nudge_rules::can_trigger('welcome_back', $userid, $courseid) === true && $trigger->check_welcome_back()) {
-                $id = $trigger->trigger_welcome_back();
-                if ($id) {
-                    $nudgecount++;
-                    $welcomebacktriggered = true;
-                }
-            }
-
-            // 2. next_steps only if welcome_back did not trigger.
-            if (
-                !$welcomebacktriggered
-                && nudge_rules::can_trigger('next_steps', $userid, $courseid) === true
-                && $trigger->check_next_steps()
-            ) {
-                $id = $trigger->trigger_next_steps();
-                if ($id) {
-                    $nudgecount++;
-                }
-            }
+            $nudgecount += $this->process_student((int)$student->id, $courseid);
         }
 
         return ['users' => count($students), 'nudges' => $nudgecount];
+    }
+
+    /**
+     * Get all enrolled students in a course context, excluding teachers
+     * (moodle/grade:viewall).
+     *
+     * @param \context_course $context Course context
+     * @return array Enrolled student records keyed by user ID
+     */
+    private function get_students(\context_course $context): array {
+        $enrolledusers = get_enrolled_users($context, '', 0, 'u.id', null, 0, 0, true);
+
+        $students = [];
+        foreach ($enrolledusers as $userid => $user) {
+            if (!has_capability('moodle/grade:viewall', $context, $userid)) {
+                $students[$userid] = $user;
+            }
+        }
+        return $students;
+    }
+
+    /**
+     * Check inactivity for a single student and create at most one nudge.
+     * welcome_back has priority; next_steps only triggers if welcome_back didn't.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return int Number of nudges created (0 or 1)
+     */
+    private function process_student(int $userid, int $courseid): int {
+        if (nudge_rules::is_disabled($userid, $courseid)) {
+            return 0;
+        }
+
+        $trigger = new user_inactivity($courseid, $userid);
+
+        // 1. welcome_back has priority.
+        if (nudge_rules::can_trigger('welcome_back', $userid, $courseid) === true && $trigger->check_welcome_back()) {
+            if ($trigger->trigger_welcome_back()) {
+                return 1;
+            }
+        }
+
+        // 2. next_steps only if welcome_back did not trigger.
+        if (nudge_rules::can_trigger('next_steps', $userid, $courseid) === true && $trigger->check_next_steps()) {
+            if ($trigger->trigger_next_steps()) {
+                return 1;
+            }
+        }
+
+        return 0;
     }
 }

@@ -91,7 +91,10 @@ final class user_inactivity_test extends \advanced_testcase {
         $this->add_nudger_block($course->id);
         $this->add_visible_resource($course->id);
 
-        $this->set_user_last_access($user->id, $course->id, time() - (5 * DAYSECS));
+        // Just inside the boundary: ~5 days minus 1 hour of inactivity. The
+        // HOURSECS buffer keeps this below the strict "> 5 days" threshold even
+        // if the wall clock advances between here and the trigger's time() call.
+        $this->set_user_last_access($user->id, $course->id, time() - (5 * DAYSECS) + HOURSECS);
 
         $trigger = new user_inactivity($course->id, $user->id);
         $this->assertFalse($trigger->check_welcome_back());
@@ -174,7 +177,10 @@ final class user_inactivity_test extends \advanced_testcase {
         $this->getDataGenerator()->enrol_user($user->id, $course->id);
         $this->setUser($user);
 
-        $this->set_user_last_access($user->id, $course->id, time() - (10 * DAYSECS));
+        // Just inside the boundary: ~10 days minus 1 hour of inactivity. The
+        // HOURSECS buffer keeps this below the strict "> 10 days" threshold even
+        // if the wall clock advances between here and the trigger's time() call.
+        $this->set_user_last_access($user->id, $course->id, time() - (10 * DAYSECS) + HOURSECS);
 
         $this->getDataGenerator()->create_module('assign', [
             'course' => $course->id,

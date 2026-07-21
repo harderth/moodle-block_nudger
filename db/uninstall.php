@@ -18,7 +18,7 @@
  * Code that is executed before the tables and data are dropped during the plugin uninstallation.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

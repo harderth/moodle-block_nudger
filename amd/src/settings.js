@@ -17,7 +17,7 @@
  * Settings modal for nudge preferences (enable/disable per course).
  *
  * @module     block_nudger/settings
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

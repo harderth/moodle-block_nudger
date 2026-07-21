@@ -18,7 +18,7 @@
  * Unit tests for event_observer cleanup methods (user/course/group deletion).
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -32,7 +32,7 @@ use block_nudger\nudge\nudge;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\local\event_observer
  */

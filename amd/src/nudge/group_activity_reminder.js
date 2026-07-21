@@ -20,7 +20,7 @@
  * - Forum button: Dismisses nudge and navigates to forum
  *
  * @module      block_nudger/nudge/group_activity_reminder
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

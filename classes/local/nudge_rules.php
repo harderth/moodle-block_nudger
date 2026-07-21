@@ -28,7 +28,7 @@ use block_nudger\nudge\nudge;
  * - Nudge coexistence rules based on requirements
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class nudge_rules {

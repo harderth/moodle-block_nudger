@@ -23,7 +23,7 @@ use core\event\base;
  * Event that fires when a user changes their nudge preferences for a course.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class nudges_preference_changed extends base {

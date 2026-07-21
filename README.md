@@ -212,4 +212,4 @@ Block Nudger implements the Moodle Privacy API. It stores per-user nudges, per-u
 
 GNU GPL v3 or later
 
-Copyright 2026 Thorleif Harder <hardert@th-luebeck.de>
+Copyright 2026 Thorleif Harder <thorleif.harder@th-luebeck.de>

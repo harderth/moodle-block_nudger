@@ -24,7 +24,7 @@ use block_nudger\nudge\nudge;
  * Trigger for Nudge 8: Forum reaction encouragement.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class forum_reaction extends trigger {

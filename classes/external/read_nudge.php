@@ -32,7 +32,7 @@ require_once($CFG->libdir . '/externallib.php');
  * Webservice for fetching nudges from db.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class read_nudge extends external_api {

@@ -31,7 +31,7 @@ use block_nudger\nudge\nudge;
  * - For Phase 2b (weeks 10-11): max 1x per day
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_prep_activate extends trigger {

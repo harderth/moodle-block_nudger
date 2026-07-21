@@ -36,7 +36,7 @@
  *   php migrate_large_group_nudges.php --execute --courseid=3
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

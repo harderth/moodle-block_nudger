@@ -18,7 +18,7 @@
  * Unit tests for the welcome_back nudge class - actions and template methods.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -41,7 +41,7 @@ use block_nudger\tests\fixtures\mock_trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\welcome_back
  */

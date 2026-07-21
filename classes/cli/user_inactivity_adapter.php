@@ -29,7 +29,7 @@ use block_nudger\trigger\user_inactivity;
  * methods based on the requested mode.
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class user_inactivity_adapter extends trigger {

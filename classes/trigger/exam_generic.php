@@ -25,7 +25,7 @@ use block_nudger\nudge\exam_generic as exam_generic_nudge;
  * Triggers from week 12+ when no exam settings exist.
  *
  * @package    block_nudger
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_generic extends trigger {

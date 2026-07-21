@@ -25,7 +25,7 @@ use block_nudger\nudge\exam_personal as exam_personal_nudge;
  * Triggers at T-14 and T-3 days before the exam date stored in exam_settings.
  *
  * @package    block_nudger
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_personal extends trigger {

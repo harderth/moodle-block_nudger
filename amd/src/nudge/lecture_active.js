@@ -5,7 +5,7 @@
  * is handled by the nudge_header component, so minimal logic is needed here.
  *
  * @module block_nudger/nudge/lecture_active
- * @copyright 2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright 2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

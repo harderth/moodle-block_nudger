@@ -26,7 +26,7 @@ use stdClass;
  * Shows countdown, progress tracking, pending assignments, and exam-type-specific tips.
  *
  * @package    block_nudger
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_personal extends nudge {

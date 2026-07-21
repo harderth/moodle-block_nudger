@@ -24,7 +24,7 @@ namespace block_nudger\local;
  * small group instead of relying on event order or arbitrary group iteration.
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class group_resolver {

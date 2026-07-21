@@ -19,7 +19,7 @@
  * Handles user interactions for the forum statistics nudge.
  *
  * @module     block_nudger/nudge/forum_stats
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

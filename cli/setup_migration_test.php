@@ -27,7 +27,7 @@
  *   php setup_migration_test.php --cleanup --userid=2 --courseid=3
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

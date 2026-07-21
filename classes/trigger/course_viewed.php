@@ -24,7 +24,7 @@ use block_nudger\nudge\welcome_back;
  * Trigger for course_viewed events.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class course_viewed extends trigger {

@@ -126,10 +126,12 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $this->setUser($user);
 
         // Test boundary: 4 days = Phase 1 (orange).
+        // The HOURSECS buffer keeps floor(days_left) stable if the wall clock
+        // crosses a second boundary between here and the internal time() call.
         $settingsid = $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
             'courseid' => $course->id,
-            'exam_date' => time() + (4 * DAYSECS),
+            'exam_date' => time() + (4 * DAYSECS) + HOURSECS,
             'exam_type' => 'klausur',
             'usermodified' => $user->id,
             'timecreated' => time(),
@@ -158,7 +160,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         // Test boundary: 3 days = Phase 2 (red).
         $DB->update_record('block_nudger_exam_settings', (object)[
             'id' => $settingsid,
-            'exam_date' => time() + (3 * DAYSECS),
+            'exam_date' => time() + (3 * DAYSECS) + HOURSECS,
             'timemodified' => time(),
         ]);
 

@@ -82,7 +82,7 @@
  *   php trigger_nudge.php --type=create_team -u 2 -c 3 -g 5 --setup
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

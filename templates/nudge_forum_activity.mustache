@@ -1,16 +1,32 @@
 {{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
     @template block_nudger/nudge_forum_activity
 
     Context variables:
     * uniqid - Unique identifier
     * nudgeid - Database ID
     * nudgetype - "forum_activity"
-    * title - "Deine Foren-Aktivität"
+    * title - "Your forum activity"
     * icon - Speech bubble emoji
-    * triggerdate - "X Minuten/Stunden/Tage"
-    * stats_text - Anonymized stats text ("Du hast in X Wochen mehrere Beiträge gelesen.")
+    * triggerdate - "X minutes/hours/days"
+    * stats_text - Anonymized stats text ("You have read several posts over X weeks.")
     * disclaimer - Data disclaimer text
-    * question - "Möchtest du auch etwas beitragen?"
+    * question - "Would you like to contribute too?"
     * options - Array of list items with icon, title, url
     * forumurl - URL to course forum
 
@@ -20,15 +36,15 @@
         "nudgeid": 1,
         "courseid": 2,
         "nudgetype": "forum_activity",
-        "title": "Deine Foren-Aktivität",
+        "title": "Your forum activity",
         "icon": "💬",
-        "triggerdate": "5 Minuten",
-        "stats_text": "Du hast in 4 Wochen mehrere Beiträge gelesen.",
-        "disclaimer": "Hinweis: Es werden nur Moodle-interne Zugriffe erfasst.",
-        "question": "Möchtest du auch etwas beitragen?",
+        "triggerdate": "5 minutes",
+        "stats_text": "You have read several posts over 4 weeks.",
+        "disclaimer": "Note: only Moodle-internal accesses are recorded.",
+        "question": "Would you like to contribute too?",
         "options": [
-            {"icon": "✍️", "title": "Eigene Frage stellen", "url": "/mod/forum/post.php?forum=1"},
-            {"icon": "💬", "title": "Auf Beitrag antworten", "url": "/mod/forum/view.php?id=123"}
+            {"icon": "✍️", "title": "Ask your own question", "url": "/mod/forum/post.php?forum=1"},
+            {"icon": "💬", "title": "Reply to a post", "url": "/mod/forum/view.php?id=123"}
         ],
         "forumurl": "/mod/forum/view.php?id=123",
         "infocontext_json": "{}"

@@ -18,7 +18,7 @@
  * Unit tests for the lecture_active nudge class - template data and actions tests.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -34,7 +34,7 @@ use block_nudger\trigger\trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\lecture_active
  */

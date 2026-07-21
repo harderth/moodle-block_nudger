@@ -19,7 +19,7 @@
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class behat_block_nudger_generator extends behat_generator_base {

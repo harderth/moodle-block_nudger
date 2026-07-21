@@ -18,7 +18,7 @@
  * Privacy Subsystem implementation for block_nudger.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -40,7 +40,7 @@ use core_privacy\local\request\writer;
  * preferences. All record-based data is course-scoped; nudges without a course
  * are attributed to the system context.
  *
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class provider implements

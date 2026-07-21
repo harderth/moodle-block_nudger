@@ -24,7 +24,7 @@ use stdClass;
  * Nudge 10: Lecture active - notify students when teacher is active in forum.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class lecture_active extends nudge {

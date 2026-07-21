@@ -22,7 +22,7 @@
  * after semester start.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -38,7 +38,7 @@ use block_nudger\trigger\group_member_added;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\local\nudge_rules
  * @covers     \block_nudger\local\event_observer

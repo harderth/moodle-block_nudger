@@ -32,7 +32,7 @@ require_once($CFG->libdir . '/externallib.php');
  * Webservice for saving exam settings (date and type).
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class save_exam_settings extends external_api {

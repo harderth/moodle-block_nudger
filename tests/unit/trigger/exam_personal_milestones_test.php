@@ -26,7 +26,7 @@ use block_nudger\trigger\exam_personal;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\exam_personal
  */
@@ -345,7 +345,7 @@ final class exam_personal_milestones_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Specifisches Exam-Datum.
+        // Specific exam date.
         $examdate = strtotime('+14 days 10:00:00');
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
@@ -362,7 +362,7 @@ final class exam_personal_milestones_test extends \advanced_testcase {
 
         $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
 
-        // Expiry sollte am Ende des Pruefungstags sein (exam_date + 1 day - 1 second).
+        // Expiry should be at the end of the exam day (exam_date + 1 day - 1 second).
         $expectedexpiry = $examdate + DAYSECS - 1;
         $this->assertEquals($expectedexpiry, $nudge->dateexpires);
     }

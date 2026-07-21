@@ -24,7 +24,7 @@ use block_nudger\trigger\course_viewed;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\course_viewed
  */
@@ -282,8 +282,8 @@ final class course_viewed_actions_test extends \advanced_testcase {
     /**
      * Test that check() returns false after max weekly triggers (2x/week).
      *
-     * Requirement: Max 2x/Woche frequency limit.
-     * Requirements from TESTPLAN.md line 71: "Max 2x/Woche"
+     * Requirement: Max 2x/week frequency limit.
+     * Requirements from TESTPLAN.md line 71: "Max 2x/week"
      *
      * This test verifies that after 2 welcome_back nudges have been triggered
      * in the current rolling week window, the trigger should return false
@@ -344,7 +344,7 @@ final class course_viewed_actions_test extends \advanced_testcase {
      * Test that check() returns true after week boundary (frequency counter resets).
      *
      * Requirement: New week resets the 2x/week counter.
-     * Requirements from TESTPLAN.md line 72: "Neue Woche = Reset"
+     * Requirements from TESTPLAN.md line 72: "New week = reset"
      *
      * This test verifies that when previous welcome_back triggers are outside
      * the rolling week window (>7 days ago), the frequency counter has reset
@@ -407,7 +407,7 @@ final class course_viewed_actions_test extends \advanced_testcase {
      * Test that check() ignores other nudge types when counting frequency limit.
      *
      * Requirement: Only welcome_back nudges count toward the 2x/week limit.
-     * Requirements from TESTPLAN.md line 73: "Nur welcome_back zaehlt"
+     * Requirements from TESTPLAN.md line 73: "Only welcome_back counts"
      *
      * This test verifies that triggers for other nudge types (next_steps,
      * exam_prep, forum_stats, etc.) do NOT count toward the welcome_back

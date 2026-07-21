@@ -28,7 +28,7 @@ use block_nudger\nudge\welcome_back;
  * so user_lastaccess is not yet updated — no race condition.
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class user_inactivity extends trigger {

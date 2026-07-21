@@ -24,7 +24,7 @@ use block_nudger\trigger\lecture_active;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\lecture_active
  */
@@ -241,7 +241,7 @@ final class lecture_active_check_test extends \advanced_testcase {
     }
 
     /**
-     * Test that weekly limit of 2x is enforced (Max 2x/Woche).
+     * Test that weekly limit of 2x is enforced (Max 2x/week).
      *
      * Requirement: lecture_active nudge should not trigger more than 2 times per week.
      * This tests the frequency limit via is_cancelled() which is checked in check().
@@ -382,7 +382,7 @@ final class lecture_active_check_test extends \advanced_testcase {
     /**
      * Test that check() returns false when student already logged in after the post.
      *
-     * Requirement: "nur bei erster Login-Session nach dem Post"
+     * Requirement: "only on the first login session after the post"
      * If the student has already had a login session after the teacher post,
      * subsequent sessions should NOT trigger the nudge.
      *

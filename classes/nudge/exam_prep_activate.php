@@ -30,7 +30,7 @@ use stdClass;
  * - Phase 0 (Week 12+): Fallback to generic mode (Nudge 5.2)
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_prep_activate extends nudge {

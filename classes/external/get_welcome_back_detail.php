@@ -33,7 +33,7 @@ require_once($CFG->libdir . '/externallib.php');
  * Webservice for fetching welcome_back detail data (materials, forum posts).
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class get_welcome_back_detail extends external_api {

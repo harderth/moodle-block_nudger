@@ -27,7 +27,7 @@
  *   php setup_migration_test.php --cleanup --userid=2 --courseid=3
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -85,7 +85,7 @@ if (!$course) {
 // Cleanup mode: remove previously created test groups and nudges.
 if ($options['cleanup']) {
     cli_writeln("Cleaning up test data for user $userid in course $courseid...");
-    $testgroupnames = ['[TEST] Praktikumsgruppe (groß)', '[TEST] Gruppenarbeit (klein)'];
+    $testgroupnames = ['[TEST] Internship group (large)', '[TEST] Group work (small)'];
     foreach ($testgroupnames as $name) {
         $group = $DB->get_record('groups', ['courseid' => $courseid, 'name' => $name], 'id', IGNORE_MISSING);
         if ($group) {
@@ -194,8 +194,8 @@ cli_writeln("");
 
 // Large group: target user + 6 dummies = 7 members (> MAX_SMALL_GROUP of 6).
 $largemembers = array_merge([$userid], array_slice($dummyids, 0, 6));
-$largegroupid = create_group_with_members($courseid, '[TEST] Praktikumsgruppe (groß)', $largemembers);
-cli_writeln("  Created large group '[TEST] Praktikumsgruppe (groß)'");
+$largegroupid = create_group_with_members($courseid, '[TEST] Internship group (large)', $largemembers);
+cli_writeln("  Created large group '[TEST] Internship group (large)'");
 cli_writeln("    id=$largegroupid | members=" . count($largemembers) . " (> 6 = LARGE)");
 
 // Insert old create_team nudge directly in DB – simulates old code without is_small_group check.
@@ -219,8 +219,8 @@ cli_writeln("");
 
 // Small group: target user + 2 dummies = 3 members (<= MAX_SMALL_GROUP of 6).
 $smallmembers = array_merge([$userid], array_slice($dummyids, 6, 2));
-$smallgroupid = create_group_with_members($courseid, '[TEST] Gruppenarbeit (klein)', $smallmembers);
-cli_writeln("  Created small group '[TEST] Gruppenarbeit (klein)'");
+$smallgroupid = create_group_with_members($courseid, '[TEST] Group work (small)', $smallmembers);
+cli_writeln("  Created small group '[TEST] Group work (small)'");
 cli_writeln("    id=$smallgroupid | members=" . count($smallmembers) . " (<= 6 = SMALL)");
 cli_writeln("  No nudge created for small group  ← this is the problem state");
 cli_writeln("");

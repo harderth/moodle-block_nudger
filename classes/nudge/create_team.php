@@ -25,7 +25,7 @@ use stdClass;
  * Nudge for creating team agreements after group creation.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class create_team extends nudge {

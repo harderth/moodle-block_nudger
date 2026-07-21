@@ -28,7 +28,7 @@ use core\task\scheduled_task;
  * Runs every 15 minutes to ensure expired nudges are cleaned up promptly.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class cleanup_expired_nudges extends scheduled_task {

@@ -25,7 +25,7 @@ use block_nudger\trigger\exam_prep_activate;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\exam_prep_activate
  */
@@ -44,7 +44,7 @@ final class exam_prep_activate_edge_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Aktiver Nudge mit leeren checkeditems.
+        // Active nudge with empty checkeditems.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -59,10 +59,10 @@ final class exam_prep_activate_edge_test extends \advanced_testcase {
 
         $trigger = new exam_prep_activate($course->id, $user->id);
 
-        // Sollte keine Exception werfen.
+        // Should not throw an exception.
         $phase = exam_prep_activate_nudge::get_current_phase();
         if ($phase !== 0) {
-            // Aktiver Nudge existiert -> false.
+            // Active nudge exists -> false.
             $this->assertFalse($trigger->check());
         } else {
             $this->assertFalse($trigger->check());
@@ -83,7 +83,7 @@ final class exam_prep_activate_edge_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Aktiver Nudge mit ungueltigem JSON in checkeditems.
+        // Active nudge with invalid JSON in checkeditems.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -98,10 +98,10 @@ final class exam_prep_activate_edge_test extends \advanced_testcase {
 
         $trigger = new exam_prep_activate($course->id, $user->id);
 
-        // Sollte keine Exception werfen.
+        // Should not throw an exception.
         $phase = exam_prep_activate_nudge::get_current_phase();
         if ($phase !== 0) {
-            // Aktiver Nudge existiert -> false.
+            // Active nudge exists -> false.
             $this->assertFalse($trigger->check());
         } else {
             $this->assertFalse($trigger->check());

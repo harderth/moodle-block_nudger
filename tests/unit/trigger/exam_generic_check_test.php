@@ -25,7 +25,7 @@ use block_nudger\trigger\exam_generic;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\exam_generic
  */
@@ -46,30 +46,30 @@ final class exam_generic_check_test extends \advanced_testcase {
     public function test_check_returns_false_with_invalid_ids(): void {
         $this->resetAfterTest(true);
 
-        // Trigger mit beiden IDs ungueltig (0).
+        // Trigger with both IDs invalid (0).
         $trigger = new exam_generic(0, 0);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit negativen IDs.
+        // Trigger with negative IDs.
         $trigger = new exam_generic(-5, -10);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit nur ungueltigem courseid.
+        // Trigger with only invalid courseid.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $trigger = new exam_generic(0, $user->id);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit nur ungueltigem userid.
+        // Trigger with only invalid userid.
         $course = $generator->create_course();
         $trigger = new exam_generic($course->id, 0);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit negativem courseid.
+        // Trigger with negative courseid.
         $trigger = new exam_generic(-1, $user->id);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit negativem userid.
+        // Trigger with negative userid.
         $trigger = new exam_generic($course->id, -1);
         $this->assertFalse($trigger->check());
     }
@@ -129,7 +129,7 @@ final class exam_generic_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle Exam-Settings fuer diesen User/Kurs.
+        // Create exam settings for this user/course.
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -140,11 +140,11 @@ final class exam_generic_check_test extends \advanced_testcase {
             'timemodified' => time(),
         ]);
 
-        // Trigger sollte false zurueckgeben, da Settings bereits existieren.
+        // Trigger should return false because settings already exist.
         $trigger = new exam_generic($course->id, $user->id);
 
-        // Unabhaengig von der Phase sollte false zurueckgegeben werden,
-        // da check() die Settings VOR der aktiven Nudge-Pruefung checkt.
+        // Regardless of the phase, false should be returned,
+        // because check() checks the settings BEFORE the active-nudge check.
         $this->assertFalse($trigger->check());
     }
 
@@ -162,7 +162,7 @@ final class exam_generic_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Erstelle aktiven exam_generic Nudge.
+        // Create active exam_generic nudge.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -176,9 +176,9 @@ final class exam_generic_check_test extends \advanced_testcase {
 
         $trigger = new exam_generic($course->id, $user->id);
 
-        // Check sollte false sein, da bereits ein aktiver Nudge existiert.
-        // Dies ist unabhaengig von der Phase - wenn ein aktiver Nudge existiert,
-        // soll kein weiterer erstellt werden.
+        // Check should be false because an active nudge already exists.
+        // This is independent of the phase - if an active nudge exists,
+        // no further one should be created.
         $this->assertFalse($trigger->check());
     }
 
@@ -201,16 +201,16 @@ final class exam_generic_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Keine exam_settings, keine aktiven Nudges.
+        // No exam_settings, no active nudges.
         $trigger = new exam_generic($course->id, $user->id);
 
         $phase = exam_prep_activate_nudge::get_current_phase();
 
         if ($phase === 0) {
-            // Nur in Phase 0 (week 12+) sollte true zurueckgegeben werden.
+            // Only in Phase 0 (week 12+) should true be returned.
             $this->assertTrue($trigger->check());
         } else {
-            // In anderen Phasen (1, 2, 3) sollte check() false sein.
+            // In other phases (1, 2, 3) check() should be false.
             $this->assertFalse($trigger->check());
         }
     }
@@ -236,14 +236,14 @@ final class exam_generic_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Inaktiver (dismissed) exam_generic Nudge mit bereits abgelaufenem dateexpires.
+        // Inactive (dismissed) exam_generic nudge with already-expired dateexpires.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
             'nudgetype' => 'exam_generic',
             'state' => nudge::STATE_INACTIVE,
             'triggerinfo' => 'exam_generic',
-            'dateexpires' => time() - DAYSECS, // Bereits abgelaufen -> blockiert nicht.
+            'dateexpires' => time() - DAYSECS, // Already expired -> does not block.
             'timecreated' => time() - (2 * DAYSECS),
             'timemodified' => time() - DAYSECS,
             'usermodified' => $user->id,
@@ -269,7 +269,7 @@ final class exam_generic_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Aktiver Nudge eines anderen Typs.
+        // Active nudge of a different type.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -281,7 +281,7 @@ final class exam_generic_check_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Aktiver exam_prep_activate Nudge (anderer Exam-Typ).
+        // Active exam_prep_activate nudge (different exam type).
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -297,7 +297,7 @@ final class exam_generic_check_test extends \advanced_testcase {
 
         $phase = exam_prep_activate_nudge::get_current_phase();
         if ($phase === 0) {
-            // Andere Nudge-Typen sollten keinen Einfluss haben.
+            // Other nudge types should have no effect.
             $this->assertTrue($trigger->check());
         } else {
             $this->assertFalse($trigger->check());

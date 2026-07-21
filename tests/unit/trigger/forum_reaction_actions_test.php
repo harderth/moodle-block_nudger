@@ -24,7 +24,7 @@ use block_nudger\trigger\forum_reaction;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\forum_reaction
  */
@@ -197,7 +197,7 @@ final class forum_reaction_actions_test extends \advanced_testcase {
     /**
      * Test that weekly limit (max 1x/week) is enforced via is_cancelled().
      *
-     * Requirement: Max 1x/Woche (weekly limit enforced).
+     * Requirement: Max 1x/week (weekly limit enforced).
      *
      * @covers \block_nudger\trigger\forum_reaction::check
      * @covers \block_nudger\nudge\forum_reaction::is_cancelled

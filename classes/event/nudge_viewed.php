@@ -24,7 +24,7 @@ use context_system;
  * Event that fires when a nudge is viewed for the first time.
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class nudge_viewed extends \core\event\base {

@@ -25,7 +25,7 @@
  *   php blocks/nudger/cli/seed_create_team_nudges.php --courseids=915
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

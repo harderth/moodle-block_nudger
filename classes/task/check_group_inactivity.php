@@ -26,7 +26,7 @@ use core\task\scheduled_task;
  * For each group with >7 days of inactivity, creates a nudge for each member.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class check_group_inactivity extends scheduled_task {

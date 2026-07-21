@@ -1,4 +1,20 @@
 {{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
     @template block_nudger/nudge_group_activity_reminder
 
     Context variables:
@@ -7,8 +23,8 @@
     * nudgetype - "group_activity_reminder"
     * groupid - Group ID
     * icon - Calendar emoji
-    * title - "{Gruppenname} – quick check-in?"
-    * triggerdate - "Ausgelöst vor X Minuten"
+    * title - "{groupname} – quick check-in?"
+    * triggerdate - "Triggered X minutes ago"
     * groupname - Name of the group
     * checkin_questions - Array of check-in questions
     * forumurl - URL to course forum
@@ -20,10 +36,10 @@
         "nudgetype": "group_activity_reminder",
         "groupid": 10,
         "icon": "📅",
-        "title": "Gruppe A – quick check-in?",
-        "triggerdate": "5 Minuten",
-        "groupname": "Gruppe A",
-        "checkin_questions": ["Wie läuft das Projekt?", "Gibt es offene Fragen?"],
+        "title": "Group A – quick check-in?",
+        "triggerdate": "5 minutes",
+        "groupname": "Group A",
+        "checkin_questions": ["How is the project going?", "Are there any open questions?"],
         "forumurl": "/mod/forum/view.php?id=123",
         "infocontext_json": "{}"
     }

@@ -26,7 +26,7 @@ use block_nudger\nudge\group_activity_reminder;
  * Frequency limit: max 1x per week per group.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class group_inactivity extends trigger {

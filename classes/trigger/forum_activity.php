@@ -25,7 +25,7 @@ use context_course;
  * Trigger for Nudge 7: Forum activity encouragement.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class forum_activity extends trigger {

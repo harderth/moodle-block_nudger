@@ -18,7 +18,7 @@
  * Unit tests for the exam_personal nudge class - template data tests.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -33,7 +33,7 @@ use block_nudger\nudge\nudge;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\exam_personal
  */
@@ -58,7 +58,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Test 1: Phase 1 (T-14) - 10 Tage bis Prüfung.
+        // Test 1: Phase 1 (T-14) - 10 days until exam.
         $examdate10 = time() + (10 * DAYSECS);
         $settingsid = $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
@@ -90,7 +90,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $this->assertEquals('orange', $data['countdown_variant']);
         $this->assertCount(2, $data['recommended_steps']); // T-14 has 2 steps.
 
-        // Test 2: Phase 2 (T-3) - 2 Tage bis Prüfung.
+        // Test 2: Phase 2 (T-3) - 2 days until exam.
         $examdate2 = time() + (2 * DAYSECS);
         $DB->update_record('block_nudger_exam_settings', (object)[
             'id' => $settingsid,
@@ -190,7 +190,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Erstelle Nudge-Record OHNE Exam-Settings.
+        // Create nudge record WITHOUT exam settings.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -205,7 +205,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $data = nudge::get_template_data($record);
 
-        // Sollte Fallback-Daten mit error zurückgeben.
+        // Should return fallback data with error.
         $this->assertArrayHasKey('title', $data);
         $this->assertArrayHasKey('icon', $data);
         $this->assertArrayHasKey('error', $data);
@@ -229,7 +229,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Erstelle Exam-Settings.
+        // Create exam settings.
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -297,7 +297,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Phase 1 (10 Tage).
+        // Phase 1 (10 days).
         $settingsid = $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -324,7 +324,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $dataphase1 = nudge::get_template_data($record);
         $this->resetDebugging();
 
-        // Phase 2 (2 Tage).
+        // Phase 2 (2 days).
         $DB->update_record('block_nudger_exam_settings', (object)[
             'id' => $settingsid,
             'exam_date' => time() + (2 * DAYSECS),
@@ -336,20 +336,20 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $dataphase2 = nudge::get_template_data($record);
         $this->resetDebugging();
 
-        // Prüfe dass sich die Steps unterscheiden.
+        // Check that the steps differ.
         $this->assertNotEquals(
             $dataphase1['recommended_steps'],
             $dataphase2['recommended_steps'],
             'Recommended steps sollten sich zwischen Phase 1 und Phase 2 unterscheiden'
         );
 
-        // Prüfe dass Phase 1 T-14 Steps enthält.
+        // Check that Phase 1 contains T-14 steps.
         $this->assertContains(
             get_string('exam_personal_step_t14_1', 'block_nudger'),
             $dataphase1['recommended_steps']
         );
 
-        // Prüfe dass Phase 2 T-3 Steps enthält.
+        // Check that Phase 2 contains T-3 steps.
         $this->assertContains(
             get_string('exam_personal_step_t3_1', 'block_nudger'),
             $dataphase2['recommended_steps']
@@ -373,7 +373,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Klausur Phase 1.
+        // Written-exam Phase 1.
         $settingsid = $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -400,7 +400,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $dataklausurt14 = nudge::get_template_data($record);
         $this->resetDebugging();
 
-        // Klausur Phase 2.
+        // Written-exam Phase 2.
         $DB->update_record('block_nudger_exam_settings', (object)[
             'id' => $settingsid,
             'exam_date' => time() + (2 * DAYSECS),
@@ -434,7 +434,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $dataportfoliot3 = nudge::get_template_data($record);
         $this->resetDebugging();
 
-        // Alle vier Kombinationen sollten unterschiedliche Tips haben.
+        // All four combinations should have different tips.
         $tips = [
             $dataklausurt14['tip_box']['content'],
             $dataklausurt3['tip_box']['content'],

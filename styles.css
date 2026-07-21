@@ -1,8 +1,8 @@
 /**
  * block_nudger - CSS Variables (Design Tokens)
  *
- * Schlanke Variablen-Sammlung: Nur das Nötigste.
- * Alle Variablen sind scoped zu .block_nudger (Moodle Frankenstyle).
+ * Lean set of variables: only the essentials.
+ * All variables are scoped to .block_nudger (Moodle frankenstyle).
  * Prefix: --bn- (block nudger)
  */
 
@@ -96,10 +96,10 @@
     --bn-gray-darker: #4b5563;
 }
 /**
- * block_nudger - Alle Nudge-Styles
+ * block_nudger - All nudge styles
  *
- * Enthält: Wrapper, Components, Nudge-Cards und nudge-spezifische Styles.
- * Schlanke Version ohne ungenutzte Varianten.
+ * Contains: wrapper, components, nudge cards and nudge-specific styles.
+ * Lean version without unused variants.
  */
 
 /* ===================
@@ -808,7 +808,7 @@ section.block.block_nudger:has(.block_nudger_wrapper--disabled),
     font-size: var(--bn-font-sm);
     color: var(--bn-gray-dark);
     width: 100%;
-    /* Einrückung auf Höhe des Titels (Icon-Breite + Gap + Margin) */
+    /* Indent to the title's level (icon width + gap + margin). */
     margin-left: calc(1.5rem + var(--bn-space-xs) + var(--bn-space-md) - var(--bn-space-xs));
 }
 

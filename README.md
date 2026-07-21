@@ -1,4 +1,4 @@
-[![Moodle](https://img.shields.io/badge/Moodle-4.0.5+-orange)](https://moodle.org)
+[![Moodle](https://img.shields.io/badge/Moodle-4.1+-orange)](https://moodle.org)
 [![PHP](https://img.shields.io/badge/PHP-8.1+-blue)](https://php.net)
 [![License](https://img.shields.io/badge/License-GPL%20v3-green)](https://www.gnu.org/licenses/gpl-3.0)
 [![Release](https://img.shields.io/badge/Release-0.0.33-blue)]()
@@ -103,7 +103,7 @@ Signals when the lecturer has recently been active in the forum and encourages a
 
 ### Requirements
 
-- Moodle 4.0.5+
+- Moodle 4.1+
 - PHP 8.1+
 
 ### Via ZIP upload
@@ -212,4 +212,4 @@ Block Nudger implements the Moodle Privacy API. It stores per-user nudges, per-u
 
 GNU GPL v3 or later
 
-Copyright 2026 Thorleif Harder <thorleif.harder@th-luebeck.de>
+Copyright 2025 Thorleif Harder <thorleif.harder@th-luebeck.de>

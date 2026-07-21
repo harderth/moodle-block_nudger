@@ -25,7 +25,7 @@ use block_nudger\nudge\welcome_back;
  * Trigger for next_steps nudge based on course inactivity.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class old_login_next_steps extends trigger {

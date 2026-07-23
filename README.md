@@ -4,11 +4,9 @@
 [![Release](https://img.shields.io/badge/Release-0.0.34-blue)]()
 [![Status](https://img.shields.io/badge/Status-Beta-orange)]()
 
-# Block Nudger
+# Context-aware nudges for Moodle
 
-**Context-aware nudges for Moodle**
-
-Block Nudger is a Moodle block that gives students context-aware nudges based on their behaviour in a course. It sits in the course sidebar and automatically shows relevant hints at the moments that matter, such as after a longer absence, before exams, or during group work.
+Block Nudger (`block_nudger`) is a Moodle block that gives students context-aware nudges based on their behaviour in a course. The nudges appear in the course sidebar automatically, for example after a longer absence, before an exam, or during group work.
 
 ---
 
@@ -244,12 +242,6 @@ All 12 nudge types are supported. For details, see `cli/trigger_nudge.php --help
 ## Privacy
 
 Block Nudger implements the Moodle Privacy API. It stores per-user nudges, per-user exam settings, shared team agreements (recording the user who last edited them), and a set of per-course user preferences. All stored personal data can be exported and deleted through Moodle's privacy (GDPR) tools. Shared team agreements are group-owned: on user deletion the record is preserved but the user reference is anonymised.
-
----
-
-## Screenshots
-
-The [nudge overview figure](#nudge-overview) shows all nudge types and block states at a glance. The full-resolution source is available as [`Overview-Nudges.pdf`](Overview-Nudges.pdf).
 
 ---
 

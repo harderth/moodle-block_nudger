@@ -688,7 +688,7 @@ final class semester_journey_full_test extends \advanced_testcase {
             nudge::set_test_now(strtotime('2026-03-15 10:00:00'));
             return;
         }
-        // SEMESTER_START = 2026-03-23, Week 1 starts there.
+        // DEFAULT_SEMESTER_START = 2026-03-23, Week 1 starts there.
         // Set to Wednesday of the requested week.
         $weekstart = strtotime('2026-03-23') + ($week - 1) * 7 * DAYSECS;
         nudge::set_test_now($weekstart + 2 * DAYSECS + 10 * HOURSECS);

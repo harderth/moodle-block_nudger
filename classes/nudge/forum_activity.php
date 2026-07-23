@@ -73,7 +73,7 @@ class forum_activity extends nudge {
     public static function is_cancelled(): bool {
         global $DB, $USER;
 
-        $semesterago = time() - (self::SEMESTER_WEEKS * WEEKSECS);
+        $semesterago = time() - (self::get_semester_weeks() * WEEKSECS);
         $where = implode(' AND ', [
             'userid = :userid',
             'component = :component',

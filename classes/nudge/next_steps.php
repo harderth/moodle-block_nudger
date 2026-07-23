@@ -35,7 +35,7 @@ class next_steps extends nudge {
      */
     private const MAX_TRIGGERED = 1;
 
-    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
+    // Note: the semester start/length config is read via parent::nudge helper methods.
 
     /**
      * Private constructor used internally in static factory methods.
@@ -161,7 +161,7 @@ class next_steps extends nudge {
     private static function get_semester_progress(): array {
         // Use central semester week calculation from parent class.
         $currentweek = parent::get_current_semester_week();
-        $totalweeks = parent::SEMESTER_WEEKS;
+        $totalweeks = parent::get_semester_weeks();
 
         $percentage = ($currentweek > 0)
             ? round(($currentweek / $totalweeks) * 100)

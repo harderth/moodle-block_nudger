@@ -37,7 +37,7 @@ class early_questions extends nudge {
      */
     private const MAX_TRIGGERED = 2;
 
-    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
+    // Note: the semester start/length config is read via parent::nudge helper methods.
 
     /**
      * Private constructor used internally in static factory methods.
@@ -86,7 +86,7 @@ class early_questions extends nudge {
     public static function is_cancelled(): bool {
         global $DB, $USER;
 
-        $semesterago = time() - (parent::SEMESTER_WEEKS * WEEKSECS);
+        $semesterago = time() - (parent::get_semester_weeks() * WEEKSECS);
         $where = implode(' AND ', [
             'userid = :userid',
             'component = :component',

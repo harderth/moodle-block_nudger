@@ -45,6 +45,23 @@ class behat_block_nudger extends behat_base {
     public function the_nudger_semester_time_is_set_to(string $datestring): void {
         // Persist via set_config so the value survives across HTTP requests (Behat runs in a separate process).
         set_config('behat_test_now', strtotime($datestring), 'block_nudger');
+
+        // Behat runs outside PHPUNIT_TEST, so the PHPUnit default semester start does
+        // not apply. Configure a start date explicitly (unless a test set its own) so
+        // the simulated time is interpreted relative to it and time-based nudges run.
+        if (empty(get_config('block_nudger', 'semesterstart'))) {
+            set_config('semesterstart', \block_nudger\nudge\nudge::DEFAULT_SEMESTER_START, 'block_nudger');
+        }
+    }
+
+    /**
+     * Set the configured semester start date without changing the simulated time.
+     *
+     * @Given the nudger semester start date is set to :datestring
+     * @param string $datestring A date string in YYYY-MM-DD format (e.g. "2026-03-23")
+     */
+    public function the_nudger_semester_start_date_is_set_to(string $datestring): void {
+        set_config('semesterstart', $datestring, 'block_nudger');
     }
 
     /**

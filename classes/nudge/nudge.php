@@ -129,15 +129,20 @@ abstract class nudge {
     final public const PRIORITY_NORMAL = 50;
 
     /**
-     * Semester start date (lecture period begins).
-     * All nudges should use this central date for week calculations.
+     * Fallback semester start date used when the setting is empty.
+     *
+     * This is NOT a production fallback: in normal operation an empty
+     * `semesterstart` setting means "not configured" and suppresses all
+     * time-based nudges (see get_semester_start()). This constant only serves
+     * as the implicit default for the PHPUnit time-based test suite, which
+     * assumes a fixed start date.
      */
-    public const SEMESTER_START = '2026-03-23';
+    public const DEFAULT_SEMESTER_START = '2026-03-23';
 
     /**
-     * Total weeks in the semester.
+     * Default number of weeks in the semester, used when the setting is unset.
      */
-    public const SEMESTER_WEEKS = 15;
+    public const DEFAULT_SEMESTER_WEEKS = 15;
 
     /**
      * Override timestamp for unit tests.
@@ -146,6 +151,16 @@ abstract class nudge {
      * @var int|null
      */
     private static ?int $testnow = null;
+
+    /**
+     * Whether PHPUnit runs may fall back to DEFAULT_SEMESTER_START when the
+     * `semesterstart` setting is empty. Enabled by default so the large existing
+     * time-based test suite keeps working without every test setting the config.
+     * Tests covering the "not configured" (safe-off) path disable this.
+     *
+     * @var bool
+     */
+    private static bool $phpunitdefaultstart = true;
 
     /**
      * Set a fixed "now" timestamp for testing. Pass null to reset.
@@ -157,13 +172,64 @@ abstract class nudge {
     }
 
     /**
+     * Enable or disable the PHPUnit implicit semester-start default.
+     *
+     * Only affects PHPUnit runs. Disable this to exercise the production
+     * "semester start not configured" behaviour (get_current_semester_week()
+     * returns 0). Pass true to restore the default.
+     *
+     * @param bool $enabled Whether the implicit test default should apply.
+     */
+    public static function set_phpunit_default_start(bool $enabled): void {
+        self::$phpunitdefaultstart = $enabled;
+    }
+
+    /**
+     * Get the configured semester start date (YYYY-MM-DD) or an empty string.
+     *
+     * Returns the admin setting `block_nudger/semesterstart`. When that is empty
+     * and the code runs under PHPUnit with the implicit default enabled, the
+     * fixed DEFAULT_SEMESTER_START is returned so the time-based test suite works
+     * without per-test configuration. In production an empty setting stays empty.
+     *
+     * @return string The semester start date, or '' when not configured.
+     */
+    public static function get_semester_start(): string {
+        $start = (string) get_config('block_nudger', 'semesterstart');
+
+        if ($start === '' && self::$phpunitdefaultstart && defined('PHPUNIT_TEST') && PHPUNIT_TEST) {
+            return self::DEFAULT_SEMESTER_START;
+        }
+
+        return $start;
+    }
+
+    /**
+     * Get the configured semester length in weeks.
+     *
+     * Reads the admin setting `block_nudger/semesterweeks` and falls back to
+     * DEFAULT_SEMESTER_WEEKS when it is unset or not a positive integer.
+     *
+     * @return int Number of weeks in the semester (always > 0).
+     */
+    public static function get_semester_weeks(): int {
+        $weeks = (int) get_config('block_nudger', 'semesterweeks');
+        return $weeks > 0 ? $weeks : self::DEFAULT_SEMESTER_WEEKS;
+    }
+
+    /**
      * Calculate the current semester week.
      *
      * @param int|null $timestamp Optional timestamp for testing (defaults to current time)
      * @return int Current week number (0 if semester hasn't started, capped at SEMESTER_WEEKS)
      */
     public static function get_current_semester_week(?int $timestamp = null): int {
-        $semesterstart = new \DateTimeImmutable(self::SEMESTER_START);
+        $start = self::get_semester_start();
+        if ($start === '') {
+            // Semester start not configured: no semester, no time-based nudges.
+            return 0;
+        }
+        $semesterstart = new \DateTimeImmutable($start);
 
         if ($timestamp !== null) {
             $now = new \DateTimeImmutable("@$timestamp");
@@ -187,7 +253,7 @@ abstract class nudge {
             return 0;
         }
         $daysdiff = (int)$diff->format('%a');
-        return min((int)floor($daysdiff / 7) + 1, self::SEMESTER_WEEKS);
+        return min((int)floor($daysdiff / 7) + 1, self::get_semester_weeks());
     }
 
     /**

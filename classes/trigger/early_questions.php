@@ -131,7 +131,7 @@ class early_questions extends trigger {
 
     /**
      * Calculate the current semester week.
-     * Uses the central SEMESTER_START from the nudge base class.
+     * Uses the central get_current_semester_week() from the nudge base class.
      *
      * @return int Current week number (0 if semester hasn't started)
      */

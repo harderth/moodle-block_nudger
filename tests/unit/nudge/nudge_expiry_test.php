@@ -263,7 +263,7 @@ final class nudge_expiry_test extends \advanced_testcase {
      */
     public function test_exam_prep_activate_phase1_expires_in_5_days(): void {
         // Simulate Phase 1: week 3 of semester (SEMESTER_START + 2 weeks).
-        $semesterstart = new \DateTimeImmutable(nudge::SEMESTER_START);
+        $semesterstart = new \DateTimeImmutable(nudge::DEFAULT_SEMESTER_START);
         $phase1time = $semesterstart->modify('+2 weeks')->getTimestamp();
         nudge::set_test_now($phase1time);
 
@@ -293,7 +293,7 @@ final class nudge_expiry_test extends \advanced_testcase {
      */
     public function test_exam_prep_activate_phase2b_expires_in_1_day(): void {
         // Simulate Phase 2b: week 10 of semester (SEMESTER_START + 9 weeks).
-        $semesterstart = new \DateTimeImmutable(nudge::SEMESTER_START);
+        $semesterstart = new \DateTimeImmutable(nudge::DEFAULT_SEMESTER_START);
         $phase2btime = $semesterstart->modify('+9 weeks')->getTimestamp();
         nudge::set_test_now($phase2btime);
 

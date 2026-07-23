@@ -87,8 +87,39 @@ class block_nudger extends block_base {
             'disabled' => \block_nudger\local\nudge_rules::is_disabled($USER->id, $this->page->course->id),
             'infocontext_json' => json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG),
         ];
-        $this->content->text = $OUTPUT->render_from_template('block_nudger/components/wrapper', $context);
+        $this->content->text = $this->get_config_warning()
+            . $OUTPUT->render_from_template('block_nudger/components/wrapper', $context);
         return $this->content;
+    }
+
+    /**
+     * Build an admin-only warning shown while the plugin is not fully configured.
+     *
+     * The semester start date is required for time-based nudges. While it is
+     * unset, no nudges are created, so administrators are prompted to configure
+     * it with a direct link to the settings page. Non-admin users never see this.
+     *
+     * @return string Rendered notification HTML, or an empty string.
+     */
+    protected function get_config_warning(): string {
+        global $OUTPUT;
+
+        // Only administrators (site:config) get a configuration prompt.
+        if (!has_capability('moodle/site:config', context_system::instance())) {
+            return '';
+        }
+
+        // Use the raw setting (not the PHPUnit-defaulted helper) to detect the
+        // genuine "not configured" state.
+        if (!empty(get_config('block_nudger', 'semesterstart'))) {
+            return '';
+        }
+
+        $settingsurl = new moodle_url('/admin/settings.php', ['section' => 'blocksettingnudger']);
+        $message = get_string('semesterstart_notset_warning', 'block_nudger')
+            . ' ' . html_writer::link($settingsurl, get_string('settings'));
+
+        return $OUTPUT->notification($message, 'warning');
     }
 
     /**

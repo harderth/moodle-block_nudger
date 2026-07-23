@@ -196,7 +196,7 @@ final class forum_activity_quartile_test extends \advanced_testcase {
         }
 
         // Calculate a timestamp for week 3 of the semester (before week 6).
-        $semesterstart = strtotime(nudge::SEMESTER_START);
+        $semesterstart = strtotime(nudge::DEFAULT_SEMESTER_START);
         $week3timestamp = $semesterstart + (2 * 7 * DAYSECS); // 2 weeks after start = week 3.
 
         // Verify we're testing week 3.
@@ -301,7 +301,7 @@ final class forum_activity_quartile_test extends \advanced_testcase {
         }
 
         // Calculate a timestamp for week 6 of the semester.
-        $semesterstart = strtotime(nudge::SEMESTER_START);
+        $semesterstart = strtotime(nudge::DEFAULT_SEMESTER_START);
         $week6timestamp = $semesterstart + (5 * 7 * DAYSECS); // 5 weeks after start = week 6.
 
         // Verify we're testing week 6.
@@ -380,7 +380,7 @@ final class forum_activity_quartile_test extends \advanced_testcase {
         }
 
         // Calculate a timestamp for week 6 of the semester.
-        $semesterstart = strtotime(nudge::SEMESTER_START);
+        $semesterstart = strtotime(nudge::DEFAULT_SEMESTER_START);
         $week6timestamp = $semesterstart + (5 * 7 * DAYSECS); // 5 weeks after start = week 6.
 
         // Verify we're testing week 6.

@@ -39,7 +39,7 @@ class forum_activity extends trigger {
      */
     private const MIN_DAYS_SINCE_LAST_VIEW = 7;
 
-    // Note: Uses nudge::SEMESTER_START for consistent week calculation.
+    // Note: Uses nudge::get_current_semester_week() for consistent week calculation.
 
     /**
      * User who viewed the course.
@@ -138,7 +138,7 @@ class forum_activity extends trigger {
 
     /**
      * Calculate the current semester week.
-     * Uses the central SEMESTER_START from the nudge base class.
+     * Uses the central get_current_semester_week() from the nudge base class.
      *
      * @return int Current week number (0 if semester hasn't started)
      */

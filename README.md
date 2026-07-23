@@ -58,6 +58,10 @@ findings, see:
 
 ## Nudge overview
 
+![Overview of all Block Nudger nudges and block states as shown in the course sidebar](Overview-Nudges.png)
+
+The figure shows every nudge as students see it in the course sidebar, together with the block's own states. The top row is the block frame itself. It contains the "About this system" panel behind the info button, the empty state before any nudge applies, and the settings with the on/off toggle. The two rows below show the twelve nudge types described in this section, from Welcome Back and the task overview to the team, forum, exam, and question nudges.
+
 ### 1. Welcome Back
 Greets students after ≥5 days of inactivity and shows new materials, forum posts, and the next due task with a segmented progress bar. Includes a detail view for materials and forum posts.
 
@@ -245,7 +249,7 @@ Block Nudger implements the Moodle Privacy API. It stores per-user nudges, per-u
 
 ## Screenshots
 
-*Coming soon*
+The [nudge overview figure](#nudge-overview) shows all nudge types and block states at a glance. The full-resolution source is available as [`Overview-Nudges.pdf`](Overview-Nudges.pdf).
 
 ---
 

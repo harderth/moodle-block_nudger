@@ -32,30 +32,35 @@
     * snoozekey - Value used to snooze until next login
     * success_text - Success banner text
     * members - Array of member avatars (fullname, initials, avatarurl)
-    * goal - Prefilled goal text
-    * responsibilities - Prefilled responsibilities text
-    * next_meeting_value - Prefilled next meeting value (datetime-local)
-    * next_meeting_suggestion - Suggested next meeting display text
+    * is_small_group - Boolean: true if group has <= 6 members
+    * notes - Prefilled notes text (small groups only)
+    * next_meeting_value - Prefilled next meeting value (small groups only)
+    * next_meeting_suggestion - Suggested next meeting display text (small groups only)
+    * visible_hint - Visibility hint text (small groups only)
+    * large_group_subtitle - Info text for large groups
+    * large_group_cta_label - CTA button label for large groups
+    * course_url - Link to course (large groups only)
 
     Example context (json):
     {
         "uniqid": "abc123",
         "nudgeid": 1,
         "nudgetype": "create_team",
-        "triggerdate": "5 Minuten",
-        "title": "Teamvereinbarung erstellen",
+        "triggerdate": "5 minutes",
+        "title": "Create team agreement",
         "groupid": 10,
-        "groupname": "Gruppe A",
+        "groupname": "Group A",
         "snoozekey": "create_team_10",
         "totalmembercount": 3,
+        "is_small_group": true,
         "members": [
-            {"fullname": "Max Mustermann", "firstname": "Max", "initials": "MM", "avatarurl": "", "islast": false},
-            {"fullname": "Anna Schmidt", "firstname": "Anna", "initials": "AS", "avatarurl": "", "islast": true, "hasmoremembercount": false}
+            {"fullname": "John Doe", "firstname": "John", "initials": "JD", "avatarurl": "", "islast": false},
+            {"fullname": "Jane Smith", "firstname": "Jane", "initials": "JS", "avatarurl": "", "islast": true, "hasmoremembercount": false}
         ],
-        "goal": "",
-        "responsibilities": "",
+        "notes": "",
         "next_meeting_value": "2025-02-01T14:00",
-        "next_meeting_suggestion": "Freitag, 14:00",
+        "next_meeting_suggestion": "Friday, 2:00 PM",
+        "visible_hint": "Visible to all group members",
         "infocontext_json": "{}"
     }
 }}
@@ -69,6 +74,7 @@
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
+        {{#is_small_group}}
         <div class="block_nudger_nudge_success">
             <div class="block_nudger_nudge_success_icon">
                 <i class="fa fa-check"></i>
@@ -76,7 +82,7 @@
             <div class="block_nudger_nudge_success_title">{{#str}}create_team_success_title, block_nudger{{/str}}</div>
             <div class="block_nudger_nudge_success_subtitle">
                 {{#str}}create_team_success_welcome, block_nudger{{/str}}
-                <span class="block_nudger_nudge_success_groupname">"{{groupname}}"</span>
+                <span class="block_nudger_nudge_success_groupname">{{groupname}}</span>
             </div>
 
             <div class="block_nudger_members_box">
@@ -108,48 +114,86 @@
             </div>
         </div>
 
-        <form class="block_nudger_form">
-            <div class="block_nudger_form_group">
-                <label class="block_nudger_form_label" for="block_nudger_goal_{{uniqid}}">
-                    {{#str}}create_team_goal_label, block_nudger{{/str}}
-                </label>
-                <textarea id="block_nudger_goal_{{uniqid}}" name="goal" class="block_nudger_form_textarea">{{goal}}</textarea>
-                <div class="block_nudger_form_hint">
-                    {{#str}}create_team_goal_example, block_nudger{{/str}}
+        <details class="block_nudger_accordion">
+            <summary class="block_nudger_accordion_summary">
+                {{#str}}create_team_title, block_nudger{{/str}}
+            </summary>
+            <div class="block_nudger_accordion_content">
+                <form class="block_nudger_form">
+                    <div class="block_nudger_form_group">
+                        <label class="block_nudger_form_label" for="block_nudger_next_meeting_{{uniqid}}">
+                            {{#str}}create_team_next_meeting_label, block_nudger{{/str}}
+                        </label>
+                        <input id="block_nudger_next_meeting_{{uniqid}}" name="next_meeting" class="block_nudger_form_input" type="datetime-local" value="{{next_meeting_value}}">
+                        <div class="block_nudger_form_hint">
+                            {{#str}}create_team_next_meeting_example_dynamic, block_nudger, {{next_meeting_suggestion}} {{/str}}
+                        </div>
+                    </div>
+
+                    <div class="block_nudger_form_group">
+                        <label class="block_nudger_form_label" for="block_nudger_notes_{{uniqid}}">
+                            {{#str}}create_team_notes_label, block_nudger{{/str}}
+                        </label>
+                        <textarea id="block_nudger_notes_{{uniqid}}" name="notes" class="block_nudger_form_textarea" placeholder="{{#str}}create_team_notes_placeholder, block_nudger{{/str}}">{{notes}}</textarea>
+                    </div>
+                </form>
+
+                {{#last_edited_text}}
+                <div class="block_nudger_last_edited_text">{{last_edited_text}}</div>
+                {{/last_edited_text}}
+
+                <div class="block_nudger_form_actions" style="margin-top: 0.5rem;">
+                    <button class="block_nudger_btn" type="button" data-action="save">
+                        {{#str}}create_team_save, block_nudger{{/str}}
+                    </button>
+                    <button class="block_nudger_btn block_nudger_btn--secondary" type="button" data-action="later">
+                        {{#str}}create_team_later, block_nudger{{/str}}
+                    </button>
+                </div>
+                <hr class="block_nudger_divider">
+                <div class="block_nudger_visible_hint">
+                    {{#str}}create_team_visible_hint, block_nudger{{/str}}
                 </div>
             </div>
+        </details>
+        {{/is_small_group}}
 
-            <div class="block_nudger_form_group">
-                <label class="block_nudger_form_label" for="block_nudger_responsibilities_{{uniqid}}">
-                    {{#str}}create_team_responsibilities_label, block_nudger{{/str}}
-                </label>
-                <textarea id="block_nudger_responsibilities_{{uniqid}}" name="responsibilities" class="block_nudger_form_textarea">{{responsibilities}}</textarea>
-                <div class="block_nudger_form_hint">
-                    {{#str}}create_team_responsibilities_example, block_nudger{{/str}}
-                </div>
+        {{^is_small_group}}
+        <div class="block_nudger_members_box">
+            <div class="block_nudger_members_header">
+                <i class="fa fa-users block_nudger_members_header_icon"></i>
+                <span class="block_nudger_members_header_text">{{#str}}create_team_members_label, block_nudger{{/str}}</span>
+                <span class="block_nudger_members_header_count">{{totalmembercount}}</span>
             </div>
-
-            <div class="block_nudger_form_group">
-                <label class="block_nudger_form_label" for="block_nudger_next_meeting_{{uniqid}}">
-                    {{#str}}create_team_next_meeting_label, block_nudger{{/str}}
-                </label>
-                <input id="block_nudger_next_meeting_{{uniqid}}" name="next_meeting" class="block_nudger_form_input" type="datetime-local" value="{{next_meeting_value}}">
-                <div class="block_nudger_form_hint">
-                    {{#str}}create_team_next_meeting_example_dynamic, block_nudger, {{next_meeting_suggestion}} {{/str}}
-                </div>
+            <div class="block_nudger_member_list">
+                {{#members}}
+                    <div class="block_nudger_member{{#islast}}{{#hasmoremembercount}} block_nudger_member--hasbadge{{/hasmoremembercount}}{{/islast}}">
+                        <div class="block_nudger_member_avatar_wrap">
+                            <div class="block_nudger_avatar">
+                                {{#avatarurl}}
+                                    <img src="{{avatarurl}}" alt="{{fullname}}">
+                                {{/avatarurl}}
+                                {{^avatarurl}}
+                                    {{initials}}
+                                {{/avatarurl}}
+                            </div>
+                            {{#islast}}{{#hasmoremembercount}}
+                                <div class="block_nudger_member_badge">+{{moremembercount}}</div>
+                            {{/hasmoremembercount}}{{/islast}}
+                        </div>
+                        <span class="block_nudger_member_name">{{firstname}}</span>
+                    </div>
+                {{/members}}
             </div>
-        </form>
-
-        <div class="block_nudger_divider"></div>
-
-        <div class="block_nudger_button_row block_nudger_button_row--stack">
-            <button class="block_nudger_btn" type="button" data-action="save">
-                {{#str}}create_team_save, block_nudger{{/str}}
-            </button>
+        </div>
+        <p class="block_nudger_large_group_subtitle">{{large_group_subtitle}}</p>
+        <div class="block_nudger_form_actions">
+            <a class="block_nudger_btn" href="{{course_url}}">{{large_group_cta_label}}</a>
             <button class="block_nudger_btn block_nudger_btn--secondary" type="button" data-action="later">
                 {{#str}}create_team_later, block_nudger{{/str}}
             </button>
         </div>
+        {{/is_small_group}}
     </div>
 </div>
 {{#js}}

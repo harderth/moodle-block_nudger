@@ -20,7 +20,7 @@
  * No special interaction needed - dismiss is handled by nudge_header partial.
  *
  * @module     block_nudger/nudge/forum_reaction
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -48,20 +48,11 @@ export function init(uniqid, nudgeid, courseid, infoContext) {
         await openModal(`block_nudger_info_modal_forum_reaction-${uniqid}`, infoContext);
     });
 
-    // Track clicks on discussion link and ask question button.
-    const discussionLink = container.querySelector('a[href*="discuss"]');
+    // Track clicks on discussion link.
+    const discussionLink = container.querySelector('.block_nudger_btn--primary');
     if (discussionLink) {
         discussionLink.addEventListener('click', () => {
             trackNudgeAction(parseInt(nudgeid), 'primary_click', 'discussion').catch(() => {
-                // Intentionally ignore tracking errors.
-            });
-        });
-    }
-
-    const askLink = container.querySelector('a[href*="forum"]');
-    if (askLink && askLink !== discussionLink) {
-        askLink.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'ask_question').catch(() => {
                 // Intentionally ignore tracking errors.
             });
         });

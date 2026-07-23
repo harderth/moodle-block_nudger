@@ -18,14 +18,13 @@
  *
  * Handles interaction for Nudge 4: Group Activity Reminder
  * - Forum button: Dismisses nudge and navigates to forum
- * - Later button: Sets time-based snooze (3 days)
  *
  * @module      block_nudger/nudge/group_activity_reminder
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright   2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {dismissNudge, updateNudgeState, trackNudgeAction} from 'block_nudger/repository';
+import {dismissNudge, trackNudgeAction} from 'block_nudger/repository';
 import {decreaseNudgeCount} from 'block_nudger/wrapper';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
@@ -49,8 +48,6 @@ export function init(uniqid, nudgeid, infoContext) {
     });
 
     const forumButton = root.querySelector('[data-action="forum"]');
-    const laterButton = root.querySelector('[data-action="later"]');
-    const snoozeUntil = Number(root.dataset.snoozeuntil || 0);
 
     // Forum button: Dismiss nudge and navigate to forum.
     if (forumButton) {
@@ -69,38 +66,6 @@ export function init(uniqid, nudgeid, infoContext) {
             } catch (error) {
                 // eslint-disable-next-line no-console
                 console.error('[block_nudger] Error dismissing nudge:', error);
-            }
-        });
-    }
-
-    // Later button: Set time-based snooze (3 days).
-    if (laterButton) {
-        laterButton.addEventListener('click', async() => {
-            // Track snooze (fire and forget).
-            trackNudgeAction(nudgeid, 'snooze').catch(() => {
-                // Intentionally ignore tracking errors.
-            });
-
-            laterButton.disabled = true;
-            if (forumButton) {
-                forumButton.classList.add('disabled');
-            }
-
-            try {
-                // eslint-disable-next-line camelcase
-                await updateNudgeState(nudgeid, {snooze_until: snoozeUntil});
-                root.remove();
-                decreaseNudgeCount();
-            } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[block_nudger] Error snoozing nudge:', error);
-            } finally {
-                if (document.body.contains(laterButton)) {
-                    laterButton.disabled = false;
-                }
-                if (forumButton && document.body.contains(forumButton)) {
-                    forumButton.classList.remove('disabled');
-                }
             }
         });
     }

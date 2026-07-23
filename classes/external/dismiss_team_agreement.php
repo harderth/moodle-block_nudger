@@ -32,10 +32,15 @@ require_once($CFG->libdir . '/externallib.php');
  * Webservice for dismissing team agreements.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class dismiss_team_agreement extends external_api {
+    /**
+     * Maximum group size eligible for team agreement.
+     */
+    private const MAX_SMALL_GROUP = 6;
+
     /**
      * Execute the service, dismissing agreement data for a group.
      *
@@ -66,7 +71,13 @@ class dismiss_team_agreement extends external_api {
             throw new moodle_exception('nopermission', 'block_nudger');
         }
 
-        $existing = $DB->get_record('block_nudger_team_agreements', ['groupid' => $groupid, 'userid' => $USER->id]);
+        // Reject large groups — team agreements are only for small groups (<=6 members).
+        $membercount = (int)$DB->count_records('groups_members', ['groupid' => $groupid]);
+        if ($membercount > self::MAX_SMALL_GROUP) {
+            throw new moodle_exception('error:group_too_large', 'block_nudger');
+        }
+
+        $existing = $DB->get_record('block_nudger_team_agreements', ['groupid' => $groupid]);
         if (!$existing) {
             return true;
         }

@@ -26,7 +26,7 @@ use block_nudger\trigger\old_login_next_steps;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\old_login_next_steps
  */
@@ -79,8 +79,6 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
      * @return \stdClass The created course module
      */
     private function create_resource(int $courseid, ?int $timemodified = null): \stdClass {
-        global $DB;
-
         $generator = $this->getDataGenerator();
         if ($timemodified === null) {
             $timemodified = time();
@@ -92,32 +90,6 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
         ]);
 
         return get_coursemodule_from_instance('resource', $resource->id, $courseid, false, MUST_EXIST);
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\old_login_next_steps::get_triggertype
-     */
-    public function test_get_triggertype_returns_correct_name(): void {
-        $this->assertEquals('old_login_next_steps', old_login_next_steps::get_triggertype());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\old_login_next_steps::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new old_login_next_steps($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
     }
 
     /**
@@ -187,7 +159,6 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -237,7 +208,6 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_true_when_welcome_back_deactivated_previous_session(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

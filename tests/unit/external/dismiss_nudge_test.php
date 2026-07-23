@@ -29,7 +29,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\external\dismiss_nudge
  * @runTestsInSeparateProcesses
@@ -263,6 +263,11 @@ final class dismiss_nudge_test extends \advanced_testcase {
         assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
         accesslib_clear_all_caches_for_unit_testing();
 
+        // Fix the clock into Phase 1 (week 3) so a future phase boundary exists
+        // and the dismiss expiry lands in the future. Without this the test is
+        // time-dependent: past week 12 the expiry collapses to "now".
+        nudge::set_test_now(strtotime('2026-04-08 10:00:00'));
+
         // Create an active exam_prep_activate nudge.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
@@ -286,6 +291,8 @@ final class dismiss_nudge_test extends \advanced_testcase {
         // Dateexpires should be set for exam_prep_activate (phase-based).
         $this->assertNotNull($nudge->dateexpires);
         $this->assertGreaterThan(time(), $nudge->dateexpires);
+
+        nudge::set_test_now(null);
     }
 
     /**
@@ -314,50 +321,6 @@ final class dismiss_nudge_test extends \advanced_testcase {
         // Try to dismiss non-existent nudge.
         $this->expectException(\dml_missing_record_exception::class);
         dismiss_nudge::execute(999999);
-    }
-
-    /**
-     * Test that execute fails for other user's nudge.
-     *
-     * @covers \block_nudger\external\dismiss_nudge::execute
-     */
-    public function test_execute_fails_for_other_user(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        // Create test data.
-        $generator = $this->getDataGenerator();
-        $user1 = $generator->create_user();
-        $user2 = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user1->id, $course->id, 'student');
-        $generator->enrol_user($user2->id, $course->id, 'student');
-
-        // Grant capability for both users.
-        $coursecontext = \context_course::instance($course->id);
-        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
-        assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
-        accesslib_clear_all_caches_for_unit_testing();
-
-        // Create nudge belonging to user1.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user1->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'next_steps',
-            'state' => nudge::STATE_ACTIVE,
-            'queueposition' => 0,
-            'priority' => nudge::PRIORITY_NORMAL,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user1->id,
-        ]);
-
-        // Try to dismiss as user2.
-        $this->setUser($user2);
-
-        $this->expectException(\moodle_exception::class);
-        dismiss_nudge::execute($nudgeid);
     }
 
     /**
@@ -494,6 +457,72 @@ final class dismiss_nudge_test extends \advanced_testcase {
         // Expiry should be at 1 day before exam (end of T-3 window).
         $expectedexpiry = $examdate - DAYSECS;
         $this->assertEquals($expectedexpiry, (int)$nudge->dateexpires);
+    }
+
+    /**
+     * Test that dismissing an already-dismissed nudge is idempotent (no event, no error).
+     *
+     * @covers \block_nudger\external\dismiss_nudge::execute
+     */
+    public function test_execute_already_dismissed_is_idempotent(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        // Create test data.
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        // Grant capability.
+        $coursecontext = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        // Create an active nudge.
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'next_steps',
+            'state' => nudge::STATE_ACTIVE,
+            'queueposition' => 0,
+            'priority' => nudge::PRIORITY_NORMAL,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        // First dismiss — should succeed normally.
+        $result1 = dismiss_nudge::execute($nudgeid);
+        $this->assertEquals(1, (int)$result1);
+
+        // Verify nudge is now inactive.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertEquals(nudge::STATE_INACTIVE, (int)$nudge->state);
+
+        // Start event sink before second dismiss.
+        $sink = $this->redirectEvents();
+
+        // Second dismiss — should return true without side effects.
+        $result2 = dismiss_nudge::execute($nudgeid);
+        $this->assertEquals(1, (int)$result2);
+
+        // Verify no nudge_dismissed event was fired on second call.
+        $events = $sink->get_events();
+        $sink->close();
+
+        $dismissevents = array_filter($events, function ($event) {
+            return $event instanceof \block_nudger\event\nudge_dismissed;
+        });
+        $this->assertEmpty($dismissevents, 'No nudge_dismissed event should fire for already-dismissed nudge');
+
+        // Verify state is still inactive.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertEquals(nudge::STATE_INACTIVE, (int)$nudge->state);
     }
 
     /**

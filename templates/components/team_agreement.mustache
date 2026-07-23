@@ -24,29 +24,27 @@
     * groupid - Group ID
     * groupname - Group name
     * members - Array of member avatars (fullname, initials, avatarurl)
-    * goal - Team goal text
-    * responsibilities - Team responsibilities text
+    * notes - Team notes text
     * next_meeting_display - Next meeting display text
     * next_meeting_value - Next meeting input value (datetime-local)
     * next_meeting_suggestion - Suggested next meeting display text
-    * last_activity_text - "Letzte Aktivität: vor X"
+    * team_activity_text - "[Groupname] was last active X ago"
     * collapsed - Whether to render collapsed state
 
     Example context (json):
     {
         "uniqid": "abc123",
         "groupid": 10,
-        "groupname": "Gruppe A",
+        "groupname": "Group A",
         "loginmarker": "marker123",
         "members": [
-            {"fullname": "Max Mustermann", "initials": "MM", "avatarurl": ""}
+            {"fullname": "John Doe", "initials": "JD", "avatarurl": ""}
         ],
-        "goal": "Projekt erfolgreich abschließen",
-        "responsibilities": "Jeder bearbeitet einen Teil",
-        "next_meeting_display": "Freitag, 14:00",
+        "notes": "Successfully complete the project",
+        "next_meeting_display": "Friday, 2:00 PM",
         "next_meeting_value": "2025-02-01T14:00",
-        "next_meeting_suggestion": "Freitag, 14:00",
-        "last_activity_text": "Letzte Aktivität: vor 2 Tagen",
+        "next_meeting_suggestion": "Friday, 2:00 PM",
+        "team_activity_text": "Group A was last active 2 days ago",
         "collapsed": false,
         "infocontext_json": "{}"
     }
@@ -101,33 +99,12 @@
 
     <div class="block_nudger_team_agreement_meta">
         <div class="block_nudger_team_activity">
-            <div class="block_nudger_team_activity_label">
-                <span class="block_nudger_team_activity_dot"></span>
-                <span class="block_nudger_team_activity_name">{{groupname}}</span>
-            </div>
-            <span class="block_nudger_team_activity_time">{{last_activity_text}}</span>
+            <span class="block_nudger_team_activity_dot"></span>
+            <span class="block_nudger_team_activity_text">{{team_activity_text}}</span>
         </div>
     </div>
 
     <div class="block_nudger_team_agreement_body">
-        <div class="block_nudger_team_section">
-            <div class="block_nudger_team_section_icon">
-                <i class="fa fa-bullseye"></i>
-            </div>
-            <div class="block_nudger_team_section_content">
-                <div class="block_nudger_team_section_label">{{#str}}create_team_goal_heading, block_nudger{{/str}}</div>
-                <div class="block_nudger_team_section_text">{{goal}}</div>
-            </div>
-        </div>
-        <div class="block_nudger_team_section">
-            <div class="block_nudger_team_section_icon">
-                <i class="fa fa-user"></i>
-            </div>
-            <div class="block_nudger_team_section_content">
-                <div class="block_nudger_team_section_label">{{#str}}create_team_responsibilities_heading, block_nudger{{/str}}</div>
-                <div class="block_nudger_team_section_text">{{responsibilities}}</div>
-            </div>
-        </div>
         <div class="block_nudger_team_section">
             <div class="block_nudger_team_section_icon">
                 <i class="fa fa-calendar"></i>
@@ -137,34 +114,25 @@
                 <div class="block_nudger_team_section_text">{{next_meeting_display}}</div>
             </div>
         </div>
+        <div class="block_nudger_team_section">
+            <div class="block_nudger_team_section_icon">
+                <i class="fa fa-sticky-note"></i>
+            </div>
+            <div class="block_nudger_team_section_content">
+                <div class="block_nudger_team_section_label">{{#str}}create_team_notes_heading, block_nudger{{/str}}</div>
+                <div class="block_nudger_team_section_text">{{notes}}</div>
+            </div>
+        </div>
     </div>
 
     <div class="block_nudger_team_agreement_actions">
-        <button class="block_nudger_btn block_nudger_btn--secondary" type="button" data-action="edit">
+        <button class="block_nudger_btn block_nudger_btn--primary" type="button" data-action="edit">
             <i class="fa fa-pencil"></i>
             {{#str}}create_team_edit, block_nudger{{/str}}
         </button>
     </div>
 
     <form class="block_nudger_team_agreement_form">
-        <div class="block_nudger_form_group">
-            <label class="block_nudger_form_label" for="block_nudger_goal_edit_{{uniqid}}">
-                {{#str}}create_team_goal_label, block_nudger{{/str}}
-            </label>
-            <textarea id="block_nudger_goal_edit_{{uniqid}}" name="goal" class="block_nudger_form_textarea">{{goal}}</textarea>
-            <div class="block_nudger_form_hint">
-                {{#str}}create_team_goal_example, block_nudger{{/str}}
-            </div>
-        </div>
-        <div class="block_nudger_form_group">
-            <label class="block_nudger_form_label" for="block_nudger_responsibilities_edit_{{uniqid}}">
-                {{#str}}create_team_responsibilities_label, block_nudger{{/str}}
-            </label>
-            <textarea id="block_nudger_responsibilities_edit_{{uniqid}}" name="responsibilities" class="block_nudger_form_textarea">{{responsibilities}}</textarea>
-            <div class="block_nudger_form_hint">
-                {{#str}}create_team_responsibilities_example, block_nudger{{/str}}
-            </div>
-        </div>
         <div class="block_nudger_form_group">
             <label class="block_nudger_form_label" for="block_nudger_next_meeting_edit_{{uniqid}}">
                 {{#str}}create_team_next_meeting_label, block_nudger{{/str}}
@@ -174,8 +142,15 @@
                 {{#str}}create_team_next_meeting_example_dynamic, block_nudger, {{next_meeting_suggestion}} {{/str}}
             </div>
         </div>
-
-        <div class="block_nudger_divider"></div>
+        <div class="block_nudger_form_group">
+            <label class="block_nudger_form_label" for="block_nudger_notes_edit_{{uniqid}}">
+                {{#str}}create_team_notes_label, block_nudger{{/str}}
+            </label>
+            <textarea id="block_nudger_notes_edit_{{uniqid}}" name="notes" class="block_nudger_form_textarea">{{notes}}</textarea>
+            <div class="block_nudger_form_hint">
+                {{#str}}create_team_notes_example, block_nudger{{/str}}
+            </div>
+        </div>
 
         <div class="block_nudger_button_row block_nudger_button_row--stack">
             <button class="block_nudger_btn" type="button" data-action="save">
@@ -184,6 +159,12 @@
             <button class="block_nudger_btn block_nudger_btn--secondary" type="button" data-action="cancel">
                 {{#str}}create_team_cancel, block_nudger{{/str}}
             </button>
+        </div>
+        {{#last_edited_text}}
+        <div class="block_nudger_last_edited_text">{{last_edited_text}}</div>
+        {{/last_edited_text}}
+        <div class="block_nudger_visible_hint">
+            {{#str}}create_team_visible_hint, block_nudger{{/str}}
         </div>
     </form>
 </div>

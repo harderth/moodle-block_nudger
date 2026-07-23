@@ -25,7 +25,7 @@ use stdClass;
  * A nudge that displays information when a participant has been away for a little.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class welcome_back extends nudge {
@@ -62,7 +62,8 @@ class welcome_back extends nudge {
         $nudge->userid = $USER->id;
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire after 2 days as per requirements.
+        $nudge->dateexpires = $now + (2 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;
@@ -79,8 +80,51 @@ class welcome_back extends nudge {
      * @return bool
      */
     public static function is_cancelled(): bool {
-        global $DB, $USER;
-        $oneweekago = (new DateTimeImmutable("now"))->sub(DateInterval::createFromDateString('1 week'))->format("U");
+        global $USER;
+        return self::count_triggered_in_week((int)$USER->id) >= self::MAX_TRIGGERED;
+    }
+
+    /**
+     * Creates a new nudge from the scheduled task context (no $USER available).
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return self
+     */
+    public static function from_task(int $userid, int $courseid): self {
+        $now = time();
+        $nudge = new welcome_back();
+        $nudge->userid = $userid;
+        $nudge->courseid = $courseid;
+        $nudge->triggerinfo = 'task_user_inactivity';
+        $nudge->dateexpires = $now + (DAYSECS); // 24h expiry.
+        $nudge->state = parent::STATE_ACTIVE;
+        $nudge->usermodified = $userid;
+        $nudge->timecreated = $now;
+        $nudge->timemodified = $now;
+        return $nudge;
+    }
+
+    /**
+     * Check weekly nudge trigger limit for a specific user across all courses (used by scheduled task without $USER).
+     * Equivalent to is_cancelled() but accepts explicit $userid instead of using $USER.
+     *
+     * @param int $userid
+     * @return bool True if limit exceeded
+     */
+    public static function is_cancelled_for_user(int $userid): bool {
+        return self::count_triggered_in_week($userid) >= self::MAX_TRIGGERED;
+    }
+
+    /**
+     * Count how many times this nudge type was triggered for a user in the past week.
+     *
+     * @param int $userid
+     * @return int
+     */
+    private static function count_triggered_in_week(int $userid): int {
+        global $DB;
+        $oneweekago = (new \DateTimeImmutable("now"))->sub(\DateInterval::createFromDateString('1 week'))->format("U");
         $where = implode(' AND ', [
             'userid = :userid',
             'component = :component',
@@ -89,16 +133,18 @@ class welcome_back extends nudge {
             'timecreated > :oneweekago',
         ]);
         $params = [
-            'userid' => $USER->id,
+            'userid' => $userid,
             'component' => "block_nudger",
             'target' => "nudge",
             'action' => "triggered",
             'oneweekago' => $oneweekago,
         ];
-
         $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
-        $logs = array_filter($logs, fn($log) => json_decode($log->other)->nudgetype == self::get_nudgetype());
-        return count($logs) >= self::MAX_TRIGGERED;
+        $logs = array_filter(
+            $logs,
+            fn($log) => ($decoded = json_decode($log->other)) && $decoded->nudgetype == self::get_nudgetype()
+        );
+        return \count($logs);
     }
 
     /**
@@ -269,6 +315,7 @@ class welcome_back extends nudge {
                 WHERE cm.course = :courseid
                   AND cm.module = (SELECT id FROM {modules} WHERE name = 'resource')
                   AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
                   AND ula.userid = :userid
                   AND COALESCE(bv.timevisible, r.timemodified) > ula.timeaccess
                   AND COALESCE(bv.timevisible, r.timemodified) >= :hours48ago
@@ -308,6 +355,7 @@ class welcome_back extends nudge {
                   AND cm.module = (SELECT id FROM {modules} WHERE name = 'forum')
                 JOIN {user_lastaccess} ula ON ula.courseid = cm.course
                 WHERE f.course = :courseid
+                  AND cm.deletioninprogress = 0
                   AND ula.userid = :userid
                   AND fp.created > ula.timeaccess
                   AND fp.userid != :userid2";
@@ -343,6 +391,7 @@ class welcome_back extends nudge {
                 WHERE cm.course = :courseid
                   AND m.name = 'resource'
                   AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
                   AND EXISTS (
                       SELECT 1 FROM {user_lastaccess} ula
                       WHERE ula.courseid = cm.course
@@ -408,8 +457,12 @@ class welcome_back extends nudge {
                 FROM {forum_posts} fp
                 JOIN {forum_discussions} fd ON fp.discussion = fd.id
                 JOIN {forum} f ON fd.forum = f.id
+                JOIN {course_modules} cm ON cm.instance = f.id
+                    AND cm.module = (SELECT id FROM {modules} WHERE name = 'forum')
                 JOIN {user} u ON fp.userid = u.id
                 WHERE f.course = :courseid
+                  AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
                   AND EXISTS (
                       SELECT 1 FROM {user_lastaccess} ula
                       WHERE ula.courseid = f.course
@@ -534,22 +587,29 @@ class welcome_back extends nudge {
         // Get the first (most urgent) upcoming item.
         $nextdeadline = array_values($upcomingitems)[0];
 
-        // Format the deadline text.
         $daysleft = $nextdeadline['days_left'];
-        if ($daysleft == 0) {
-            $deadlinetext = get_string('welcome_back_deadline_today', 'block_nudger');
-        } else if ($daysleft == 1) {
-            $deadlinetext = get_string('welcome_back_deadline_tomorrow', 'block_nudger');
-        } else {
-            $deadlinetext = get_string('welcome_back_deadline_days', 'block_nudger', $daysleft);
+
+        // Build segmented bar: each segment = 1 day of the total deadline period.
+        $totaldays = max($daysleft + 1, 2);
+        $elapsed = $totaldays - $daysleft;
+        $isurgent = ($daysleft <= 1);
+
+        $segments = [];
+        for ($i = 0; $i < $totaldays; $i++) {
+            $segments[] = [
+                'elapsed' => ($i < $elapsed),
+                'is_urgent' => $isurgent,
+            ];
         }
 
         return [
-            'icon' => '✨',
-            'label' => 'EMPFEHLUNG',
             'title' => $nextdeadline['title'],
-            'badge' => $deadlinetext,
             'url' => $nextdeadline['url'] ?? null,
+            'open_label' => get_string('welcome_back_open', 'block_nudger'),
+            'deadline_info' => get_string('welcome_back_deadline_label', 'block_nudger', $totaldays),
+            'deadline_remaining' => get_string('welcome_back_deadline_remaining', 'block_nudger', $daysleft),
+            'is_urgent' => $isurgent,
+            'segments' => ['items' => $segments],
         ];
     }
 
@@ -567,6 +627,7 @@ class welcome_back extends nudge {
                     get_string('welcome_back_info_data_1', 'block_nudger'),
                     get_string('welcome_back_info_data_2', 'block_nudger'),
                     get_string('welcome_back_info_data_3', 'block_nudger'),
+                    get_string('welcome_back_info_data_4', 'block_nudger'),
                 ],
             ],
             'purpose_section' => [
@@ -598,11 +659,14 @@ class welcome_back extends nudge {
         $nudgecontext["userfullname"] = fullname($USER);
         $nudgecontext["title"] = get_string('welcome_back_title', 'block_nudger', fullname($USER));
 
-        // Calculate actual absence days from user's last course activity.
+        // Calculate absence and provide vague text instead of exact days.
         $courseid = (int)($nudgerecord->courseid ?? 0);
-        $nudgecontext["absence_days"] = self::calculate_user_absence_days($USER->id, $courseid);
-        // For template pluralization (1 Tag vs X Tagen).
-        $nudgecontext["absence_plural"] = ($nudgecontext["absence_days"] != 1);
+        $absencedays = self::calculate_user_absence_days($USER->id, $courseid);
+        if ($absencedays >= 5) {
+            $nudgecontext["absence_text"] = get_string('welcome_back_absence_last_week', 'block_nudger');
+        } else {
+            $nudgecontext["absence_text"] = get_string('welcome_back_absence_some_days', 'block_nudger');
+        }
 
         // Generate recommendation box content dynamically based on user's upcoming deadlines.
         $nudgecontext["recommendation"] = self::get_next_deadline_recommendation($USER->id, $courseid);
@@ -617,16 +681,14 @@ class welcome_back extends nudge {
         $nudgecontext["list_items"] = [
             [
                 "icon" => "📄",
-                "title" => get_string('welcome_back_list_materials_title', 'block_nudger'),
+                "title" => get_string('welcome_back_list_materials_title', 'block_nudger', $materialscount),
                 "subtitle" => get_string('welcome_back_list_materials_subtitle', 'block_nudger'),
-                "counter" => $materialscount,
                 "type" => "materials",
             ],
             [
                 "icon" => "💬",
-                "title" => get_string('welcome_back_list_forum_title', 'block_nudger'),
+                "title" => get_string('welcome_back_list_forum_title', 'block_nudger', $forumpostscount),
                 "subtitle" => get_string('welcome_back_list_forum_subtitle', 'block_nudger'),
-                "counter" => $forumpostscount,
                 "type" => "forum",
             ],
         ];

@@ -28,7 +28,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\external\dismiss_team_agreement
  * @runTestsInSeparateProcesses
@@ -63,11 +63,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
 
         // Create an existing agreement with status 'saved'.
         $insertid = $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'saved',
             'timecreated' => time() - HOURSECS,
@@ -157,11 +156,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
 
         // Create an already dismissed agreement.
         $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'dismissed',
             'timecreated' => time() - HOURSECS,
@@ -269,11 +267,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
 
         // Create an existing agreement.
         $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'saved',
             'timecreated' => time() - HOURSECS,
@@ -376,11 +373,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
         // Create an existing agreement with old timestamp.
         $oldtime = time() - DAYSECS;
         $insertid = $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'saved',
             'timecreated' => $oldtime,
@@ -428,11 +424,10 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
 
         // Create an existing agreement.
         $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
+            'notes' => 'Test notes',
             'nextmeeting' => 'Test meeting',
             'status' => 'saved',
             'timecreated' => time(),
@@ -472,5 +467,138 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
         $returns = dismiss_team_agreement::execute_returns();
 
         $this->assertInstanceOf(\external_value::class, $returns);
+    }
+
+    /**
+     * Test that dismissing agreement for large group (>6 members) throws exception.
+     *
+     * @covers \block_nudger\external\dismiss_team_agreement::execute
+     */
+    public function test_execute_rejects_large_group(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'ITD-HCD']);
+
+        $users = [];
+        for ($i = 0; $i < 7; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        // Create an existing agreement for the large group.
+        $DB->insert_record('block_nudger_team_agreements', [
+            'last_edited_by' => $users[0]->id,
+            'groupid' => $group->id,
+            'courseid' => $course->id,
+            'notes' => '',
+            'nextmeeting' => '',
+            'status' => 'saved',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $this->setUser($users[0]);
+
+        $coursecontext = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $this->expectException(\moodle_exception::class);
+        dismiss_team_agreement::execute($group->id);
+    }
+
+    /**
+     * Test that dismissing agreement for small group (<=6 members) succeeds.
+     *
+     * @covers \block_nudger\external\dismiss_team_agreement::execute
+     */
+    public function test_execute_accepts_small_group(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'P1']);
+
+        $users = [];
+        for ($i = 0; $i < 4; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $DB->insert_record('block_nudger_team_agreements', [
+            'last_edited_by' => $users[0]->id,
+            'groupid' => $group->id,
+            'courseid' => $course->id,
+            'notes' => 'notes',
+            'nextmeeting' => '',
+            'status' => 'saved',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $this->setUser($users[0]);
+
+        $coursecontext = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $result = dismiss_team_agreement::execute($group->id);
+        $this->assertTrue($result);
+    }
+
+    /**
+     * Test that boundary of exactly 6 members is accepted (small group).
+     *
+     * @covers \block_nudger\external\dismiss_team_agreement::execute
+     */
+    public function test_execute_accepts_boundary_6_members(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Boundary Group']);
+
+        $users = [];
+        for ($i = 0; $i < 6; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $DB->insert_record('block_nudger_team_agreements', [
+            'last_edited_by' => $users[0]->id,
+            'groupid' => $group->id,
+            'courseid' => $course->id,
+            'notes' => 'notes',
+            'nextmeeting' => '',
+            'status' => 'saved',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $this->setUser($users[0]);
+
+        $coursecontext = \context_course::instance($course->id);
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'student']);
+        assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
+        accesslib_clear_all_caches_for_unit_testing();
+
+        $result = dismiss_team_agreement::execute($group->id);
+        $this->assertTrue($result);
     }
 }

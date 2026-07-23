@@ -60,7 +60,9 @@
     </div>
     <div id="block_nudger_wrapper_header" class="block_nudger_wrapper_header">
         <div id="block_nudger_header_heading" class="block_nudger_wrapper_header_heading">
-            <h3>{{#str}}wrapper_title, block_nudger{{/str}}</h3>
+            <h3>{{#str}}wrapper_title, block_nudger{{/str}}
+                <span id="block_nudger_count_badge-{{uniqid}}" class="block_nudger_count_badge" data-nudgecount="0">0</span>
+            </h3>
             <div id="block_nudger_header_clickables" class="block_nudger_wrapper_header_actions">
                 <a id="block_nudger_wrapper_info_button" class="block_nudger_btn block_nudger_btn--icon" aria-label="{{#str}}info_button_label, block_nudger{{/str}}">
                     <i class="fa fa-circle-info"></i>
@@ -69,12 +71,6 @@
                     <i class="fa fa-gear"></i>
                 </a>
             </div>
-        </div>
-        <div id="block_nudger_header_navbuttons" class="block_nudger_wrapper_tabs">
-            <button id="block_nudger_active_nudges-{{uniqid}}" data-nudgecount="0" class="block_nudger_wrapper_tab block_nudger_wrapper_tab--active">
-                {{#str}}wrapper_tab_current, block_nudger{{/str}} (<span>0</span>)
-            </button>
-            {{! History button hidden until feature is implemented }}
         </div>
     </div>
     <div id="block_nudger_notice"
@@ -89,7 +85,10 @@
         <div id="block_nudger_agreementarea" class="block_nudger_agreementarea">
         </div>
         <div id="block_nudger_nudgearea" class="block_nudger_nudgearea">
-            <div id="block_nudger_empty_state-{{uniqid}}" class="block_nudger_wrapper_empty" style="display: flex;">
+            <div id="block_nudger_loading_state-{{uniqid}}" class="block_nudger_loading">
+                <i class="fa fa-spinner fa-spin" aria-hidden="true"></i>
+            </div>
+            <div id="block_nudger_empty_state-{{uniqid}}" class="block_nudger_wrapper_empty" style="display: none;">
                 <div class="block_nudger_wrapper_empty_icon">💤</div>
                 <h4>{{#str}}wrapper_empty_title, block_nudger{{/str}}</h4>
                 <p>{{#str}}wrapper_empty_description, block_nudger{{/str}}</p>

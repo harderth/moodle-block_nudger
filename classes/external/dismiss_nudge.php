@@ -32,7 +32,7 @@ require_once($CFG->libdir . '/externallib.php');
  * Webservice for dismissing a nudge (moving it to history).
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class dismiss_nudge extends external_api {
@@ -60,7 +60,7 @@ class dismiss_nudge extends external_api {
      * @return string $result
      */
     public static function execute(int $nudgeid): string {
-        global $COURSE, $DB, $USER;
+        global $DB, $USER;
         self::validate_parameters(self::execute_parameters(), [
                 'nudgeid' => $nudgeid,
         ]);
@@ -75,6 +75,12 @@ class dismiss_nudge extends external_api {
         $context = context_course::instance($nudge->courseid);
         self::validate_context($context);
         require_capability('block/nudger:editnudge', $context);
+
+        // Race guard: re-read to check if already dismissed by concurrent request.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid], '*', MUST_EXIST);
+        if ((int)$nudge->state !== nudge::STATE_ACTIVE) {
+            return true;
+        }
 
         // Build the update record.
         $update = [

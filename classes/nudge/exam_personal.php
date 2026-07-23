@@ -26,19 +26,10 @@ use stdClass;
  * Shows countdown, progress tracking, pending assignments, and exam-type-specific tips.
  *
  * @package    block_nudger
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_personal extends nudge {
-    /**
-     * Returns the nudge type identifier.
-     *
-     * @return string Nudge type
-     */
-    public static function get_nudgetype(): string {
-        return 'exam_personal';
-    }
-
     /**
      * Checks if the nudge should be cancelled based on frequency limits.
      *
@@ -53,7 +44,6 @@ class exam_personal extends nudge {
     /**
      * Returns the priority level for exam_personal nudges.
      * HIGH priority by default (can be CRITICAL at T-3 phase).
-     * TODO: Implement dynamic priority based on exam phase (T-3 vs T-14).
      *
      * @return int PRIORITY_HIGH (30)
      */
@@ -168,8 +158,18 @@ class exam_personal extends nudge {
                 'icon' => '💡',
                 'header' => $tiptitle,
                 'content' => $tips,
+                'collapsible' => true,
             ],
         ];
+
+        // Add motivation text for T-3 phase.
+        if ($phase === 2) {
+            $nudgecontext['motivation_t3'] = get_string(
+                'exam_personal_motivation_t3',
+                'block_nudger',
+                (object) $progress
+            );
+        }
 
         // Add info modal context.
         $infocontext = self::get_info_context();

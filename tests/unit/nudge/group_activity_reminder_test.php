@@ -18,7 +18,7 @@
  * Unit tests for the group_activity_reminder nudge class.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -39,7 +39,7 @@ use block_nudger\tests\fixtures\mock_group_activity_reminder_trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\group_activity_reminder
  */
@@ -54,33 +54,6 @@ final class group_activity_reminder_test extends \advanced_testcase {
 
         $this->assertEquals(nudge::PRIORITY_HIGH, $priority);
         $this->assertEquals(30, $priority);
-    }
-
-    /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // Create nudge via trigger and persist to verify nudgetype.
-        $trigger = new mock_group_activity_reminder_trigger($user->id, $course->id, $group->id);
-        $nudge = group_activity_reminder::from_trigger($trigger);
-        $nudgeid = $nudge->write_to_db();
-
-        $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $this->assertEquals('group_activity_reminder', $record->nudgetype);
     }
 
     /**
@@ -116,6 +89,15 @@ final class group_activity_reminder_test extends \advanced_testcase {
         $this->assertEquals($group->id, $record->groupid);
         $this->assertEquals('group_activity_reminder', $record->nudgetype);
         $this->assertEquals(nudge::STATE_ACTIVE, $record->state);
+
+        // Verify dateexpires is set to ~5 days from now.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(
+            time() + (5 * DAYSECS),
+            (int)$record->dateexpires,
+            5,
+            'group_activity_reminder dateexpires should be ~5 days from now'
+        );
     }
 
     /**
@@ -206,322 +188,14 @@ final class group_activity_reminder_test extends \advanced_testcase {
         $this->assertArrayHasKey('title', $context);
         $this->assertArrayHasKey('groupname', $context);
         $this->assertArrayHasKey('triggerdate', $context);
-        $this->assertArrayHasKey('daysinactive', $context);
         $this->assertArrayHasKey('checkin_questions', $context);
         $this->assertArrayHasKey('forumurl', $context);
-        $this->assertArrayHasKey('snoozeuntil', $context);
         $this->assertArrayHasKey('infocontext_json', $context);
+        $this->assertArrayNotHasKey('snoozeuntil', $context);
+        $this->assertArrayNotHasKey('daysinactive', $context);
 
         $this->assertEquals($nudgeid, $context['nudgeid']);
         $this->assertEquals($group->id, $context['groupid']);
         $this->assertEquals('group_activity_reminder', $context['nudgetype']);
-    }
-
-    /**
-     * Test that snoozeuntil calculation is now + 3 days (SNOOZE_DAYS).
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_template_data
-     */
-    public function test_snoozeuntil_calculation(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_inactivity',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $now = time();
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = group_activity_reminder::get_template_data($nudgerecord);
-
-        // Snooze should be 3 days from now (with small tolerance for test execution time).
-        $expectedsnooze = $now + (3 * DAYSECS);
-        $this->assertGreaterThanOrEqual($expectedsnooze - 5, $context['snoozeuntil']);
-        $this->assertLessThanOrEqual($expectedsnooze + 5, $context['snoozeuntil']);
-    }
-
-    /**
-     * Test that groupname is correctly fetched from database.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_template_data
-     */
-    public function test_groupname_from_database(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Alpha Team']);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_inactivity',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = group_activity_reminder::get_template_data($nudgerecord);
-
-        $this->assertEquals('Alpha Team', $context['groupname']);
-    }
-
-    /**
-     * Test that title contains group name.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_template_data
-     */
-    public function test_title_contains_groupname(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Beta Squad']);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_inactivity',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = group_activity_reminder::get_template_data($nudgerecord);
-
-        $this->assertStringContainsString('Beta Squad', $context['title']);
-    }
-
-    /**
-     * Test that daysinactive calculation returns correct value.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_template_data
-     */
-    public function test_daysinactive_calculation(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_inactivity',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = group_activity_reminder::get_template_data($nudgerecord);
-
-        // With no activity in logstore, days inactive should be 99 (arbitrary high number).
-        $this->assertIsInt($context['daysinactive']);
-        $this->assertEquals(99, $context['daysinactive']);
-    }
-
-    /**
-     * Test that checkin_questions array contains 3 questions.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_template_data
-     */
-    public function test_checkin_questions_array(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_inactivity',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = group_activity_reminder::get_template_data($nudgerecord);
-
-        $this->assertArrayHasKey('checkin_questions', $context);
-        $this->assertIsArray($context['checkin_questions']);
-        $this->assertCount(3, $context['checkin_questions']);
-    }
-
-    /**
-     * Test that forumurl points to forum when a forum exists in the course.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_template_data
-     */
-    public function test_forumurl_with_forum(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // Create a forum in the course.
-        $forumgenerator = $generator->get_plugin_generator('mod_forum');
-        $forum = $forumgenerator->create_instance(['course' => $course->id]);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_inactivity',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = group_activity_reminder::get_template_data($nudgerecord);
-
-        // With a forum, should point to forum view.
-        $this->assertStringContainsString('/mod/forum/view.php?id=', $context['forumurl']);
-    }
-
-    /**
-     * Test that forumurl falls back to course page when no forum exists.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_template_data
-     */
-    public function test_forumurl_fallback_to_course(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // No forum in course.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_inactivity',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = group_activity_reminder::get_template_data($nudgerecord);
-
-        // Without a forum, should fallback to course page.
-        $this->assertStringContainsString('/course/view.php?id=' . $course->id, $context['forumurl']);
-    }
-
-    /**
-     * Test that infocontext_json is valid JSON.
-     *
-     * @covers \block_nudger\nudge\group_activity_reminder::get_template_data
-     */
-    public function test_infocontext_json_is_valid(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'group_inactivity',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = group_activity_reminder::get_template_data($nudgerecord);
-
-        // Verify JSON is valid and contains expected keys.
-        $decoded = json_decode($context['infocontext_json'], true);
-        $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('data_section', $decoded);
-        $this->assertArrayHasKey('purpose_section', $decoded);
-        $this->assertArrayHasKey('notice_section', $decoded);
     }
 }

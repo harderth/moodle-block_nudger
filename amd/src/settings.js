@@ -17,7 +17,7 @@
  * Settings modal for nudge preferences (enable/disable per course).
  *
  * @module     block_nudger/settings
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -40,7 +40,7 @@ export async function openSettingsModal(courseid, currentlyDisabled) {
     // Convert disabled state to enabled state for positive logic UI.
     const currentlyEnabled = !currentlyDisabled;
 
-    // Fetch all language strings in parallel to avoid sequential network roundtrips.
+    // Fetch all language strings in parallel.
     const [title, toggleActive, toggleInactive, hintDeactivate, hintActivate, explanation, saveText] =
         await Promise.all([
             getString('pluginname', 'block_nudger'),

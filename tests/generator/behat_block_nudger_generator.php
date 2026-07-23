@@ -19,7 +19,7 @@
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class behat_block_nudger_generator extends behat_generator_base {
@@ -75,6 +75,25 @@ class behat_block_nudger_generator extends behat_generator_base {
                 ]);
                 if ($group) {
                     $data['groupid'] = $group->groupid;
+                }
+            }
+        }
+
+        // For forum_reaction nudges, auto-lookup discussion if not in checkeditems.
+        if (isset($data['nudgetype']) && $data['nudgetype'] === 'forum_reaction') {
+            if (empty($data['checkeditems']) && !empty($data['courseid'])) {
+                $sql = "SELECT d.id AS discussionid, d.forum AS forumid
+                          FROM {forum_discussions} d
+                          JOIN {forum} f ON f.id = d.forum
+                         WHERE f.course = :courseid
+                         ORDER BY d.id ASC";
+                $discussion = $DB->get_record_sql($sql, ['courseid' => $data['courseid']], IGNORE_MULTIPLE);
+                if ($discussion) {
+                    $data['checkeditems'] = json_encode([
+                        'discussionid' => (int) $discussion->discussionid,
+                        'forumid' => (int) $discussion->forumid,
+                        'viewcount' => 3,
+                    ]);
                 }
             }
         }

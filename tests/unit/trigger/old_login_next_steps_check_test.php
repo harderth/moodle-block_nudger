@@ -26,7 +26,7 @@ use block_nudger\trigger\old_login_next_steps;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\old_login_next_steps
  */
@@ -72,6 +72,23 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
     }
 
     /**
+     * Create a quiz with a closing date in a course.
+     *
+     * @param int $courseid The course ID
+     * @param int $timeclose The quiz closing timestamp
+     * @return \stdClass The created quiz
+     */
+    private function create_quiz_with_deadline(int $courseid, int $timeclose): \stdClass {
+        $generator = $this->getDataGenerator();
+        $quizgenerator = $generator->get_plugin_generator('mod_quiz');
+
+        return $quizgenerator->create_instance([
+            'course' => $courseid,
+            'timeclose' => $timeclose,
+        ]);
+    }
+
+    /**
      * Create a resource (material) in a course for has_items() check.
      *
      * @param int $courseid The course ID
@@ -79,8 +96,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @return \stdClass The created course module
      */
     private function create_resource(int $courseid, ?int $timemodified = null): \stdClass {
-        global $DB;
-
         $generator = $this->getDataGenerator();
         if ($timemodified === null) {
             $timemodified = time();
@@ -139,7 +154,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_at_9_days_inactive(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -174,7 +188,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_at_10_days_inactive(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -210,7 +223,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_true_at_11_days_inactive(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -252,7 +264,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_without_deadline(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -286,7 +297,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_deadline_8_days(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -321,7 +331,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_true_deadline_7_days(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -356,7 +365,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_true_deadline_1_day(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -383,8 +391,35 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
     }
 
     /**
+     * Test that check() returns true when only a quiz deadline is within 7 days.
+     *
+     * @covers \block_nudger\trigger\old_login_next_steps::check
+     */
+    public function test_check_returns_true_with_upcoming_quiz_deadline(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $elevendaysago = time() - (11 * DAYSECS);
+        $this->set_user_last_access($user->id, $course->id, $elevendaysago);
+
+        // No assignment exists; the quiz alone must satisfy the deadline condition.
+        $this->create_quiz_with_deadline($course->id, time() + (3 * DAYSECS));
+        $this->create_resource($course->id);
+
+        $trigger = new old_login_next_steps($course->id, $user->id);
+
+        $this->assertTrue($trigger->check());
+    }
+
+    /**
      * CRITICAL TEST 1: Test that check() returns false when welcome_back is active.
-     * Exclusion condition: "Nudge 1 nicht aktiv"
+     * Exclusion condition: "Nudge 1 not active"
      *
      * This is a CRITICAL test (TESTPLAN.md line 111) verifying that Next Steps
      * does NOT trigger when Welcome Back is currently active, preventing
@@ -435,7 +470,7 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
     /**
      * CRITICAL TEST 2: Test that check() returns false when welcome_back was
      * deactivated THIS session.
-     * Exclusion condition: "Nudge 1 wurde in dieser Session nicht deaktiviert"
+     * Exclusion condition: "Nudge 1 was not deactivated in this session"
      *
      * This is a CRITICAL test (TESTPLAN.md line 112) verifying the session-based
      * exclusion logic. When a student views all new materials (deactivating
@@ -447,7 +482,6 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
     public function test_check_returns_false_when_welcome_back_deactivated_this_session(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

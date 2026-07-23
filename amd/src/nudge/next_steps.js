@@ -1,8 +1,25 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * Module loaded by a rendered nudge_next_steps template.
- * Handles checkbox interactions and CTA button click.
+ * Handles checkbox interactions and inline open link clicks.
  *
- * @module block_nudger/nudge/next_steps
+ * @module     block_nudger/nudge/next_steps
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import {updateNudgeState, trackNudgeAction} from 'block_nudger/repository';
@@ -84,6 +101,21 @@ export function init(uniqid, nudgeid, infoContext) {
         });
     });
 
+    // Make title clicks toggle the checkbox.
+    const checkGroups = container.querySelectorAll('.block_nudger_item_box_check_group');
+    checkGroups.forEach(group => {
+        group.addEventListener('click', (e) => {
+            // Don't double-fire if the checkbox button itself was clicked.
+            if (e.target.closest('.block_nudger_item_box_checkbox')) {
+                return;
+            }
+            const checkbox = group.querySelector('.block_nudger_item_box_checkbox');
+            if (checkbox) {
+                checkbox.click();
+            }
+        });
+    });
+
     // Initialize visual state for already checked items
     checkboxes.forEach(checkbox => {
         const isChecked = checkbox.dataset.checked === 'true';
@@ -93,18 +125,8 @@ export function init(uniqid, nudgeid, infoContext) {
         }
     });
 
-    // Track CTA button clicks.
-    const ctaButton = container.querySelector('.block_nudger_cta_button');
-    if (ctaButton) {
-        ctaButton.addEventListener('click', () => {
-            trackNudgeAction(parseInt(nudgeid), 'primary_click', 'cta').catch(() => {
-                // Intentionally ignore tracking errors.
-            });
-        });
-    }
-
-    // Track item link clicks (task/material).
-    const itemLinks = container.querySelectorAll('.block_nudger_item_box_title');
+    // Track inline "Open" link clicks.
+    const itemLinks = container.querySelectorAll('.block_nudger_item_box_open');
     itemLinks.forEach(link => {
         link.addEventListener('click', () => {
             const itemBox = link.closest('.block_nudger_item_box');

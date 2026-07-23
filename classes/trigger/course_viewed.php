@@ -24,7 +24,7 @@ use block_nudger\nudge\welcome_back;
  * Trigger for course_viewed events.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class course_viewed extends trigger {
@@ -81,7 +81,6 @@ class course_viewed extends trigger {
         }
 
         // Check if an active nudge already exists for this user/course.
-        // Note: nudgetype is a TEXT field, so we must use sql_compare_text().
         $sql = "SELECT id FROM {block_nudger_nudges}
                  WHERE userid = :userid
                    AND courseid = :courseid

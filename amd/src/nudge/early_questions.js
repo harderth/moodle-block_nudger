@@ -2,7 +2,7 @@
  * Nudge 9: Early Questions Encouragement
  *
  * @module     block_nudger/nudge/early_questions
- * @copyright  2025 Titus Harder
+ * @copyright  2025 Thorleif Harder
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 

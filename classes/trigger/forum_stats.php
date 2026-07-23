@@ -24,7 +24,7 @@ use block_nudger\nudge\nudge;
  * Trigger for Nudge 6: Aggregated forum statistics.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class forum_stats extends trigger {
@@ -205,6 +205,21 @@ class forum_stats extends trigger {
         global $DB;
 
         $since = time() - (self::VISIT_WINDOW_DAYS * DAYSECS);
+
+        // Only count views after the last forum_stats nudge to avoid re-triggering on old views.
+        $sql = "SELECT MAX(timecreated)
+                  FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype";
+        $lastnudge = $DB->get_field_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'forum_stats',
+        ]);
+        if ($lastnudge) {
+            $since = max($since, (int)$lastnudge);
+        }
 
         $visitcount = (int)$DB->count_records_sql(
             "SELECT COUNT(*)

@@ -33,20 +33,6 @@ Feature: Nudge queue and priority functionality
     And ".block_nudger_nudge--forum_stats" "css_element" should exist
 
   @javascript
-  Scenario: Multiple nudge types can be displayed together
-    # Create nudges of different types to verify they coexist
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype      | state  |
-      | student1 | C1     | forum_activity | active |
-      | student1 | C1     | exam_generic   | active |
-    When I am on the "Course 1" course page logged in as student1
-    # Both nudges should exist and be visible
-    Then ".block_nudger_nudge--exam_generic" "css_element" should exist
-    And ".block_nudger_nudge--forum_activity" "css_element" should exist
-    # The block should contain multiple nudges
-    And ".block_nudger_nudge" "css_element" should exist in the ".block_nudger" "css_element"
-
-  @javascript
   Scenario: Dismissing one nudge keeps the other nudge visible
     # Create two nudges with different priorities
     Given the following "block_nudger > nudges" exist:

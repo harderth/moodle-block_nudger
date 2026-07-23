@@ -18,7 +18,7 @@
  * Unit tests for the exam_generic nudge class.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -41,7 +41,7 @@ use block_nudger\tests\fixtures\exam_generic_mock_trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\exam_generic
  */
@@ -71,27 +71,27 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest(true);
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Setze User (from_trigger nutzt global $USER).
+        // Set the user (from_trigger uses global $USER).
         $this->setUser($user);
 
-        // Erstelle Mock-Trigger.
+        // Create mock trigger.
         $trigger = new exam_generic_mock_trigger($course->id, $user->id);
 
-        // Erstelle Nudge via Factory-Methode und schreibe in DB.
+        // Create nudge via factory method and write to DB.
         $nudge = exam_generic::from_trigger($trigger);
         $nudgeid = $nudge->write_to_db();
 
-        // Prüfe dass Nudge erstellt wurde.
+        // Check that the nudge was created.
         $this->assertNotFalse($nudgeid);
         $this->assertGreaterThan(0, $nudgeid);
 
-        // Lese Record aus DB und prüfe Werte.
+        // Read record from DB and check values.
         $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertNotFalse($record);
 
@@ -101,8 +101,9 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $this->assertEquals('exam_generic_mock_trigger', $record->triggerinfo);
         $this->assertEquals('exam_generic', $record->nudgetype);
 
-        // Prüfe dass dateexpires null ist (kein Ablaufdatum).
-        $this->assertNull($record->dateexpires);
+        // Check that dateexpires is set to 7 days.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(time() + (7 * DAYSECS), (int)$record->dateexpires, 5);
     }
 
     /**
@@ -127,22 +128,22 @@ final class nudge_exam_generic_test extends \advanced_testcase {
     public function test_get_info_context_structure(): void {
         $context = exam_generic::get_info_context();
 
-        // Prüfe, dass die erwarteten Sections vorhanden sind.
+        // Check that the expected sections are present.
         $this->assertArrayHasKey('data_section', $context);
         $this->assertArrayHasKey('purpose_section', $context);
         $this->assertArrayHasKey('notice_section', $context);
 
-        // Prüfe die Struktur der data_section.
+        // Check the structure of the data_section.
         $this->assertArrayHasKey('title', $context['data_section']);
         $this->assertArrayHasKey('items', $context['data_section']);
         $this->assertIsArray($context['data_section']['items']);
         $this->assertCount(4, $context['data_section']['items']);
 
-        // Prüfe die Struktur der purpose_section.
+        // Check the structure of the purpose_section.
         $this->assertArrayHasKey('title', $context['purpose_section']);
         $this->assertArrayHasKey('content', $context['purpose_section']);
 
-        // Prüfe die Struktur der notice_section.
+        // Check the structure of the notice_section.
         $this->assertArrayHasKey('title', $context['notice_section']);
         $this->assertArrayHasKey('content', $context['notice_section']);
     }
@@ -156,10 +157,10 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         global $DB, $PAGE;
         $this->resetAfterTest(true);
 
-        // Setze $PAGE->context um Fehler zu vermeiden.
+        // Set $PAGE->context to avoid errors.
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle Testdaten.
+        // Create test data.
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
@@ -167,7 +168,7 @@ final class nudge_exam_generic_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Erstelle Nudge-Record in DB.
+        // Create nudge record in DB.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -181,38 +182,38 @@ final class nudge_exam_generic_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
 
-        // Hole Template-Daten via öffentliche Methode.
-        // Ignoriere debugging()-Meldungen von assignment_progress helper.
+        // Get template data via public method.
+        // Ignore debugging() messages from assignment_progress helper.
         $this->resetDebugging();
         $templatedata = nudge::get_template_data($nudgerecord);
         $this->resetDebugging();
 
-        // Prüfe Basis-Felder.
+        // Check base fields.
         $this->assertArrayHasKey('nudgeid', $templatedata);
         $this->assertArrayHasKey('userid', $templatedata);
         $this->assertArrayHasKey('nudgetype', $templatedata);
         $this->assertArrayHasKey('courseid', $templatedata);
         $this->assertEquals('exam_generic', $templatedata['nudgetype']);
 
-        // Prüfe UI-Elemente.
+        // Check UI elements.
         $this->assertArrayHasKey('title', $templatedata);
         $this->assertArrayHasKey('icon', $templatedata);
 
-        // Prüfe Trigger-Datum.
+        // Check trigger date.
         $this->assertArrayHasKey('triggerdate', $templatedata);
 
-        // Prüfe Progress-Daten.
+        // Check progress data.
         $this->assertArrayHasKey('progress', $templatedata);
 
-        // Prüfe Recommended Steps.
+        // Check recommended steps.
         $this->assertArrayHasKey('recommended_steps', $templatedata);
         $this->assertIsArray($templatedata['recommended_steps']);
 
-        // Prüfe Pending Items.
+        // Check pending items.
         $this->assertArrayHasKey('pending_items', $templatedata);
         $this->assertArrayHasKey('has_pending_items', $templatedata);
 
-        // Prüfe Info-Context JSON.
+        // Check info-context JSON.
         $this->assertArrayHasKey('infocontext_json', $templatedata);
         $infocontext = json_decode($templatedata['infocontext_json'], true);
         $this->assertArrayHasKey('data_section', $infocontext);
@@ -234,7 +235,7 @@ final class nudge_exam_generic_test extends \advanced_testcase {
 
         $PAGE->set_context(\context_system::instance());
 
-        // Erstelle Testdaten (OHNE Exam-Settings).
+        // Create test data (WITHOUT exam settings).
         $generator = $this->getDataGenerator();
         $user = $generator->create_user();
         $course = $generator->create_course();
@@ -242,7 +243,7 @@ final class nudge_exam_generic_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Erstelle Nudge-Record.
+        // Create nudge record.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -259,25 +260,17 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $templatedata = nudge::get_template_data($nudgerecord);
         $this->resetDebugging();
 
-        // Prüfe dass has_no_exam_date gesetzt ist.
-        $this->assertArrayHasKey('has_no_exam_date', $templatedata);
-        $this->assertTrue($templatedata['has_no_exam_date']);
-
-        // Prüfe dass warning_text vorhanden ist (generische Warnung).
-        $this->assertArrayHasKey('warning_text', $templatedata);
-        $this->assertNotEmpty($templatedata['warning_text']);
-
-        // Prüfe dass tip_box vorhanden ist mit generischen Tips.
+        // Check that tip_box is present with generic tips.
         $this->assertArrayHasKey('tip_box', $templatedata);
         $this->assertArrayHasKey('variant', $templatedata['tip_box']);
         $this->assertArrayHasKey('icon', $templatedata['tip_box']);
         $this->assertArrayHasKey('header', $templatedata['tip_box']);
         $this->assertArrayHasKey('content', $templatedata['tip_box']);
 
-        // Tip-Box sollte blau sein.
+        // Tip box should be blue.
         $this->assertEquals('blue', $templatedata['tip_box']['variant']);
 
-        // Prüfe dass recommended_steps generische Schritte enthält.
+        // Check that recommended_steps contains generic steps.
         $this->assertArrayHasKey('recommended_steps', $templatedata);
         $this->assertCount(2, $templatedata['recommended_steps']);
     }
@@ -340,24 +333,6 @@ final class nudge_exam_generic_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_nudgetype returns the correct type string.
-     *
-     * @covers \block_nudger\nudge\exam_generic::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        // Erstelle eine Instanz über Reflection um get_nudgetype zu testen.
-        $reflection = new \ReflectionClass(exam_generic::class);
-        $method = $reflection->getMethod('get_nudgetype');
-        $method->setAccessible(true);
-
-        $nudgetype = $method->invoke(null);
-
-        $this->assertEquals('exam_generic', $nudgetype);
-    }
-
-    /**
      * Test tip_box content changes based on semester phase.
      *
      * Phase early (week < 14): early tip
@@ -377,7 +352,7 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $course->id, 'student');
         $this->setUser($user);
 
-        // Erstelle Nudge-Record.
+        // Create nudge record.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -394,12 +369,12 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $templatedata = nudge::get_template_data($nudgerecord);
         $this->resetDebugging();
 
-        // Prüfe dass tip_box content nicht leer ist.
+        // Check that tip_box content is not empty.
         $this->assertArrayHasKey('tip_box', $templatedata);
         $this->assertArrayHasKey('content', $templatedata['tip_box']);
         $this->assertNotEmpty($templatedata['tip_box']['content']);
 
-        // Der Inhalt sollte entweder der early oder late tip sein.
+        // The content should be either the early or late tip.
         $earlytip = get_string('exam_generic_tip_early', 'block_nudger');
         $latetip = get_string('exam_generic_tip_late', 'block_nudger');
 

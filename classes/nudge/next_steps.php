@@ -26,7 +26,7 @@ use stdClass;
  * Triggered after >5 days of inactivity in a course.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class next_steps extends nudge {
@@ -35,7 +35,7 @@ class next_steps extends nudge {
      */
     private const MAX_TRIGGERED = 1;
 
-    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
+    // Note: the semester start/length config is read via parent::nudge helper methods.
 
     /**
      * Private constructor used internally in static factory methods.
@@ -58,7 +58,8 @@ class next_steps extends nudge {
         $nudge->userid = $USER->id;
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire after 3 days as per requirements.
+        $nudge->dateexpires = $now + (3 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;
@@ -75,8 +76,51 @@ class next_steps extends nudge {
      * @return bool
      */
     public static function is_cancelled(): bool {
-        global $DB, $USER;
-        $oneweekago = (new DateTimeImmutable("now"))->sub(DateInterval::createFromDateString('1 week'))->format("U");
+        global $USER;
+        return self::count_triggered_in_week((int)$USER->id) >= self::MAX_TRIGGERED;
+    }
+
+    /**
+     * Creates a new nudge from the scheduled task context (no $USER available).
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return self
+     */
+    public static function from_task(int $userid, int $courseid): self {
+        $now = time();
+        $nudge = new next_steps();
+        $nudge->userid = $userid;
+        $nudge->courseid = $courseid;
+        $nudge->triggerinfo = 'task_user_inactivity';
+        $nudge->dateexpires = $now + DAYSECS; // 24h expiry for task-created nudges.
+        $nudge->state = parent::STATE_ACTIVE;
+        $nudge->usermodified = $userid;
+        $nudge->timecreated = $now;
+        $nudge->timemodified = $now;
+        return $nudge;
+    }
+
+    /**
+     * Check weekly nudge trigger limit for a specific user across all courses (used by scheduled task without $USER).
+     * Equivalent to is_cancelled() but accepts explicit $userid instead of using $USER.
+     *
+     * @param int $userid
+     * @return bool True if limit exceeded
+     */
+    public static function is_cancelled_for_user(int $userid): bool {
+        return self::count_triggered_in_week($userid) >= self::MAX_TRIGGERED;
+    }
+
+    /**
+     * Count how many times this nudge type was triggered for a user in the past week.
+     *
+     * @param int $userid
+     * @return int
+     */
+    private static function count_triggered_in_week(int $userid): int {
+        global $DB;
+        $oneweekago = (new \DateTimeImmutable("now"))->sub(\DateInterval::createFromDateString('1 week'))->format("U");
         $where = implode(' AND ', [
             'userid = :userid',
             'component = :component',
@@ -85,22 +129,23 @@ class next_steps extends nudge {
             'timecreated > :oneweekago',
         ]);
         $params = [
-            'userid' => $USER->id,
+            'userid' => $userid,
             'component' => "block_nudger",
             'target' => "nudge",
             'action' => "triggered",
             'oneweekago' => $oneweekago,
         ];
-
         $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
-        $logs = array_filter($logs, fn($log) => json_decode($log->other)->nudgetype == self::get_nudgetype());
-        return \count($logs) >= self::MAX_TRIGGERED;
+        $logs = array_filter(
+            $logs,
+            fn($log) => ($decoded = json_decode($log->other)) && $decoded->nudgetype == self::get_nudgetype()
+        );
+        return \count($logs);
     }
 
     /**
      * Returns the priority level for next_steps nudges.
      * HIGH priority by default (can be CRITICAL if deadline < 3 days).
-     * TODO: Implement dynamic priority based on deadline proximity.
      *
      * @return int PRIORITY_HIGH (30)
      */
@@ -116,7 +161,7 @@ class next_steps extends nudge {
     private static function get_semester_progress(): array {
         // Use central semester week calculation from parent class.
         $currentweek = parent::get_current_semester_week();
-        $totalweeks = parent::SEMESTER_WEEKS;
+        $totalweeks = parent::get_semester_weeks();
 
         $percentage = ($currentweek > 0)
             ? round(($currentweek / $totalweeks) * 100)
@@ -139,38 +184,56 @@ class next_steps extends nudge {
      * Get upcoming assignments with deadlines in the next 7 days.
      *
      * @param int $courseid Course ID
-     * @param int $userid User ID
      * @return array|null First upcoming assignment or null if none
      */
-    private static function get_upcoming_assignment(int $courseid, int $userid): ?array {
+    private static function get_upcoming_assignment(int $courseid): ?array {
         global $DB;
 
         $now = time();
         $sevendays = $now + (7 * DAYSECS);
 
-        // Find assignments with upcoming deadlines.
-        $sql = "SELECT a.id, a.name, a.duedate, cm.id as cmid
+        // Find assignments and quizzes with upcoming deadlines within 7 days.
+        $sql = "SELECT a.id, a.name, a.duedate as deadline, cm.id as cmid, 'assign' as modtype
                 FROM {assign} a
                 JOIN {course_modules} cm ON cm.instance = a.id
                 JOIN {modules} m ON cm.module = m.id
                 WHERE a.course = :courseid
                   AND m.name = 'assign'
                   AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
                   AND a.duedate > :now
                   AND a.duedate <= :sevendays
-                ORDER BY a.duedate ASC";
 
-        $assignment = $DB->get_record_sql($sql, [
+                UNION ALL
+
+                SELECT q.id, q.name, q.timeclose as deadline, cm.id as cmid, 'quiz' as modtype
+                FROM {quiz} q
+                JOIN {course_modules} cm ON cm.instance = q.id
+                JOIN {modules} m ON cm.module = m.id
+                WHERE q.course = :courseid2
+                  AND m.name = 'quiz'
+                  AND q.timeclose > 0
+                  AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
+                  AND q.timeclose > :now2
+                  AND q.timeclose <= :sevendays2
+
+                ORDER BY deadline ASC";
+
+        $item = $DB->get_record_sql($sql, [
             'courseid' => $courseid,
+            'courseid2' => $courseid,
             'now' => $now,
+            'now2' => $now,
             'sevendays' => $sevendays,
+            'sevendays2' => $sevendays,
         ], IGNORE_MULTIPLE);
 
-        if (!$assignment) {
+        if (!$item) {
             return null;
         }
 
-        $deadlinedays = (int)ceil(($assignment->duedate - $now) / DAYSECS);
+        $deadlinedays = (int)floor(($item->deadline - $now) / DAYSECS);
 
         // Determine badge urgency class based on days left.
         // Urgent (red): today (0 days) or tomorrow (1 day).
@@ -183,13 +246,23 @@ class next_steps extends nudge {
             $badgeclass = 'block_nudger_item_box_badge--warning';
         }
 
+        if ($item->modtype === 'assign') {
+            $url = (new \moodle_url('/mod/assign/view.php', ['id' => $item->cmid]))->out(false);
+        } else {
+            $url = (new \moodle_url('/mod/quiz/view.php', ['id' => $item->cmid]))->out(false);
+        }
+
         return [
-            'title' => $assignment->name,
+            'title' => $item->name,
             'deadline_days' => $deadlinedays,
-            'deadline_text' => get_string('next_steps_deadline', 'block_nudger', $deadlinedays),
+            'deadline_text' => get_string(
+                ($deadlinedays == 1) ? 'deadline_badge_singular' : 'deadline_badge',
+                'block_nudger',
+                $deadlinedays
+            ),
             'badge_class' => $badgeclass,
             'label' => get_string('next_steps_task', 'block_nudger'),
-            'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $assignment->cmid]))->out(false),
+            'url' => $url,
             'checked' => false,
         ];
     }
@@ -218,8 +291,13 @@ class next_steps extends nudge {
                 LEFT JOIN {block_nudger_visibility} bv ON bv.cmid = cm.id
                 WHERE cm.course = :courseid
                   AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
                   AND COALESCE(bv.timevisible, cm.added) > :twodaysago
                   AND m.name IN ('resource', 'folder', 'page', 'url', 'book')
+                  AND NOT (m.name = 'folder' AND EXISTS (
+                      SELECT 1 FROM {folder} f
+                      WHERE f.id = cm.instance AND f.display = 1
+                  ))
                   AND NOT EXISTS (
                       SELECT 1 FROM {logstore_standard_log} lsl
                       WHERE lsl.userid = :userid
@@ -243,7 +321,15 @@ class next_steps extends nudge {
 
         // Get the module info.
         $modinfo = get_fast_modinfo($courseid);
-        $cm = $modinfo->get_cm($module->cmid);
+        try {
+            $cm = $modinfo->get_cm($module->cmid);
+        } catch (\moodle_exception $e) {
+            return null; // Module was deleted between query and rendering.
+        }
+
+        if (!$cm->url) {
+            return null;
+        }
 
         return [
             'title' => $cm->name,
@@ -262,7 +348,7 @@ class next_steps extends nudge {
      * @return bool True if at least one item exists
      */
     public static function has_items(int $courseid, int $userid): bool {
-        $task = self::get_upcoming_assignment($courseid, $userid);
+        $task = self::get_upcoming_assignment($courseid);
         $material = self::get_new_material($courseid, $userid);
         return ($task !== null || $material !== null);
     }
@@ -305,6 +391,11 @@ class next_steps extends nudge {
     protected static function get_t_data(stdClass $nudgerecord): array {
         global $USER;
 
+        // Deactivate if no upcoming deadline exists anymore.
+        if (self::deactivate_if_no_deadline($nudgerecord)) {
+            return []; // Nudge is now inactive — caller will not display it.
+        }
+
         $nudgecontext = [];
         $nudgecontext["nudgeid"] = $nudgerecord->id;
         $nudgecontext["userid"] = $nudgerecord->userid;
@@ -327,7 +418,7 @@ class next_steps extends nudge {
         $material = null;
 
         if ($courseid > 0) {
-            $task = self::get_upcoming_assignment($courseid, $nudgerecord->userid);
+            $task = self::get_upcoming_assignment($courseid);
             $material = self::get_new_material($courseid, $nudgerecord->userid);
         }
 
@@ -341,13 +432,6 @@ class next_steps extends nudge {
 
         $nudgecontext["task"] = $task;
         $nudgecontext["material"] = $material;
-
-        // CTA URL: prioritize task, fallback to material.
-        if ($task) {
-            $nudgecontext["cta_url"] = $task['url'];
-        } else if ($material) {
-            $nudgecontext["cta_url"] = $material['url'];
-        }
 
         // Add info modal context.
         $infocontext = self::get_info_context();
@@ -427,6 +511,33 @@ class next_steps extends nudge {
     }
 
     /**
+     * Deactivate this nudge if no upcoming deadline exists within 7 days.
+     * Called at render time to ensure relevance.
+     *
+     * @param \stdClass $nudgerecord The nudge DB record
+     * @return bool True if nudge was deactivated
+     */
+    public static function deactivate_if_no_deadline(\stdClass $nudgerecord): bool {
+        global $DB;
+
+        $courseid = (int)($nudgerecord->courseid ?? 0);
+        $userid = (int)($nudgerecord->userid ?? 0);
+
+        if ($courseid <= 0 || $userid <= 0) {
+            return false;
+        }
+
+        $assignment = self::get_upcoming_assignment($courseid);
+        if ($assignment !== null) {
+            return false; // Still has deadline — keep active.
+        }
+
+        // No deadline found — deactivate.
+        $DB->set_field('block_nudger_nudges', 'state', nudge::STATE_INACTIVE, ['id' => $nudgerecord->id]);
+        return true;
+    }
+
+    /**
      * Check if user has interacted with the content shown in next_steps nudge.
      *
      * Checks if the user has viewed either:
@@ -441,12 +552,12 @@ class next_steps extends nudge {
     private static function has_interacted_with_content(int $userid, int $courseid, int $nudgecreated): bool {
         global $DB;
 
-        // Check if user viewed any assignment module since nudge was created.
+        // Check if user viewed any assignment or quiz module since nudge was created.
         $assignviewed = $DB->record_exists_sql(
             "SELECT 1 FROM {logstore_standard_log}
               WHERE userid = :userid
                 AND courseid = :courseid
-                AND component = 'mod_assign'
+                AND component IN ('mod_assign', 'mod_quiz')
                 AND action = 'viewed'
                 AND timecreated > :nudgecreated",
             [

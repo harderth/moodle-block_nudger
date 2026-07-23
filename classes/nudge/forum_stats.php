@@ -18,14 +18,13 @@ namespace block_nudger\nudge;
 
 use block_nudger\trigger\trigger;
 use context_course;
-use DateTimeImmutable;
 use stdClass;
 
 /**
  * Nudge 6: Aggregated forum statistics.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class forum_stats extends nudge {
@@ -33,6 +32,11 @@ class forum_stats extends nudge {
      * Stats window in days ("this week").
      */
     private const STATS_WINDOW_DAYS = 7;
+
+    /**
+     * Maximum number of relevant discussion items to show.
+     */
+    private const MAX_RELEVANT_ITEMS = 3;
 
     /**
      * Role shortname used to identify students.
@@ -60,7 +64,8 @@ class forum_stats extends nudge {
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire after 7 days.
+        $nudge->dateexpires = $now + (7 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;
@@ -89,20 +94,27 @@ class forum_stats extends nudge {
      */
     protected static function get_t_data(stdClass $nudgerecord): array {
         $courseid = (int)($nudgerecord->courseid ?? 0);
+        $userid = (int)($nudgerecord->userid ?? 0);
+        $since = time() - (self::STATS_WINDOW_DAYS * DAYSECS);
+
         $stats = self::get_stats_context($courseid);
-        $updated = self::format_update_date((int)$nudgerecord->timecreated);
+        $relevantitems = self::get_relevant_discussions($userid, $courseid, $since);
+        $unansweredcount = self::count_user_unanswered($userid, $courseid);
 
         $nudgecontext = [
             'nudgeid' => $nudgerecord->id,
             'courseid' => $courseid,
-            'userid' => $nudgerecord->userid,
+            'userid' => $userid,
             'nudgetype' => self::get_nudgetype(),
             'icon' => '💬',
             'title' => get_string('forum_stats_title', 'block_nudger'),
             'triggerdate' => parent::format_trigger_date((int)$nudgerecord->timecreated),
-            'updated' => $updated,
             'stats' => $stats,
-            'motivation_text' => get_string('forum_stats_motivation', 'block_nudger'),
+            'relevant_items' => $relevantitems,
+            'has_relevant_items' => !empty($relevantitems),
+            'relevant_title' => get_string('forum_stats_relevant_title', 'block_nudger'),
+            'relevant_empty' => get_string('forum_stats_relevant_empty', 'block_nudger'),
+            'motivation_text' => get_string('forum_stats_motivation', 'block_nudger', $unansweredcount),
             'forumurl' => self::get_course_forum_url($courseid),
         ];
 
@@ -115,7 +127,6 @@ class forum_stats extends nudge {
 
     /**
      * Get information context for the info modal.
-     * This method defines what data/purpose/privacy info is shown to users.
      *
      * @return array Context for info modal template
      */
@@ -128,6 +139,8 @@ class forum_stats extends nudge {
                     get_string('forum_stats_info_data_2', 'block_nudger'),
                     get_string('forum_stats_info_data_3', 'block_nudger'),
                     get_string('forum_stats_info_data_4', 'block_nudger'),
+                    get_string('forum_stats_info_data_5', 'block_nudger'),
+                    get_string('forum_stats_info_data_6', 'block_nudger'),
                 ],
             ],
             'purpose_section' => [
@@ -142,7 +155,7 @@ class forum_stats extends nudge {
     }
 
     /**
-     * Build stats array for template context.
+     * Build stats array for template context (3 stats: questions, answers, response time).
      *
      * @param int $courseid
      * @return array
@@ -151,9 +164,6 @@ class forum_stats extends nudge {
         $since = time() - (self::STATS_WINDOW_DAYS * DAYSECS);
         $contextid = $courseid > 0 ? context_course::instance($courseid)->id : 0;
 
-        $reads = ($courseid > 0 && $contextid > 0)
-            ? self::count_read_posts($courseid, $since, $contextid)
-            : 0;
         $questions = ($courseid > 0 && $contextid > 0)
             ? self::count_student_questions($courseid, $since, $contextid)
             : 0;
@@ -167,26 +177,17 @@ class forum_stats extends nudge {
 
         return [
             [
-                'icon' => '👁️',
                 'variant' => 'blue',
-                'value' => $reads,
-                'label' => get_string('forum_stats_read_label', 'block_nudger'),
-            ],
-            [
-                'icon' => '?',
-                'variant' => 'red',
                 'value' => $questions,
                 'label' => get_string('forum_stats_questions_label', 'block_nudger'),
             ],
             [
-                'icon' => '✓',
                 'variant' => 'green',
                 'value' => $answers,
                 'label' => get_string('forum_stats_answers_label', 'block_nudger'),
             ],
             [
-                'icon' => '⏱️',
-                'variant' => 'orange',
+                'variant' => 'blue',
                 'value' => $avgdisplay,
                 'label' => get_string('forum_stats_response_label', 'block_nudger'),
             ],
@@ -194,41 +195,184 @@ class forum_stats extends nudge {
     }
 
     /**
-     * Count read forum posts (total read events) in the stats window.
+     * Get relevant discussions for the user (new replies + unanswered questions).
      *
-     * @param int $courseid Course ID
-     * @param int $since Timestamp to count from
-     * @param int $contextid Context ID
-     * @return int
+     * @param int $userid
+     * @param int $courseid
+     * @param int $since
+     * @return array Array of discussion items for the template
      */
-    private static function count_read_posts(int $courseid, int $since, int $contextid): int {
+    private static function get_relevant_discussions(int $userid, int $courseid, int $since): array {
+        if ($courseid <= 0 || $userid <= 0) {
+            return [];
+        }
+
+        $items = [];
+        $viewlabel = get_string('forum_stats_relevant_view', 'block_nudger');
+
+        $replyitem = self::build_new_reply_item($userid, $courseid, $since, $viewlabel);
+        if ($replyitem !== null) {
+            $items[] = $replyitem;
+        }
+
+        $remaining = self::MAX_RELEVANT_ITEMS - count($items);
+        if ($remaining > 0) {
+            $openitem = self::build_open_question_item($userid, $courseid, $viewlabel);
+            if ($openitem !== null) {
+                $items[] = $openitem;
+            }
+        }
+
+        return array_slice($items, 0, self::MAX_RELEVANT_ITEMS);
+    }
+
+    /**
+     * Build the "new replies" item: discussions the user started that received
+     * new replies since the given timestamp. A single discussion links directly
+     * to the thread, multiple discussions aggregate into one forum-overview item.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @param int $since Timestamp to look for replies after
+     * @param string $viewlabel Localised label for the view link
+     * @return array|null Template item or null if there are no new replies
+     */
+    private static function build_new_reply_item(int $userid, int $courseid, int $since, string $viewlabel): ?array {
+        global $DB, $CFG;
+
+        // Discussions the user started that have new replies.
+        $sql = "SELECT fd.id, fd.name,
+                       COUNT(fp_reply.id) AS replycount
+                  FROM {forum_discussions} fd
+                  JOIN {forum} f ON f.id = fd.forum
+                  JOIN {forum_posts} fp_reply ON fp_reply.discussion = fd.id
+                                             AND fp_reply.parent > 0
+                                             AND fp_reply.created >= :since
+                                             AND fp_reply.userid <> :userid2
+                 WHERE f.course = :courseid
+                   AND fd.userid = :userid
+              GROUP BY fd.id, fd.name
+              ORDER BY MAX(fp_reply.created) DESC";
+
+        $newreplies = $DB->get_records_sql($sql, [
+            'courseid' => $courseid,
+            'userid' => $userid,
+            'userid2' => $userid,
+            'since' => $since,
+        ]);
+
+        if (empty($newreplies)) {
+            return null;
+        }
+
+        $count = count($newreplies);
+        if ($count === 1) {
+            // Single discussion: link directly to that thread.
+            $disc = reset($newreplies);
+            return [
+                'is_new_reply' => true,
+                'is_open_question' => false,
+                'title' => get_string('forum_stats_relevant_new_reply', 'block_nudger'),
+                'subtitle' => get_string('forum_stats_relevant_new_reply_detail', 'block_nudger', [
+                    'name' => $disc->name,
+                    'count' => $disc->replycount,
+                ]),
+                'url' => $CFG->wwwroot . '/mod/forum/discuss.php?d=' . $disc->id,
+                'view_label' => $viewlabel,
+            ];
+        }
+
+        // Multiple discussions: aggregate into one item, link to forum overview.
+        $totalreplies = array_sum(array_column((array)$newreplies, 'replycount'));
+        return [
+            'is_new_reply' => true,
+            'is_open_question' => false,
+            'title' => get_string('forum_stats_relevant_new_reply', 'block_nudger'),
+            'subtitle' => get_string('forum_stats_relevant_new_reply_summary', 'block_nudger', [
+                'discussions' => $count,
+                'replies' => $totalreplies,
+            ]),
+            'url' => self::get_course_forum_url($courseid),
+            'view_label' => $viewlabel,
+        ];
+    }
+
+    /**
+     * Build the "open questions" item: aggregated count of unanswered
+     * discussions the user started.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @param string $viewlabel Localised label for the view link
+     * @return array|null Template item or null if there are no open questions
+     */
+    private static function build_open_question_item(int $userid, int $courseid, string $viewlabel): ?array {
         global $DB;
 
-        $sql = "SELECT COUNT(*)
-                  FROM {logstore_standard_log} l
-                 WHERE l.courseid = :courseid
-                   AND l.component = :component
-                   AND l.action = :action
-                   AND l.target IN (:targetpost, :targetdiscussion)
-                   AND l.timecreated >= :since
-                   AND EXISTS (
+        $sql = "SELECT COUNT(fd.id)
+                  FROM {forum_discussions} fd
+                  JOIN {forum} f ON f.id = fd.forum
+                 WHERE f.course = :courseid
+                   AND fd.userid = :userid
+                   AND NOT EXISTS (
                         SELECT 1
-                          FROM {role_assignments} ra
-                          JOIN {role} r ON r.id = ra.roleid
-                         WHERE ra.userid = l.userid
-                           AND ra.contextid = :contextid
-                           AND r.shortname = :rolename
+                          FROM {forum_posts} fp_reply
+                         WHERE fp_reply.discussion = fd.id
+                           AND fp_reply.parent > 0
+                       )";
+
+        $opencount = (int)$DB->count_records_sql($sql, [
+            'courseid' => $courseid,
+            'userid' => $userid,
+        ]);
+
+        if ($opencount <= 0) {
+            return null;
+        }
+
+        return [
+            'is_new_reply' => false,
+            'is_open_question' => true,
+            'title' => get_string('forum_stats_relevant_open_question', 'block_nudger'),
+            'subtitle' => get_string(
+                'forum_stats_relevant_open_question_count',
+                'block_nudger',
+                $opencount
+            ),
+            'url' => self::get_course_forum_url($courseid),
+            'view_label' => $viewlabel,
+        ];
+    }
+
+    /**
+     * Count unanswered discussions started by the user.
+     *
+     * @param int $userid
+     * @param int $courseid
+     * @return int
+     */
+    private static function count_user_unanswered(int $userid, int $courseid): int {
+        global $DB;
+
+        if ($courseid <= 0 || $userid <= 0) {
+            return 0;
+        }
+
+        $sql = "SELECT COUNT(fd.id)
+                  FROM {forum_discussions} fd
+                  JOIN {forum} f ON f.id = fd.forum
+                 WHERE f.course = :courseid
+                   AND fd.userid = :userid
+                   AND NOT EXISTS (
+                        SELECT 1
+                          FROM {forum_posts} fp_reply
+                         WHERE fp_reply.discussion = fd.id
+                           AND fp_reply.parent > 0
                        )";
 
         return (int)$DB->count_records_sql($sql, [
             'courseid' => $courseid,
-            'component' => 'mod_forum',
-            'action' => 'viewed',
-            'targetpost' => 'post',
-            'targetdiscussion' => 'discussion',
-            'since' => $since,
-            'contextid' => $contextid,
-            'rolename' => self::STUDENT_ROLE_SHORTNAME,
+            'userid' => $userid,
         ]);
     }
 
@@ -347,31 +491,6 @@ class forum_stats extends nudge {
         }
 
         return (float)$avg;
-    }
-
-    // Note: format_trigger_date() is inherited from parent::nudge.
-
-    /**
-     * Format a short update duration string.
-     *
-     * @param int $timecreated
-     * @return string
-     */
-    private static function format_update_date(int $timecreated): string {
-        $diffseconds = max(0, time() - $timecreated);
-        $minutes = (int)floor($diffseconds / MINSECS);
-
-        if ($minutes < 60) {
-            return get_string('time_minute_short', 'block_nudger', $minutes);
-        }
-
-        $hours = (int)floor($diffseconds / HOURSECS);
-        if ($hours < 24) {
-            return get_string('time_hour_short', 'block_nudger', $hours);
-        }
-
-        $days = (int)floor($diffseconds / DAYSECS);
-        return get_string('time_day_short', 'block_nudger', $days);
     }
 
     /**

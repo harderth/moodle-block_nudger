@@ -24,7 +24,7 @@ use block_nudger\trigger\early_questions;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\early_questions
  */
@@ -105,7 +105,6 @@ final class early_questions_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\early_questions::check
      */
     public function test_check_returns_false_when_user_has_forum_posts(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

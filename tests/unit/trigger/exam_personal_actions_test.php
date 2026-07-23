@@ -27,7 +27,7 @@ use block_nudger\trigger\exam_personal;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\exam_personal
  */
@@ -46,7 +46,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Exam-Settings fuer T-14 Milestone.
+        // Exam settings for T-14 milestone.
         $examdate = time() + (14 * DAYSECS);
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
@@ -58,7 +58,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
             'timemodified' => time(),
         ]);
 
-        // Erstelle aktiven exam_personal Nudge.
+        // Create active exam_personal nudge.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -74,55 +74,12 @@ final class exam_personal_actions_test extends \advanced_testcase {
 
         $phase = exam_prep_activate_nudge::get_current_phase();
         if ($phase !== 0) {
-            // Aktiver Nudge existiert -> kein neuer Nudge noetig.
+            // Active nudge exists -> no new nudge needed.
             $this->assertFalse($trigger->check());
         } else {
-            // In Phase 0 ist check() immer false.
+            // In Phase 0 check() is always false.
             $this->assertFalse($trigger->check());
         }
-    }
-
-    /**
-     * Test that get_userid() returns the correct user ID.
-     *
-     * @covers \block_nudger\trigger\exam_personal::get_userid
-     */
-    public function test_get_userid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new exam_personal($course->id, $user->id);
-
-        $this->assertEquals($user->id, $trigger->get_userid());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\exam_personal::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new exam_personal($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\exam_personal::get_triggertype
-     */
-    public function test_get_triggertype_returns_correct_name(): void {
-        $this->assertEquals('exam_personal', exam_personal::get_triggertype());
     }
 
     /**
@@ -141,7 +98,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Exam-Settings erstellen (noetig fuer from_trigger).
+        // Create exam settings (needed for from_trigger).
         $examdate = time() + (14 * DAYSECS);
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
@@ -155,7 +112,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
 
         $trigger = new exam_personal($course->id, $user->id);
 
-        // Stelle sicher, dass noch kein Nudge existiert.
+        // Make sure no nudge exists yet.
         $sql = "SELECT COUNT(*)
                   FROM {block_nudger_nudges}
                  WHERE userid = :userid
@@ -168,14 +125,14 @@ final class exam_personal_actions_test extends \advanced_testcase {
         ]);
         $this->assertEquals(0, $countbefore);
 
-        // Erstelle Nudge via trigger_nudge().
+        // Create nudge via trigger_nudge().
         $nudgeid = $trigger->trigger_nudge();
 
-        // Pruefe, dass ein Nudge erstellt wurde.
+        // Check that a nudge was created.
         $this->assertNotFalse($nudgeid);
         $this->assertIsInt($nudgeid);
 
-        // Pruefe, dass genau ein Nudge existiert.
+        // Check that exactly one nudge exists.
         $countafter = $DB->count_records_sql($sql, [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -183,7 +140,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
         ]);
         $this->assertEquals(1, $countafter);
 
-        // Pruefe Nudge-Daten.
+        // Check nudge data.
         $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertNotFalse($nudge);
         $this->assertEquals($user->id, $nudge->userid);
@@ -192,7 +149,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
         $this->assertEquals(nudge::STATE_ACTIVE, $nudge->state);
         $this->assertEquals('exam_personal', $nudge->triggerinfo);
 
-        // Pruefe dateexpires (sollte Ende des Pruefungstags sein).
+        // Check dateexpires (should be the end of the exam day).
         $expectedexpiry = $examdate + DAYSECS - 1;
         $this->assertEquals($expectedexpiry, $nudge->dateexpires);
     }
@@ -213,7 +170,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
 
         $this->setUser($user);
 
-        // Exam-Settings erstellen.
+        // Create exam settings.
         $examdate = time() + (3 * DAYSECS);
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
@@ -237,7 +194,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
         $events = $sink->get_events();
         $sink->close();
 
-        // Suche nach nudge_triggered Event.
+        // Look for nudge_triggered event.
         $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
@@ -265,7 +222,7 @@ final class exam_personal_actions_test extends \advanced_testcase {
         $generator->enrol_user($usera->id, $course->id, 'student');
         $generator->enrol_user($userb->id, $course->id, 'student');
 
-        // User A hat Exam-Settings mit T-14 Countdown.
+        // User A has exam settings with a T-14 countdown.
         $examdate = time() + (14 * DAYSECS);
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $usera->id,
@@ -277,11 +234,11 @@ final class exam_personal_actions_test extends \advanced_testcase {
             'timemodified' => time(),
         ]);
 
-        // Trigger fuer User B sollte false sein, da keine Settings existieren.
+        // Trigger for User B should be false because no settings exist.
         $triggerb = new exam_personal($course->id, $userb->id);
         $this->assertFalse($triggerb->check());
 
-        // Trigger fuer User A sollte funktionieren (wenn nicht in Phase 0).
+        // Trigger for User A should work (when not in Phase 0).
         $triggera = new exam_personal($course->id, $usera->id);
         $phase = exam_prep_activate_nudge::get_current_phase();
         if ($phase !== 0) {

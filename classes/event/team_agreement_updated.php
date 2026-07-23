@@ -24,7 +24,7 @@ use core\event\base;
  * Event that fires when a team agreement is updated or dismissed.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class team_agreement_updated extends base {

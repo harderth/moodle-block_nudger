@@ -18,6 +18,7 @@ namespace block_nudger\external;
 
 defined('MOODLE_INTERNAL') || die();
 
+use block_nudger\local\group_resolver;
 use context_course;
 use external_api;
 use external_function_parameters;
@@ -30,7 +31,7 @@ require_once($CFG->libdir . '/externallib.php');
  * Webservice for fetching the current team agreement.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class read_team_agreement extends external_api {
@@ -61,9 +62,8 @@ class read_team_agreement extends external_api {
 
         $groupid = $groupcontext['groupid'];
 
-        // Load only the current user's agreement for this group.
+        // Load the shared agreement for this group.
         $agreement = $DB->get_record('block_nudger_team_agreements', [
-            'userid' => $USER->id,
             'groupid' => $groupid,
         ]);
         if (!$agreement) {
@@ -87,7 +87,7 @@ class read_team_agreement extends external_api {
 
         $members = self::get_group_members($groupid, $PAGE);
         $lastactivity = self::get_group_last_activity($contextcourseid, $groupid);
-        $lastactivitytext = self::format_activity_text($lastactivity);
+        $lastactivitytext = self::format_activity_text($lastactivity, $groupname);
         $loginmarker = isset($USER->currentlogin)
             ? (int)$USER->currentlogin
             : (int)($USER->lastlogin ?? 0);
@@ -96,18 +96,21 @@ class read_team_agreement extends external_api {
 
         $infocontext = self::get_info_context();
 
+        $lasteditedtext = self::format_last_edited_text($agreement);
+
         $payload = [
             'hasagreement' => true,
             'uniqid' => $groupid,
             'groupid' => $groupid,
             'groupname' => $groupname,
-            'goal' => $agreement->goal ?? '',
-            'responsibilities' => $agreement->responsibilities ?? '',
+            'notes' => $agreement->notes ?? '',
             'next_meeting_value' => $meetingvalue,
             'next_meeting_display' => $meetingdisplay,
             'next_meeting_suggestion' => self::get_next_meeting_suggestion(),
             'members' => $members,
-            'last_activity_text' => $lastactivitytext,
+            'team_activity_text' => $lastactivitytext,
+            'last_edited_text' => $lasteditedtext,
+            'visible_hint' => get_string('create_team_visible_hint', 'block_nudger'),
             'collapsed' => true,
             'loginmarker' => $loginmarker,
             'infocontext_json' => json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG),
@@ -142,21 +145,7 @@ class read_team_agreement extends external_api {
      * @return int|null
      */
     private static function get_current_group_id(int $courseid, int $userid): ?int {
-        global $DB;
-
-        $sql = "SELECT gm.groupid
-                  FROM {groups_members} gm
-                  JOIN {groups} g ON g.id = gm.groupid
-                 WHERE gm.userid = :userid
-                   AND g.courseid = :courseid
-                 ORDER BY gm.timeadded DESC";
-
-        $record = $DB->get_record_sql($sql, [
-            'userid' => $userid,
-            'courseid' => $courseid,
-        ], IGNORE_MULTIPLE);
-
-        return $record ? (int)$record->groupid : null;
+        return group_resolver::get_preferred_small_group_id($courseid, $userid);
     }
 
     /**
@@ -244,19 +233,72 @@ class read_team_agreement extends external_api {
     private static function get_latest_agreement_group(int $userid): ?\stdClass {
         global $DB;
 
-        // Find the user's own most recent agreement.
+        // Find the most recent agreement for any small group the user belongs to.
         $sql = "SELECT ta.groupid, ta.courseid
                   FROM {block_nudger_team_agreements} ta
-                 WHERE ta.userid = :userid
+                  JOIN {groups_members} gm ON gm.groupid = ta.groupid
+                 WHERE gm.userid = :userid
                    AND ta.status = :status
+                   AND (
+                       SELECT COUNT(*)
+                         FROM {groups_members} gm2
+                        WHERE gm2.groupid = ta.groupid
+                   ) <= :maxsize
                  ORDER BY ta.timemodified DESC";
 
         $record = $DB->get_record_sql($sql, [
             'userid' => $userid,
             'status' => 'saved',
+            'maxsize' => group_resolver::MAX_SMALL_GROUP,
         ], IGNORE_MULTIPLE);
 
         return $record ?: null;
+    }
+
+    /**
+     * Format last edited text from agreement record.
+     *
+     * @param \stdClass $agreement
+     * @return string
+     */
+    public static function format_last_edited_text(\stdClass $agreement): string {
+        global $DB;
+
+        $lasteditedby = (int)($agreement->last_edited_by ?? 0);
+        if ($lasteditedby <= 0) {
+            return '';
+        }
+
+        $user = $DB->get_record('user', ['id' => $lasteditedby], 'id,firstname,lastname');
+        if (!$user) {
+            return '';
+        }
+
+        $fullname = fullname($user);
+        $now = time();
+        $diff = max(0, $now - (int)$agreement->timemodified);
+        $minutes = (int)floor($diff / 60);
+        $hours = (int)floor($diff / 3600);
+        $days = (int)floor($diff / DAYSECS);
+
+        if ($minutes < 60) {
+            $value = max(1, $minutes);
+            $key = ($value == 1) ? 'time_minute_singular' : 'time_minute_plural';
+            $timestr = get_string($key, 'block_nudger', $value);
+        } else if ($hours < 24) {
+            $value = max(1, $hours);
+            $key = ($value == 1) ? 'time_hour_singular' : 'time_hour_plural';
+            $timestr = get_string($key, 'block_nudger', $value);
+        } else {
+            $value = max(1, $days);
+            $key = ($value == 1) ? 'time_day_singular' : 'time_day_plural';
+            $timestr = get_string($key, 'block_nudger', $value);
+        }
+
+        return get_string('create_team_last_edited', 'block_nudger', (object)[
+            'name' => $fullname,
+            'time' => $timestr,
+        ]);
     }
 
     /**
@@ -350,12 +392,15 @@ class read_team_agreement extends external_api {
             return ['', ''];
         }
 
-        $timestamp = strtotime($raw);
+        // Normalize datetime-local format (2026-03-15T14:30 → 2026-03-15 14:30).
+        $normalized = str_replace('T', ' ', $raw);
+        $timestamp = strtotime($normalized);
         if (!$timestamp) {
             return ['', $raw];
         }
 
-        $value = userdate($timestamp, '%Y-%m-%dT%H:%M');
+        // Use date() instead of userdate() — datetime-local inputs require zero-padded ISO format.
+        $value = date('Y-m-d\TH:i', $timestamp);
         $display = self::format_meeting_display($timestamp);
 
         return [$value, $display];
@@ -389,15 +434,12 @@ class read_team_agreement extends external_api {
      * Format activity text for the UI.
      *
      * @param int|null $lastactivity
+     * @param string $groupname
      * @return string
      */
-    private static function format_activity_text(?int $lastactivity): string {
+    private static function format_activity_text(?int $lastactivity, string $groupname): string {
         if (empty($lastactivity)) {
-            return get_string(
-                'create_team_last_activity',
-                'block_nudger',
-                get_string('create_team_no_activity', 'block_nudger')
-            );
+            return get_string('team_activity_status_none', 'block_nudger', $groupname);
         }
 
         $now = time();
@@ -421,6 +463,9 @@ class read_team_agreement extends external_api {
         }
 
         $ago = get_string('time_ago_short', 'block_nudger', $timestr);
-        return get_string('create_team_last_activity', 'block_nudger', $ago);
+        return get_string('team_activity_status', 'block_nudger', (object)[
+            'groupname' => $groupname,
+            'timeago' => $ago,
+        ]);
     }
 }

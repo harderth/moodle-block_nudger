@@ -24,7 +24,7 @@ use block_nudger\trigger\course_viewed;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\course_viewed
  */
@@ -37,8 +37,6 @@ final class course_viewed_check_test extends \advanced_testcase {
      * @return \stdClass The created course module
      */
     private function create_resource(int $courseid, ?int $timemodified = null): \stdClass {
-        global $DB;
-
         $generator = $this->getDataGenerator();
         if ($timemodified === null) {
             $timemodified = time();
@@ -165,7 +163,6 @@ final class course_viewed_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\course_viewed::check
      */
     public function test_check_returns_false_without_new_materials(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -197,7 +194,6 @@ final class course_viewed_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\course_viewed::check
      */
     public function test_check_returns_true_with_new_materials(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -212,7 +208,7 @@ final class course_viewed_check_test extends \advanced_testcase {
 
         // Create a new resource within the 48h window and after user's last access.
         $onehourago = time() - HOURSECS;
-        $cm = $this->create_resource($course->id, $onehourago);
+        $this->create_resource($course->id, $onehourago);
 
         $trigger = new course_viewed($course->id, $user->id);
 
@@ -232,7 +228,6 @@ final class course_viewed_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\course_viewed::check
      */
     public function test_check_returns_false_when_user_never_accessed_course(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -261,7 +256,6 @@ final class course_viewed_check_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\course_viewed::check
      */
     public function test_check_returns_false_when_user_recently_active(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();

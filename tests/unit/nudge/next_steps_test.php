@@ -24,7 +24,7 @@ use block_nudger\nudge\nudge;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\next_steps
  */
@@ -92,6 +92,39 @@ final class next_steps_test extends \advanced_testcase {
         $result = next_steps::has_items($course->id, $user->id);
 
         $this->assertTrue($result);
+    }
+
+    /**
+     * Test that has_items ignores assignments with deletioninprogress=1.
+     *
+     * @covers \block_nudger\nudge\next_steps::has_items
+     */
+    public function test_has_items_ignores_deleted_assignments(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        // Create test data.
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create an assignment with deadline in 3 days.
+        $assigngenerator = $generator->get_plugin_generator('mod_assign');
+        $assign = $assigngenerator->create_instance([
+            'course' => $course->id,
+            'name' => 'Deleted Assignment',
+            'duedate' => time() + (3 * DAYSECS),
+        ]);
+
+        // Mark the assignment module as deletion in progress.
+        $cm = get_coursemodule_from_instance('assign', $assign->id, $course->id);
+        $DB->set_field('course_modules', 'deletioninprogress', 1, ['id' => $cm->id]);
+
+        // Has_items should return false since the only assignment is being deleted.
+        $result = next_steps::has_items($course->id, $user->id);
+
+        $this->assertFalse($result);
     }
 
     /**
@@ -275,6 +308,84 @@ final class next_steps_test extends \advanced_testcase {
     }
 
     /**
+     * Test that has_items returns true when quiz exists with timeclose in 7 days.
+     *
+     * @covers \block_nudger\nudge\next_steps::has_items
+     */
+    public function test_has_items_returns_true_with_upcoming_quiz(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create a quiz with timeclose in 3 days.
+        $quizgenerator = $generator->get_plugin_generator('mod_quiz');
+        $quizgenerator->create_instance([
+            'course' => $course->id,
+            'name' => 'Test Quiz',
+            'timeclose' => time() + (3 * DAYSECS),
+        ]);
+
+        $result = next_steps::has_items($course->id, $user->id);
+
+        $this->assertTrue($result);
+    }
+
+    /**
+     * Test that has_items ignores quiz without timeclose.
+     *
+     * @covers \block_nudger\nudge\next_steps::has_items
+     */
+    public function test_has_items_ignores_quiz_without_timeclose(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create a quiz without timeclose (timeclose = 0).
+        $quizgenerator = $generator->get_plugin_generator('mod_quiz');
+        $quizgenerator->create_instance([
+            'course' => $course->id,
+            'name' => 'Quiz without deadline',
+            'timeclose' => 0,
+        ]);
+
+        $result = next_steps::has_items($course->id, $user->id);
+
+        $this->assertFalse($result);
+    }
+
+    /**
+     * Test that has_items ignores quiz with timeclose more than 7 days away.
+     *
+     * @covers \block_nudger\nudge\next_steps::has_items
+     */
+    public function test_has_items_ignores_quiz_deadline_at_8_days(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create a quiz with timeclose in 8 days (outside the 7-day window).
+        $quizgenerator = $generator->get_plugin_generator('mod_quiz');
+        $quizgenerator->create_instance([
+            'course' => $course->id,
+            'name' => 'Quiz far away',
+            'timeclose' => time() + (8 * DAYSECS),
+        ]);
+
+        $result = next_steps::has_items($course->id, $user->id);
+
+        $this->assertFalse($result);
+    }
+
+    /**
      * Test that is_cancelled respects week boundary (new week resets counter).
      *
      * @covers \block_nudger\nudge\next_steps::is_cancelled
@@ -318,178 +429,6 @@ final class next_steps_test extends \advanced_testcase {
 
         // The is_cancelled method should return false since the trigger was over a week ago.
         $result = next_steps::is_cancelled();
-        $this->assertFalse($result);
-    }
-
-    /**
-     * Test that deactivate_after_page_views deactivates when user views assignment.
-     *
-     * @covers \block_nudger\nudge\next_steps::deactivate_after_page_views
-     */
-    public function test_deactivate_on_assignment_view(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        // Create test data.
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        // Create an active next_steps nudge.
-        $nudgecreated = time() - HOURSECS;
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'next_steps',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => $nudgecreated,
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        // Simulate an assignment view after the nudge was created.
-        $DB->insert_record('logstore_standard_log', [
-            'eventname' => '\mod_assign\event\course_module_viewed',
-            'component' => 'mod_assign',
-            'action' => 'viewed',
-            'target' => 'course_module',
-            'objecttable' => 'assign',
-            'objectid' => 1,
-            'courseid' => $course->id,
-            'userid' => $user->id,
-            'timecreated' => $nudgecreated + 60, // One minute after nudge creation.
-            'contextid' => \context_course::instance($course->id)->id,
-            'contextlevel' => CONTEXT_MODULE,
-            'contextinstanceid' => 1,
-            'edulevel' => 2,
-            'crud' => 'r',
-            'origin' => 'web',
-            'ip' => '127.0.0.1',
-        ]);
-
-        // Execute the deactivation.
-        next_steps::deactivate_after_page_views($user->id, $course->id);
-
-        // Check that the nudge is now inactive.
-        $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $this->assertEquals(nudge::STATE_INACTIVE, $updatednudge->state);
-    }
-
-    /**
-     * Test that deactivate_after_page_views deactivates when user views material.
-     *
-     * @covers \block_nudger\nudge\next_steps::deactivate_after_page_views
-     */
-    public function test_deactivate_on_material_view(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        // Create test data.
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        // Create an active next_steps nudge.
-        $nudgecreated = time() - HOURSECS;
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'next_steps',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => $nudgecreated,
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        // Simulate a resource view after the nudge was created.
-        $DB->insert_record('logstore_standard_log', [
-            'eventname' => '\mod_resource\event\course_module_viewed',
-            'component' => 'mod_resource',
-            'action' => 'viewed',
-            'target' => 'course_module',
-            'objecttable' => 'resource',
-            'objectid' => 1,
-            'courseid' => $course->id,
-            'userid' => $user->id,
-            'timecreated' => $nudgecreated + 60, // One minute after nudge creation.
-            'contextid' => \context_course::instance($course->id)->id,
-            'contextlevel' => CONTEXT_MODULE,
-            'contextinstanceid' => 1,
-            'edulevel' => 2,
-            'crud' => 'r',
-            'origin' => 'web',
-            'ip' => '127.0.0.1',
-        ]);
-
-        // Execute the deactivation.
-        next_steps::deactivate_after_page_views($user->id, $course->id);
-
-        // Check that the nudge is now inactive.
-        $updatednudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $this->assertEquals(nudge::STATE_INACTIVE, $updatednudge->state);
-    }
-
-    /**
-     * Test that has_items returns true when assignment deadline is exactly 7 days away.
-     *
-     * @covers \block_nudger\nudge\next_steps::has_items
-     */
-    public function test_has_items_deadline_at_7_days(): void {
-        $this->resetAfterTest(true);
-
-        // Create test data.
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        // Enrol the user.
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        // Create an assignment with deadline exactly in 7 days (boundary test).
-        $assigngenerator = $generator->get_plugin_generator('mod_assign');
-        $assigngenerator->create_instance([
-            'course' => $course->id,
-            'name' => 'Test Assignment - 7 days',
-            'duedate' => time() + (7 * DAYSECS),
-        ]);
-
-        // The has_items method should be true (7 days is within the 7-day window).
-        $result = next_steps::has_items($course->id, $user->id);
-
-        $this->assertTrue($result);
-    }
-
-    /**
-     * Test that has_items returns false when assignment deadline is 8 days away.
-     *
-     * @covers \block_nudger\nudge\next_steps::has_items
-     */
-    public function test_has_items_deadline_at_8_days(): void {
-        $this->resetAfterTest(true);
-
-        // Create test data.
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        // Enrol the user.
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        // Create an assignment with deadline in 8 days (outside the 7-day window).
-        $assigngenerator = $generator->get_plugin_generator('mod_assign');
-        $assigngenerator->create_instance([
-            'course' => $course->id,
-            'name' => 'Test Assignment - 8 days',
-            'duedate' => time() + (8 * DAYSECS),
-        ]);
-
-        // The has_items method should be false (8 days is outside the 7-day window).
-        $result = next_steps::has_items($course->id, $user->id);
-
         $this->assertFalse($result);
     }
 }

@@ -7,8 +7,6 @@ planning.md
 STRUCTURE.md
 /data
 block_nudger.md
-/cli
 /docs
-2026-02-11_code-review-checklist.md
-2026-02-11_code-review.md
-local-ci.sh
+/bugs
+/local-ci.sh

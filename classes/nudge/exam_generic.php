@@ -26,19 +26,10 @@ use stdClass;
  * an exam date by week 12. Shows progress and generic tips without countdown.
  *
  * @package    block_nudger
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_generic extends nudge {
-    /**
-     * Returns the nudge type identifier.
-     *
-     * @return string Nudge type
-     */
-    public static function get_nudgetype(): string {
-        return 'exam_generic';
-    }
-
     /**
      * Checks if the nudge should be cancelled based on frequency limits.
      *
@@ -72,7 +63,7 @@ class exam_generic extends nudge {
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null; // No expiration.
+        $nudge->dateexpires = $now + (7 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $trigger->get_userid();
         $nudge->timecreated = $now;
@@ -108,8 +99,6 @@ class exam_generic extends nudge {
             'title' => get_string('exam_generic_title', 'block_nudger'),
             'icon' => "\xF0\x9F\x93\x9A", // Books emoji.
             'triggerdate' => $triggerdate,
-            'has_no_exam_date' => true,
-            'warning_text' => get_string('exam_generic_warning', 'block_nudger'),
             'progress' => $progress,
             'progress_text' => get_string('exam_generic_progress_text', 'block_nudger', (object) $progress),
             'recommended_steps' => $recommendedsteps,
@@ -120,8 +109,18 @@ class exam_generic extends nudge {
                 'icon' => '💡',
                 'header' => get_string('exam_generic_tip_title', 'block_nudger'),
                 'content' => $generictip,
+                'collapsible' => true,
             ],
         ];
+
+        // Add motivation text for late phase.
+        if ($phase === 'late') {
+            $nudgecontext['motivation_t3'] = get_string(
+                'exam_personal_motivation_t3',
+                'block_nudger',
+                (object) $progress
+            );
+        }
 
         $infocontext = self::get_info_context();
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);

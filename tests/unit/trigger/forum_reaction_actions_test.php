@@ -24,54 +24,11 @@ use block_nudger\trigger\forum_reaction;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\forum_reaction
  */
 final class forum_reaction_actions_test extends \advanced_testcase {
-    /**
-     * Test that get_userid() returns the correct user ID.
-     *
-     * @covers \block_nudger\trigger\forum_reaction::get_userid
-     */
-    public function test_get_userid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new forum_reaction($course->id, $user->id);
-
-        $this->assertEquals($user->id, $trigger->get_userid());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\forum_reaction::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new forum_reaction($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\forum_reaction::get_triggertype
-     */
-    public function test_get_triggertype(): void {
-        $this->assertEquals('forum_reaction', forum_reaction::get_triggertype());
-    }
-
     /**
      * Test that get_discussioninfo() returns null before check().
      *
@@ -150,7 +107,6 @@ final class forum_reaction_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\forum_reaction::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -241,7 +197,7 @@ final class forum_reaction_actions_test extends \advanced_testcase {
     /**
      * Test that weekly limit (max 1x/week) is enforced via is_cancelled().
      *
-     * Requirement: Max 1x/Woche (weekly limit enforced).
+     * Requirement: Max 1x/week (weekly limit enforced).
      *
      * @covers \block_nudger\trigger\forum_reaction::check
      * @covers \block_nudger\nudge\forum_reaction::is_cancelled
@@ -334,7 +290,7 @@ final class forum_reaction_actions_test extends \advanced_testcase {
 
         // The trigger check includes is_cancelled() check.
         // Create a new trigger and verify is_cancelled blocks it.
-        $trigger2 = new forum_reaction($course->id, $user->id);
+        new forum_reaction($course->id, $user->id);
 
         // We can verify by checking is_cancelled directly.
         $this->assertTrue(

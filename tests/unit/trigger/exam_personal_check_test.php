@@ -28,7 +28,7 @@ use block_nudger\trigger\exam_personal;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\exam_personal
  */
@@ -71,23 +71,23 @@ final class exam_personal_check_test extends \advanced_testcase {
         $user = $generator->create_user();
         $course = $generator->create_course();
 
-        // Trigger mit ungueltigem courseid (0).
+        // Trigger with invalid courseid (0).
         $trigger = new exam_personal(0, $user->id);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit negativem courseid.
+        // Trigger with negative courseid.
         $trigger = new exam_personal(-1, $user->id);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit ungueltigem userid (0).
+        // Trigger with invalid userid (0).
         $trigger = new exam_personal($course->id, 0);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit negativem userid.
+        // Trigger with negative userid.
         $trigger = new exam_personal($course->id, -1);
         $this->assertFalse($trigger->check());
 
-        // Trigger mit beiden IDs ungueltig.
+        // Trigger with both IDs invalid.
         $trigger = new exam_personal(0, 0);
         $this->assertFalse($trigger->check());
 
@@ -108,7 +108,7 @@ final class exam_personal_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Keine Exam-Settings vorhanden.
+        // No exam settings present.
         $trigger = new exam_personal($course->id, $user->id);
         $this->assertFalse($trigger->check());
     }
@@ -127,11 +127,11 @@ final class exam_personal_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Exam-Settings ohne exam_date erstellen.
+        // Create exam settings without exam_date.
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
             'courseid' => $course->id,
-            'exam_date' => null, // Kein Datum gesetzt.
+            'exam_date' => null, // No date set.
             'exam_type' => 'klausur',
             'usermodified' => $user->id,
             'timecreated' => time(),
@@ -160,7 +160,7 @@ final class exam_personal_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Exam-Settings with T-14 milestone (14 days before exam).
+        // Exam settings with T-14 milestone (14 days before exam).
         $examdate = time() + (14 * DAYSECS);
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
@@ -456,7 +456,7 @@ final class exam_personal_check_test extends \advanced_testcase {
             '1 day should be below T-3 window'
         );
 
-        // Test 0 Tage (Pruefungstag).
+        // Test 0 days (exam day).
         $DB->update_record('block_nudger_exam_settings', [
             'id' => $settingsid,
             'exam_date' => time(),
@@ -481,7 +481,7 @@ final class exam_personal_check_test extends \advanced_testcase {
         $course = $generator->create_course();
         $generator->enrol_user($user->id, $course->id, 'student');
 
-        // Exam-Datum in der Vergangenheit.
+        // Exam date in the past.
         $examdatepast = time() - (5 * DAYSECS);
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,

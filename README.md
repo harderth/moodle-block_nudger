@@ -1,112 +1,141 @@
-# Block Nudger
+[![Moodle](https://img.shields.io/badge/Moodle-4.1+-orange)](https://moodle.org)
+[![PHP](https://img.shields.io/badge/PHP-8.1+-blue)](https://php.net)
+[![License](https://img.shields.io/badge/License-GPL%20v3-green)](https://www.gnu.org/licenses/gpl-3.0)
+[![Release](https://img.shields.io/badge/Release-0.0.34-blue)]()
+[![Status](https://img.shields.io/badge/Status-Beta-orange)]()
 
-**Ein Moodle-Plugin für personalisierte Lernhinweise**
+# Context-aware nudges for Moodle
 
-Block Nudger ist ein Hinweissystem, das Studierende durch kontextbezogene Nudges beim Lernen unterstützt. Das Plugin wird als Block in der Seitenleiste eines Moodle-Kurses eingebunden und zeigt automatisch relevante Hinweise basierend auf dem individuellen Lernverhalten an - beispielsweise nach längerer Abwesenheit, vor Prüfungen oder bei Gruppenaktivitäten.
+Block Nudger (`block_nudger`) is a Moodle block that gives students context-aware nudges based on their behaviour in a course. The nudges appear in the course sidebar automatically, for example after a longer absence, before an exam, or during group work.
+
+---
+
+## Research foundation
+
+The nudges in Block Nudger are based on empirical research. They implement
+requirements from a mixed-methods study of STEM students, which found that many
+students struggle to manage their own learning, procrastinate, and avoid asking
+for help in public forums for fear of looking incompetent. Generic
+learning-analytics tools rarely address these specific gaps, so the plugin's
+nudge types, triggers, and timing target exactly those behavioural and
+psychological barriers.
+
+For the study these nudges are based on, including its methodology and detailed
+findings, see:
+
+> Thorleif Harder, Monique Janneck, and Amir Madany Mamlouk. 2026. Understanding
+> and Supporting STEM Students Through Digital Nudging: Evidence-Based
+> Requirements for Learning Analytics Interventions. In *Proceedings of the
+> LAK26: 16th International Learning Analytics and Knowledge Conference (LAK '26)*.
+> ACM, pages 171-181. https://doi.org/10.1145/3785022.3785045
 
 ---
 
 ## Features
 
-### Nudge-Kategorien
+### Nudge categories
 
-| Kategorie | Nudges | Beschreibung |
-|-----------|--------|--------------|
-| **Selbststudium** | Welcome Back, Next Steps | Überblick nach Abwesenheit, anstehende Aufgaben |
-| **Gruppenarbeit** | Create Team, Group Activity Reminder | Team-Absprachen, Aktivitäts-Erinnerungen |
-| **Prüfungsvorbereitung** | Exam Prep Activate, Exam Personal, Exam Generic | Countdown, Fortschritt, Materialempfehlungen |
-| **Soziale Unterstützung** | Forum Stats, Forum Activity, Forum Reaction | Forum-Statistiken, Partizipations-Ermutigung |
-| **Lehrenden-Interaktion** | Early Questions, Lecture Active | Fragen stellen, Dozenten-Aktivität |
+| Category | Nudges | Description |
+|----------|--------|-------------|
+| **Self-study** | Welcome Back, Next Steps | Overview after an absence, upcoming tasks |
+| **Group work** | Create Team, Group Activity Reminder | Team agreements, activity reminders |
+| **Exam preparation** | Exam Prep Activate, Exam Personal, Exam Generic | Countdown, progress, material recommendations |
+| **Social support** | Forum Stats, Forum Activity, Forum Reaction | Forum statistics, encouragement to participate |
+| **Teacher interaction** | Early Questions, Lecture Active | Asking questions, lecturer activity |
 
-### Kernfunktionen
+### Core functionality
 
-- **Automatische Auslösung**: Nudges erscheinen basierend auf Nutzerverhalten, Zeitpunkten und Semesterwochen
-- **Priorisierung**: Maximal 2 Nudges gleichzeitig, sortiert nach Dringlichkeit (kritisch > hoch > normal)
-- **Persönliche Team-Notizen**: Private Dokumentation von Gruppenzielen und Verantwortlichkeiten (nur für Nutzer selbst sichtbar)
-- **Transparenz**: Info-Button bei jedem Nudge erklärt verwendete Daten und Zweck
-- **Historie**: Alle vergangenen Hinweise bleiben einsehbar mit Zeitstempel
-- **Anti-Spam**: Frequenz-Limits verhindern zu häufige Anzeige (z.B. Forum-Nudges: 48h Pause zwischen verschiedenen Typen)
+- **Automatic triggering**: Nudges appear based on user behaviour, timing, and semester weeks
+- **Prioritisation**: At most 2 nudges at a time, sorted by urgency (critical > high > normal)
+- **Personal team notes**: Private documentation of group meetings and notes (visible only to the user)
+- **Settings modal**: Toggles to enable/disable nudge types and manage hidden nudges
+- **Transparency**: An info button on every nudge explains the data used and its purpose
+- **Anti-spam**: Frequency limits prevent overly frequent display (forum cooldown: 48h, global cooldown: 72h after dismissal)
 
 ---
 
-## Nudge-Übersicht
+## Nudge overview
+
+![Overview of all Block Nudger nudges and block states as shown in the course sidebar](Overview-Nudges.png)
+
+The figure shows every nudge as students see it in the course sidebar, together with the block's own states. The top row is the block frame itself. It contains the "About this system" panel behind the info button, the empty state before any nudge applies, and the settings with the on/off toggle. The two rows below show the twelve nudge types described in this section, from Welcome Back and the task overview to the team, forum, exam, and question nudges.
 
 ### 1. Welcome Back
-Begrüßt Studierende nach ≥5 Tagen Inaktivität und zeigt neue, ungeöffnete Materialien seit letztem Kursbesuch.
+Greets students after ≥5 days of inactivity and shows new materials, forum posts, and the next due task with a segmented progress bar. Includes a detail view for materials and forum posts.
 
-**Trigger:** Nach ≥5 Tagen Inaktivität + ≥1 neues, ungeöffnetes Material | Max. 2x/Woche
+**Trigger:** After ≥5 days of inactivity + ≥1 new, unopened material | Max. 2×/week
 
 ### 2. Next Steps
-Zeigt nach längerer Inaktivität den Semesterfortschritt und priorisierte anstehende Aufgaben (nächste 7 Tage).
+After a longer period of inactivity, shows the semester progress bar, the next task, and new material with checkboxes and direct links.
 
-**Trigger:** Nach ≥10 Tagen Inaktivität + Deadline ≤7 Tage + Nudge 1 nicht aktiv | Max. 1x/Woche
+**Trigger:** After >10 days of inactivity + deadline ≤7 days + nudge 1 not active | Max. 1×/week
 
 ### 3. Create Team
-Erscheint beim Gruppenbeitritt mit einem Template für persönliche Team-Notizen (Ziel, Verantwortlichkeiten, nächstes Treffen).
+Appears when joining a group, with a form for the next meeting (date/time) and shared notes.
 
-**Trigger:** Beim Beitritt zur Gruppe | 1x pro Nutzer pro Gruppe
+**Trigger:** When joining a group | Once per user per group
 
 ### 4. Group Activity Reminder
-Erinnert die Gruppe nach längerer Inaktivität an ein kurzes Check-in mit strukturierten Fragen.
+After a longer period of inactivity, reminds the group to do a short check-in, with check-in questions and a direct link to the course forum.
 
-**Trigger:** Nach ≥7 Tagen ohne Gruppenaktivität | Max. 1x/Woche pro Gruppe
+**Trigger:** After ≥7 days without group activity | Max. 1×/week per group
 
 ### 5.0 Exam Prep Activate
-Fordert stufenweise zur Eingabe des Prüfungsdatums und -typs auf (Phase 1: sanft, Phase 2a/b: dringend).
+Prompts step by step to enter the exam date and type (phase 1: gentle, phase 2a/b: urgent). From week 12 (phase 0), falls back to Exam Generic.
 
-**Trigger:** Woche 1-6: 1x/Woche | Woche 7-9: 1x/Woche mit Warnung | Woche 10-11: Max. 1x/Tag
+**Trigger:** Weeks 1–6: 1×/week | Weeks 7–9: 1×/week with warning | Weeks 10–11: Max. 1×/day | Week 12+: fallback to 5.2
 
 ### 5.1 Exam Personal
-Zeigt zu zwei Meilensteinen (T-14 und T-3) vor der Prüfung Countdown, Fortschrittsbalken und typ-spezifische Tipps.
+At two milestones (T-14 and T-3) before the exam, shows countdown banners (orange/red), a progress bar, recommended steps, open tasks with a deadline badge, and a collapsible tip box.
 
-**Trigger:** 14 Tage und 3 Tage vor hinterlegtem Prüfungsdatum
+**Trigger:** 14 days and 3 days before the stored exam date
 
 ### 5.2 Exam Generic
-Fallback ab Woche 12 für Studierende ohne Prüfungsdatum mit allgemeinen Empfehlungen (T-14/T-3 vor Semesterende).
+Fallback from week 12 for students without an exam date. Progress bar, recommended steps, open tasks, and a collapsible generic tip box. No countdown banner.
 
-**Trigger:** Ab Woche 12 wenn kein Datum hinterlegt | Aktualisiert nach jedem Login
+**Trigger:** From week 12 when no date is stored | Updated after each login
 
 ### 6. Forum Stats
-Aggregierte, anonymisierte Forum-Statistiken (Lesende, Fragen, Antworten, durchschn. Antwortzeit).
+Aggregated, anonymised forum statistics (readers, questions, answers, average response time).
 
-**Trigger:** Forum aktiv (≥3 Posts/Woche) + (≥14 Tage seit letzter Anzeige oder ≥3 Views ohne Post)
+**Trigger:** Forum active (≥3 posts/week) + (≥14 days since last display or ≥3 views without a post)
 
 ### 7. Forum Activity
-Ermutigt "stille Leser" aus dem Top-Quartil zur aktiven Teilnahme nach längerer Pause.
+Encourages "silent readers" from the top quartile to participate actively after a longer break.
 
-**Trigger:** Ab Woche 6: Top-Quartil Forum-Viewer + 0 Posts + letzte Interaktion ≥7 Tage | 1x/Semester
+**Trigger:** From week 6: top-quartile forum viewer + 0 posts + last interaction ≥7 days | 1×/semester
 
 ### 8. Forum Reaction
-Erscheint nach mehrfachem Lesen derselben unbeantworteten Frage mit Einstiegspunkten für eine Antwort.
+Appears after reading the same unanswered question multiple times, offering entry points for an answer.
 
-**Trigger:** ≥3 Views derselben Frage in 24h + 0 eigener Beitrag + Frage hat < 3 Antworten | Max. 1x/Woche
+**Trigger:** ≥3 views of the same question within 24h + 0 own posts + question has < 3 answers | Max. 1×/week
 
 ### 9. Early Questions
-Ermutigt in zwei Semesterphasen zum frühzeitigen Fragenstellen mit konkreten Vorteilen.
+Encourages asking questions early during two semester phases, with concrete benefits.
 
-**Trigger:** Semesterwoche 4 oder 9 + 0 Forum-Posts im Kurs | 2x/Semester
+**Trigger:** Semester week 4 or 9 + 0 forum posts in the course | 2×/semester
 
 ### 10. Lecture Active
-Signalisiert, wenn der Dozent kürzlich im Forum aktiv war und ermutigt zum Fragenstellen.
+Signals when the lecturer has recently been active in the forum and encourages asking questions.
 
-**Trigger:** Teacher-Post + Student-Login innerhalb 24h (erste Session) | Max. 2x/Woche
+**Trigger:** Teacher post + student login within 24h (first session) | Max. 2×/week
 
 ---
 
 ## Installation
 
-### Voraussetzungen
+### Requirements
 
-- Moodle 4.0.5+
+- Moodle 4.1+
 - PHP 8.1+
 
-### Via ZIP-Upload
+### Via ZIP upload
 
-1. Als Admin einloggen
-2. *Website-Administration > Plugins > Plugins installieren*
-3. ZIP-Datei hochladen und Installation abschließen
+1. Log in as an administrator
+2. *Site administration > Plugins > Install plugins*
+3. Upload the ZIP file and complete the installation
 
-### Manuell
+### Manually
 
 ```bash
 cd /path/to/moodle/blocks
@@ -114,75 +143,110 @@ git clone <repository-url> nudger
 php admin/cli/upgrade.php
 ```
 
-### Block aktivieren
+### Enable the block
 
-Kurs öffnen → Bearbeiten einschalten → Block hinzufügen → **"Deine Hinweise"**
+Open a course → Turn editing on → Add a block → **"Your nudges"**
 
----
+### Required first-time configuration
 
-## Konfiguration
-
-Das Plugin arbeitet weitgehend automatisch. Relevante Einstellungen:
-
-| Einstellung | Beschreibung |
-|-------------|--------------|
-| Semesterstart | Basis für zeitbasierte Trigger (Woche 4, 9, 12) |
-| Semesterdauer | Standard: 15 Wochen |
+After installing, **set the semester start date** (see
+[Configuration](#configuration)). This is required. Until it is set, the plugin
+creates no nudges. Moodle prompts you to review the new settings right after the
+upgrade completes.
 
 ---
 
-## Entwicklung & Testing
+## Configuration
 
-### Nudges manuell triggern
+> [!IMPORTANT]
+> **Set the semester start date before use.** Most nudges are timed relative to
+> the start of the lecture period. Until an administrator configures the
+> semester start date, **no nudges are created** and administrators see a
+> reminder in the block. After installing or upgrading, Moodle also prompts you
+> to review the new settings.
 
-Für Tests können Nudges über ein CLI-Script ausgelöst werden:
+### Where to configure
+
+*Site administration → Plugins → Blocks → Your nudges*
+(`/admin/settings.php?section=blocksettingnudger`)
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| **Semester start date** | Date the lecture period begins. All time-based triggers (e.g. weeks 4, 9, 12) and the exam-preparation phases are calculated relative to this date. Chosen with a date picker. **Required** (while empty, no nudges are created). | *(empty)* |
+| **Semester length (weeks)** | Number of weeks the lecture period lasts. Caps the semester-week calculation and drives the progress indicator. | 15 |
+
+Both settings are site-wide. Update the semester start date at the beginning of
+each new semester.
+
+---
+
+## Development & testing
+
+### Triggering nudges manually
+
+For testing, nudges can be triggered via a CLI script:
 
 ```bash
-# Von der Moodle-Root aus
+# From the Moodle root
 php blocks/nudger/cli/trigger_nudge.php --setup --type=welcome_back --userid=2 --courseid=3
 ```
 
-**Optionen:**
+**Options:**
 
 ```bash
-# Hilfe anzeigen
+# Show help
 php blocks/nudger/cli/trigger_nudge.php --help
 
-# Setup mit automatischer Testdaten-Erstellung
+# Setup with automatic test-data creation
 php blocks/nudger/cli/trigger_nudge.php --setup --type=next_steps --userid=2 --courseid=3
 
-# Nudge ohne Bedingungsprüfung erzwingen
+# Force a nudge without checking conditions
 php blocks/nudger/cli/trigger_nudge.php --force --type=forum_stats --userid=2 --courseid=3
 
-# Gruppen-Nudges (benötigen --groupid)
+# Group nudges (require --groupid)
 php blocks/nudger/cli/trigger_nudge.php --setup --type=create_team --userid=2 --courseid=3 --groupid=5
 
-# Alle Nudges aufräumen
+# Clean up all nudges
 php blocks/nudger/cli/trigger_nudge.php --cleanup-all --userid=2 --courseid=3
+
+# List all available nudge types
+php blocks/nudger/cli/trigger_nudge.php --list
+
+# Show the current nudge status
+php blocks/nudger/cli/trigger_nudge.php --info --userid=2 --courseid=3
+
+# Show priority and queue status
+php blocks/nudger/cli/trigger_nudge.php --status --userid=2 --courseid=3
+
+# Trigger all applicable nudge types at once
+php blocks/nudger/cli/trigger_nudge.php --all --userid=2 --courseid=3
+
+# Automatically create all missing entities (user, course, group)
+php blocks/nudger/cli/trigger_nudge.php --create-all --setup --type=create_team
 ```
 
-**Was macht `--setup`?**
+**What does `--setup` do?**
 
-Das Setup-Flag erstellt automatisch die notwendigen Testdaten, damit die Trigger-Bedingungen erfüllt sind:
+The setup flag automatically creates the test data needed so that the trigger conditions are met:
 
-- User-Inaktivität simulieren (lastaccess zurücksetzen)
-- Aktivitäten erstellen (Assignments, Resources, Forum-Posts)
-- Log-Einträge für Views/Interaktionen generieren
-- Blockierende Nudges löschen
-- Trigger-Frequenz-Limits zurücksetzen
+- Simulate user inactivity (reset lastaccess)
+- Create activities (assignments, resources, forum posts)
+- Generate log entries for views/interactions
+- Delete blocking nudges
+- Reset trigger frequency limits
 
-Alle 12 Nudge-Typen werden unterstützt. Für Details siehe `cli/trigger_nudge.php --help`.
-
----
-
-## Screenshots
-
-*Coming soon*
+All 12 nudge types are supported. For details, see `cli/trigger_nudge.php --help`.
 
 ---
 
-## Lizenz
+## Privacy
+
+Block Nudger implements the Moodle Privacy API. It stores per-user nudges, per-user exam settings, shared team agreements (recording the user who last edited them), and a set of per-course user preferences. All stored personal data can be exported and deleted through Moodle's privacy (GDPR) tools. Shared team agreements are group-owned: on user deletion the record is preserved but the user reference is anonymised.
+
+---
+
+## License
 
 GNU GPL v3 or later
 
-Copyright 2025 Thorleif Harder <hardert@th-luebeck.de>
+Copyright 2025 Thorleif Harder <thorleif.harder@th-luebeck.de>

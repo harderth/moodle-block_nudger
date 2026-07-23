@@ -1,4 +1,20 @@
 {{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
     @template block_nudger/nudge_group_activity_reminder
 
     Context variables:
@@ -6,12 +22,10 @@
     * nudgeid - Database ID
     * nudgetype - "group_activity_reminder"
     * groupid - Group ID
-    * snoozeuntil - Timestamp for snooze (3 days from now)
     * icon - Calendar emoji
-    * title - "Gruppentreffen: {Gruppenname}"
-    * triggerdate - "Ausgelöst vor X Minuten"
+    * title - "{groupname} – quick check-in?"
+    * triggerdate - "Triggered X minutes ago"
     * groupname - Name of the group
-    * daysinactive - Number of days inactive (orange highlighted)
     * checkin_questions - Array of check-in questions
     * forumurl - URL to course forum
 
@@ -21,13 +35,11 @@
         "nudgeid": 1,
         "nudgetype": "group_activity_reminder",
         "groupid": 10,
-        "snoozeuntil": 1706886400,
         "icon": "📅",
-        "title": "Gruppentreffen: Gruppe A",
-        "triggerdate": "5 Minuten",
-        "groupname": "Gruppe A",
-        "daysinactive": 7,
-        "checkin_questions": ["Wie läuft das Projekt?", "Gibt es offene Fragen?"],
+        "title": "Group A – quick check-in?",
+        "triggerdate": "5 minutes",
+        "groupname": "Group A",
+        "checkin_questions": ["How is the project going?", "Are there any open questions?"],
         "forumurl": "/mod/forum/view.php?id=123",
         "infocontext_json": "{}"
     }
@@ -37,45 +49,34 @@
      class="block_nudger_nudge block_nudger_nudge--group_activity_reminder"
      data-nudger-type="nudge"
      data-nudgeid="{{nudgeid}}"
-     data-groupid="{{groupid}}"
-     data-snoozeuntil="{{snoozeuntil}}">
+     data-groupid="{{groupid}}">
 
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
         {{! Inactivity Info }}
-        <div class="block_nudger_inactivity_info">
+        <div class="block_nudger_nudge_intro">
             {{{absence_text}}}
         </div>
 
-        {{! Tip Box (blue background with stopwatch icon) }}
-        <div class="block_nudger_tip_box block_nudger_tip_box--blue">
-            <div class="block_nudger_tip_icon">⏱️</div>
-            <div class="block_nudger_tip_content">
-                <strong>{{#str}}group_activity_reminder_tip_header, block_nudger{{/str}}</strong>
-                <ul class="block_nudger_tip_list">
-                    {{#checkin_questions}}
-                        <li>{{.}}</li>
-                    {{/checkin_questions}}
-                </ul>
-            </div>
+        {{! Check-in questions (recommended steps pattern) }}
+        <div class="block_nudger_recommended_steps">
+            <h4>{{#str}}group_activity_reminder_tip_header, block_nudger{{/str}}</h4>
+            <ul class="block_nudger_checklist">
+                {{#checkin_questions}}
+                    <li>{{.}}</li>
+                {{/checkin_questions}}
+            </ul>
         </div>
-        
-        <div class="block_nudger_divider"></div>
 
         {{! Action Buttons }}
-        <div class="block_nudger_button_row block_nudger_button_row--stack">
+        <div class="block_nudger_button_row">
             <a href="{{forumurl}}"
                class="block_nudger_btn block_nudger_btn--primary"
                data-action="forum"
                target="_blank">
                 {{#str}}group_activity_reminder_btn_forum, block_nudger{{/str}}
             </a>
-            <button class="block_nudger_btn block_nudger_btn--secondary"
-                    type="button"
-                    data-action="later">
-                {{#str}}group_activity_reminder_btn_later, block_nudger{{/str}}
-            </button>
         </div>
     </div>
 </div>

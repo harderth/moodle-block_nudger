@@ -29,7 +29,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\external\read_nudge
  * @runTestsInSeparateProcesses
@@ -529,7 +529,6 @@ final class read_nudge_test extends \advanced_testcase {
      * @covers \block_nudger\external\read_nudge::execute
      */
     public function test_execute_rejects_invalid_course(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         // Create test data.
@@ -549,7 +548,6 @@ final class read_nudge_test extends \advanced_testcase {
      * @covers \block_nudger\external\read_nudge::execute
      */
     public function test_execute_rejects_nonexistent_course(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         // Create test data.

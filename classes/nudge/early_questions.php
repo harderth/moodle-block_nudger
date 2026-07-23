@@ -28,7 +28,7 @@ use stdClass;
  * Targets students who have not posted in the forum yet.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class early_questions extends nudge {
@@ -37,7 +37,7 @@ class early_questions extends nudge {
      */
     private const MAX_TRIGGERED = 2;
 
-    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
+    // Note: the semester start/length config is read via parent::nudge helper methods.
 
     /**
      * Private constructor used internally in static factory methods.
@@ -60,7 +60,8 @@ class early_questions extends nudge {
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire after 7 days.
+        $nudge->dateexpires = $now + (7 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;
@@ -85,7 +86,7 @@ class early_questions extends nudge {
     public static function is_cancelled(): bool {
         global $DB, $USER;
 
-        $semesterago = time() - (parent::SEMESTER_WEEKS * WEEKSECS);
+        $semesterago = time() - (parent::get_semester_weeks() * WEEKSECS);
         $where = implode(' AND ', [
             'userid = :userid',
             'component = :component',

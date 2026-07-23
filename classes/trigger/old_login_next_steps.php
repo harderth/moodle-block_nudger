@@ -22,10 +22,10 @@ use block_nudger\nudge\next_steps;
 use block_nudger\nudge\welcome_back;
 
 /**
- * Trigger for next_steps nudge based on course inactivity (>5 days).
+ * Trigger for next_steps nudge based on course inactivity.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class old_login_next_steps extends trigger {
@@ -63,7 +63,7 @@ class old_login_next_steps extends trigger {
      * Checks all conditions for next_steps nudge:
      * 1. Valid course and user IDs
      * 2. User was inactive in this course for >10 days
-     * 3. At least one deadline within 7 days exists
+     * 3. At least one assignment or quiz deadline within 7 days exists
      * 4. Welcome_back nudge was NOT deactivated this session
      * 5. No active next_steps nudge exists for this user/course
      * 6. No active welcome_back nudge exists (exclusion rule)
@@ -73,8 +73,6 @@ class old_login_next_steps extends trigger {
      * @return bool
      */
     public function check(): bool {
-        global $DB;
-
         if ($this->courseid <= 0 || $this->userid <= 0) {
             return false;
         }
@@ -84,7 +82,7 @@ class old_login_next_steps extends trigger {
             return false;
         }
 
-        // Check if there's at least one deadline within 7 days.
+        // Check if there's at least one assignment or quiz deadline within 7 days.
         if (!$this->has_upcoming_deadline()) {
             return false;
         }
@@ -94,31 +92,8 @@ class old_login_next_steps extends trigger {
             return false;
         }
 
-        // Check if an active next_steps nudge already exists for this user/course.
-        $sql = "SELECT id FROM {block_nudger_nudges}
-                 WHERE userid = :userid
-                   AND courseid = :courseid
-                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
-                   AND state = :state";
-        $exists = $DB->record_exists_sql($sql, [
-            'userid' => $this->userid,
-            'courseid' => $this->courseid,
-            'nudgetype' => 'next_steps',
-            'state' => nudge::STATE_ACTIVE,
-        ]);
-        if ($exists) {
-            return false;
-        }
-
-        // Exclusion: Check if an active welcome_back nudge exists.
-        // If welcome_back is active, don't create next_steps.
-        $wbexists = $DB->record_exists_sql($sql, [
-            'userid' => $this->userid,
-            'courseid' => $this->courseid,
-            'nudgetype' => 'welcome_back',
-            'state' => nudge::STATE_ACTIVE,
-        ]);
-        if ($wbexists) {
+        // No active next_steps nudge and no active welcome_back nudge may exist.
+        if ($this->has_blocking_nudge()) {
             return false;
         }
 
@@ -136,7 +111,42 @@ class old_login_next_steps extends trigger {
     }
 
     /**
-     * Check if there's at least one assignment deadline within DEADLINE_WINDOW_DAYS.
+     * Check whether an active next_steps nudge already exists for this
+     * user/course, or an active welcome_back nudge blocks next_steps
+     * (exclusion rule).
+     *
+     * @return bool True if a blocking nudge exists
+     */
+    private function has_blocking_nudge(): bool {
+        global $DB;
+
+        $sql = "SELECT id FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+
+        $exists = $DB->record_exists_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'next_steps',
+            'state' => nudge::STATE_ACTIVE,
+        ]);
+        if ($exists) {
+            return true;
+        }
+
+        // Exclusion: if welcome_back is active, don't create next_steps.
+        return $DB->record_exists_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'welcome_back',
+            'state' => nudge::STATE_ACTIVE,
+        ]);
+    }
+
+    /**
+     * Check if there's at least one assignment or quiz deadline within DEADLINE_WINDOW_DAYS.
      *
      * @return bool True if upcoming deadline exists
      */
@@ -153,13 +163,31 @@ class old_login_next_steps extends trigger {
                  WHERE a.course = :courseid
                    AND m.name = 'assign'
                    AND cm.visible = 1
+                   AND cm.deletioninprogress = 0
                    AND a.duedate > :now
-                   AND a.duedate <= :windowend";
+                   AND a.duedate <= :windowend
+
+                UNION
+
+                SELECT 1
+                  FROM {quiz} q
+                  JOIN {course_modules} cm ON cm.instance = q.id
+                  JOIN {modules} m ON cm.module = m.id
+                 WHERE q.course = :courseid2
+                   AND m.name = 'quiz'
+                   AND q.timeclose > 0
+                   AND cm.visible = 1
+                   AND cm.deletioninprogress = 0
+                   AND q.timeclose > :now2
+                   AND q.timeclose <= :windowend2";
 
         return $DB->record_exists_sql($sql, [
             'courseid' => $this->courseid,
+            'courseid2' => $this->courseid,
             'now' => $now,
+            'now2' => $now,
             'windowend' => $windowend,
+            'windowend2' => $windowend,
         ]);
     }
 

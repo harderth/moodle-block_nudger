@@ -34,6 +34,9 @@ use core\event\course_module_viewed;
 use core\event\course_module_updated as course_module_updated_event;
 use core\event\group_member_added as group_member_added_event;
 use core\event\group_member_removed as group_member_removed_event;
+use core\event\user_deleted as user_deleted_event;
+use core\event\course_deleted as course_deleted_event;
+use core\event\group_deleted as group_deleted_event;
 use block_nudger\nudge\nudge;
 use mod_forum\event\post_created as forum_post_created_event;
 use mod_assign\event\assessable_submitted;
@@ -44,10 +47,113 @@ use context_course;
  * Event observers for block_nudger.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class event_observer {
+    /** @var array<int,bool> Per-request cache for nudger block presence per course. */
+    protected static array $nudgerblockcoursecache = [];
+
+    /**
+     * Check whether the nudger block is present in a given course.
+     * Result is cached per request to avoid repeated DB queries.
+     *
+     * @param int $courseid Course ID
+     * @return bool
+     */
+    protected static function course_has_nudger_block(int $courseid): bool {
+        global $DB;
+
+        if (array_key_exists($courseid, self::$nudgerblockcoursecache)) {
+            return self::$nudgerblockcoursecache[$courseid];
+        }
+
+        $sql = "SELECT 1
+              FROM {block_instances} bi
+              JOIN {context} ctx
+                ON ctx.id = bi.parentcontextid
+             WHERE bi.blockname = :blockname
+               AND ctx.contextlevel = :contextlevel
+               AND ctx.instanceid = :courseid";
+
+        self::$nudgerblockcoursecache[$courseid] = $DB->record_exists_sql($sql, [
+            'blockname' => 'nudger',
+            'contextlevel' => CONTEXT_COURSE,
+            'courseid' => $courseid,
+        ]);
+
+        return self::$nudgerblockcoursecache[$courseid];
+    }
+
+    /**
+     * Check whether a course-related event should be processed.
+     *
+     * @param int $courseid
+     * @return bool
+     */
+    public static function should_process_course(int $courseid): bool {
+        if ($courseid <= 0 || $courseid == SITEID) {
+            return false;
+        }
+
+        return self::course_has_nudger_block($courseid);
+    }
+
+    /**
+     * Check whether the plugin is installed and ready to handle events.
+     *
+     * @return bool
+     */
+    private static function is_plugin_ready(): bool {
+        if (during_initial_install()) {
+            return false;
+        }
+        return (bool)get_config('block_nudger', 'version');
+    }
+
+    /**
+     * Run one trigger group with unified error handling so a single
+     * failing trigger cannot crash the course page.
+     *
+     * @param callable $callback Trigger group to execute
+     * @param string $label Label used in the debugging message
+     * @return void
+     */
+    private static function run_trigger_group(callable $callback, string $label): void {
+        try {
+            $callback();
+        } catch (\Throwable $e) {
+            debugging("block_nudger: {$label} error: " . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Resolve group ID, user ID and course ID from a group membership event.
+     * Falls back to the groups table when the event carries no course ID.
+     *
+     * @param \core\event\base $event Group member added/removed event
+     * @return array|null [groupid, userid, courseid] or null if invalid or course not processable
+     */
+    private static function resolve_group_event(\core\event\base $event): ?array {
+        global $DB;
+
+        $groupid = (int)($event->objectid ?? 0);
+        $userid = (int)($event->relateduserid ?? 0);
+        $courseid = (int)($event->courseid ?? 0);
+        if ($courseid <= 0 && $groupid > 0) {
+            $courseid = (int)$DB->get_field('groups', 'courseid', ['id' => $groupid]);
+        }
+        if ($groupid <= 0 || $userid <= 0 || $courseid <= 0) {
+            return null;
+        }
+
+        if (!self::should_process_course($courseid)) {
+            return null;
+        }
+
+        return [$groupid, $userid, $courseid];
+    }
+
     /**
      * React to course_viewed events.
      *
@@ -55,10 +161,7 @@ class event_observer {
      * @return void
      */
     public static function course_viewed(course_viewed_event $event): void {
-        if (during_initial_install()) {
-            return;
-        }
-        if (!get_config('block_nudger', 'version')) {
+        if (!self::is_plugin_ready()) {
             return;
         }
 
@@ -68,15 +171,32 @@ class event_observer {
             return;
         }
 
+        if (!self::should_process_course($courseid)) {
+            return;
+        }
+
         // Check if user has disabled nudges for this course.
         if (nudge_rules::is_disabled($userid, $courseid)) {
             return;
         }
 
-        // Trigger nudges in priority order.
-        self::try_trigger_welcome_back_and_next_steps($userid, $courseid);
-        self::try_trigger_exam_nudges($userid, $courseid);
-        self::try_trigger_forum_nudges($userid, $courseid);
+        // Trigger nudges in priority order; each group is isolated via run_trigger_group().
+        self::run_trigger_group(
+            fn() => self::try_trigger_welcome_back_and_next_steps($userid, $courseid),
+            'welcome_back/next_steps trigger'
+        );
+        self::run_trigger_group(
+            fn() => self::try_trigger_exam_nudges($userid, $courseid),
+            'exam trigger'
+        );
+        self::run_trigger_group(
+            fn() => self::try_trigger_forum_nudges($userid, $courseid),
+            'forum trigger'
+        );
+        self::run_trigger_group(
+            fn() => self::try_trigger_create_team_catchup($userid, $courseid),
+            'create_team catchup'
+        );
     }
 
     /**
@@ -148,26 +268,63 @@ class event_observer {
     private static function try_trigger_forum_nudges(int $userid, int $courseid): void {
         // 6. Forum Stats (Nudge 6) - aggregated forum activity.
         $triggerforumstats = new forum_stats_trigger($courseid, $userid);
-        if ($triggerforumstats->check()) {
+        if (nudge_rules::can_trigger('forum_stats', $userid, $courseid) !== false && $triggerforumstats->check()) {
             self::handle_forum_nudge_trigger($triggerforumstats, 'forum_stats', $userid, $courseid);
         }
 
         // 7. Forum Activity (Nudge 7) - encourage posting after silent reading.
         $triggerforumactivity = new forum_activity_trigger($courseid, $userid);
-        if ($triggerforumactivity->check()) {
+        if (nudge_rules::can_trigger('forum_activity', $userid, $courseid) !== false && $triggerforumactivity->check()) {
             self::handle_forum_nudge_trigger($triggerforumactivity, 'forum_activity', $userid, $courseid);
         }
 
         // 8. Forum Reaction (Nudge 8) - encourage responding to repeated reads.
         $triggerforumreaction = new forum_reaction_trigger($courseid, $userid);
-        if ($triggerforumreaction->check()) {
+        if (nudge_rules::can_trigger('forum_reaction', $userid, $courseid) !== false && $triggerforumreaction->check()) {
             self::handle_forum_nudge_trigger($triggerforumreaction, 'forum_reaction', $userid, $courseid);
         }
 
         // 9. Early Questions (Nudge 9) - encourage asking questions early (week 4 and 9).
-        $triggerearlyquestions = new early_questions_trigger($courseid, $userid);
-        if ($triggerearlyquestions->check()) {
-            self::handle_forum_nudge_trigger($triggerearlyquestions, 'early_questions', $userid, $courseid);
+        $triggerearlyq = new early_questions_trigger($courseid, $userid);
+        if (nudge_rules::can_trigger('early_questions', $userid, $courseid) !== false && $triggerearlyq->check()) {
+            self::handle_forum_nudge_trigger($triggerearlyq, 'early_questions', $userid, $courseid);
+        }
+    }
+
+    /**
+     * Catch up on create_team nudge for users who were added to groups before semester start.
+     *
+     * When groups are populated before the semester begins, the group_member_added event
+     * is blocked by the semester guard. On the first course visit after semester start,
+     * this method checks whether the user belongs to any group and triggers the
+     * create_team nudge if applicable. The trigger's check() ensures this only fires once.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function try_trigger_create_team_catchup(int $userid, int $courseid): void {
+        global $DB;
+
+        // Only run after semester has started.
+        if (nudge::get_current_semester_week() === 0) {
+            return;
+        }
+
+        $groupid = group_resolver::get_preferred_small_group_id($courseid, $userid);
+        if (!$groupid) {
+            return;
+        }
+
+        $group = $DB->get_record('groups', ['id' => $groupid, 'courseid' => $courseid], 'id', IGNORE_MISSING);
+        if (!$group) {
+            return;
+        }
+
+        $trigger = new group_member_added_trigger((int)$group->id, $userid, $courseid);
+        // Check() already verifies: no existing create_team nudge, no saved agreement, etc.
+        if ($trigger->check()) {
+            $trigger->trigger_nudge();
         }
     }
 
@@ -207,33 +364,33 @@ class event_observer {
      * @return void
      */
     public static function group_member_added(group_member_added_event $event): void {
-        global $DB;
-
-        if (during_initial_install()) {
-            return;
-        }
-        if (!get_config('block_nudger', 'version')) {
+        if (!self::is_plugin_ready()) {
             return;
         }
 
-        $groupid = (int)($event->objectid ?? 0);
-        $userid = (int)($event->relateduserid ?? 0);
-        $courseid = (int)($event->courseid ?? 0);
-        if ($courseid <= 0 && $groupid > 0) {
-            $courseid = (int)$DB->get_field('groups', 'courseid', ['id' => $groupid]);
-        }
-        if ($groupid <= 0 || $userid <= 0 || $courseid <= 0) {
+        $ids = self::resolve_group_event($event);
+        if ($ids === null) {
             return;
         }
+        [$groupid, $userid, $courseid] = $ids;
 
         // Check if user has disabled nudges for this course.
         if (nudge_rules::is_disabled($userid, $courseid)) {
             return;
         }
 
-        $trigger = new group_member_added_trigger($groupid, $userid, $courseid);
-        if ($trigger->check()) {
-            $trigger->trigger_nudge();
+        // Block create_team nudge before semester start (groups may be filled early).
+        if (nudge::get_current_semester_week() === 0) {
+            return;
+        }
+
+        try {
+            $trigger = new group_member_added_trigger($groupid, $userid, $courseid);
+            if ($trigger->check()) {
+                $trigger->trigger_nudge();
+            }
+        } catch (\Throwable $e) {
+            debugging('block_nudger: group_member_added trigger error: ' . $e->getMessage(), DEBUG_DEVELOPER);
         }
     }
 
@@ -247,12 +404,7 @@ class event_observer {
      * @return void
      */
     public static function forum_post_created(forum_post_created_event $event): void {
-        global $DB;
-
-        if (during_initial_install()) {
-            return;
-        }
-        if (!get_config('block_nudger', 'version')) {
+        if (!self::is_plugin_ready()) {
             return;
         }
 
@@ -267,25 +419,28 @@ class event_observer {
             return;
         }
 
-        // Check if user has disabled nudges for this course.
-        if (nudge_rules::is_disabled($userid, $courseid)) {
+        if (!self::should_process_course($courseid)) {
             return;
         }
 
         // Check if user is a teacher or student.
         $context = context_course::instance($courseid);
-        $isteacher = has_capability('moodle/course:update', $context, $userid);
+        $isteacher = has_capability('moodle/grade:viewall', $context, $userid);
 
         if ($isteacher) {
-            // Teacher post: Create lecture_active nudges for eligible students.
-            lecture_active_trigger::create_for_eligible_students(
-                $courseid,
-                $userid,
-                $postid,
-                $discussionid,
-                $forumid,
-                $postcreated
-            );
+            try {
+                // Teacher post: Create lecture_active nudges for eligible students.
+                lecture_active_trigger::create_for_eligible_students(
+                    $courseid,
+                    $userid,
+                    $postid,
+                    $discussionid,
+                    $forumid,
+                    $postcreated
+                );
+            } catch (\Throwable $e) {
+                debugging('block_nudger: lecture_active trigger error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            }
         }
     }
 
@@ -297,10 +452,7 @@ class event_observer {
      * @return void
      */
     public static function course_module_viewed(course_module_viewed $event): void {
-        if (during_initial_install()) {
-            return;
-        }
-        if (!get_config('block_nudger', 'version')) {
+        if (!self::is_plugin_ready()) {
             return;
         }
 
@@ -311,13 +463,21 @@ class event_observer {
             return;
         }
 
+        if (!self::should_process_course($courseid)) {
+            return;
+        }
+
         // Check if user has disabled nudges for this course.
         if (nudge_rules::is_disabled($userid, $courseid)) {
             return;
         }
 
         // Deactivate welcome_back nudge when viewing course content.
-        welcome_back::deactivate_on_interaction($userid, $courseid);
+        try {
+            welcome_back::deactivate_on_interaction($userid, $courseid);
+        } catch (\Throwable $e) {
+            debugging('block_nudger: course_module_viewed handler error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
     }
 
     /**
@@ -328,10 +488,7 @@ class event_observer {
      * @return void
      */
     public static function submission_created(assessable_submitted $event): void {
-        if (during_initial_install()) {
-            return;
-        }
-        if (!get_config('block_nudger', 'version')) {
+        if (!self::is_plugin_ready()) {
             return;
         }
 
@@ -342,13 +499,21 @@ class event_observer {
             return;
         }
 
+        if (!self::should_process_course($courseid)) {
+            return;
+        }
+
         // Check if user has disabled nudges for this course.
         if (nudge_rules::is_disabled($userid, $courseid)) {
             return;
         }
 
         // Deactivate welcome_back nudge on submission.
-        welcome_back::deactivate_on_interaction($userid, $courseid);
+        try {
+            welcome_back::deactivate_on_interaction($userid, $courseid);
+        } catch (\Throwable $e) {
+            debugging('block_nudger: submission_created handler error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
     }
 
     /**
@@ -360,12 +525,7 @@ class event_observer {
      * @return void
      */
     public static function course_module_updated(course_module_updated_event $event): void {
-        global $DB;
-
-        if (during_initial_install()) {
-            return;
-        }
-        if (!get_config('block_nudger', 'version')) {
+        if (!self::is_plugin_ready()) {
             return;
         }
 
@@ -376,26 +536,39 @@ class event_observer {
             return;
         }
 
+        if (!self::should_process_course($courseid)) {
+            return;
+        }
+
+        try {
+            self::track_module_visibility($cmid, $courseid);
+        } catch (\Throwable $e) {
+            debugging('block_nudger: course_module_updated handler error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Record the first time a course module becomes visible to students
+     * in the block_nudger_visibility table. Subsequent updates are ignored.
+     *
+     * @param int $cmid Course module ID
+     * @param int $courseid Course ID
+     * @return void
+     */
+    private static function track_module_visibility(int $cmid, int $courseid): void {
+        global $DB;
+
         // Get the course module record to check current visibility.
         $cm = $DB->get_record('course_modules', ['id' => $cmid], 'id, visible');
-        if (!$cm) {
+        if (!$cm || (int)$cm->visible !== 1) {
             return;
         }
 
-        // Only track when module is now visible.
-        if ((int)$cm->visible !== 1) {
+        // Already tracked? We want the first time it became visible.
+        if ($DB->record_exists('block_nudger_visibility', ['cmid' => $cmid])) {
             return;
         }
 
-        // Check if we already have a visibility record for this module.
-        $existingrecord = $DB->get_record('block_nudger_visibility', ['cmid' => $cmid]);
-
-        if ($existingrecord) {
-            // Already tracked, no need to update (we want the first time it became visible).
-            return;
-        }
-
-        // Insert new visibility tracking record.
         $record = new stdClass();
         $record->cmid = $cmid;
         $record->courseid = $courseid;
@@ -414,48 +587,119 @@ class event_observer {
     public static function group_member_removed(group_member_removed_event $event): void {
         global $DB;
 
+        if (!self::is_plugin_ready()) {
+            return;
+        }
+
+        $ids = self::resolve_group_event($event);
+        if ($ids === null) {
+            return;
+        }
+        [$groupid, $userid] = $ids;
+
+        try {
+            // Deactivate any active create_team nudges for this user+group.
+            $DB->set_field_select(
+                'block_nudger_nudges',
+                'state',
+                nudge::STATE_INACTIVE,
+                'userid = :userid AND groupid = :groupid AND nudgetype = :nudgetype AND state = :state',
+                [
+                    'userid' => $userid,
+                    'groupid' => $groupid,
+                    'nudgetype' => 'create_team',
+                    'state' => nudge::STATE_ACTIVE,
+                ]
+            );
+
+            // Team agreement is shared (per-group), so we do NOT dismiss it when a member leaves.
+            // The agreement stays visible for remaining group members.
+        } catch (\Throwable $e) {
+            debugging('block_nudger: group_member_removed handler error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Clean up plugin data when a user is deleted.
+     * Removes nudges and exam settings for the deleted user.
+     * User preferences are cleaned up automatically by Moodle core.
+     *
+     * @param user_deleted_event $event
+     * @return void
+     */
+    public static function user_deleted(user_deleted_event $event): void {
+        global $DB;
+
         if (during_initial_install()) {
             return;
         }
-        if (!get_config('block_nudger', 'version')) {
+
+        $userid = (int)($event->objectid ?? 0);
+        if ($userid <= 0) {
+            return;
+        }
+
+        try {
+            $DB->delete_records('block_nudger_nudges', ['userid' => $userid]);
+            $DB->delete_records('block_nudger_exam_settings', ['userid' => $userid]);
+        } catch (\Throwable $e) {
+            debugging('block_nudger: user_deleted cleanup error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Clean up all plugin data when a course is deleted.
+     * Removes nudges, team agreements, exam settings, and visibility records.
+     *
+     * @param course_deleted_event $event
+     * @return void
+     */
+    public static function course_deleted(course_deleted_event $event): void {
+        global $DB;
+
+        if (during_initial_install()) {
+            return;
+        }
+
+        $courseid = (int)($event->objectid ?? 0);
+        if ($courseid <= 0) {
+            return;
+        }
+
+        try {
+            $DB->delete_records('block_nudger_nudges', ['courseid' => $courseid]);
+            $DB->delete_records('block_nudger_team_agreements', ['courseid' => $courseid]);
+            $DB->delete_records('block_nudger_exam_settings', ['courseid' => $courseid]);
+            $DB->delete_records('block_nudger_visibility', ['courseid' => $courseid]);
+        } catch (\Throwable $e) {
+            debugging('block_nudger: course_deleted cleanup error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Clean up plugin data when a group is deleted.
+     * Removes nudges with the group and associated team agreements.
+     *
+     * @param group_deleted_event $event
+     * @return void
+     */
+    public static function group_deleted(group_deleted_event $event): void {
+        global $DB;
+
+        if (during_initial_install()) {
             return;
         }
 
         $groupid = (int)($event->objectid ?? 0);
-        $userid = (int)($event->relateduserid ?? 0);
-        $courseid = (int)($event->courseid ?? 0);
-        if ($courseid <= 0 && $groupid > 0) {
-            $courseid = (int)$DB->get_field('groups', 'courseid', ['id' => $groupid]);
-        }
-        if ($groupid <= 0 || $userid <= 0 || $courseid <= 0) {
+        if ($groupid <= 0) {
             return;
         }
 
-        // Deactivate any active create_team nudges for this user+group.
-        $DB->set_field_select(
-            'block_nudger_nudges',
-            'state',
-            nudge::STATE_INACTIVE,
-            'userid = :userid AND groupid = :groupid AND nudgetype = :nudgetype AND state = :state',
-            [
-                'userid' => $userid,
-                'groupid' => $groupid,
-                'nudgetype' => 'create_team',
-                'state' => nudge::STATE_ACTIVE,
-            ]
-        );
-
-        // Dismiss the team agreement for this user+group.
-        $DB->set_field_select(
-            'block_nudger_team_agreements',
-            'status',
-            'dismissed',
-            'userid = :userid AND groupid = :groupid AND status = :status',
-            [
-                'userid' => $userid,
-                'groupid' => $groupid,
-                'status' => 'saved',
-            ]
-        );
+        try {
+            $DB->delete_records('block_nudger_nudges', ['groupid' => $groupid]);
+            $DB->delete_records('block_nudger_team_agreements', ['groupid' => $groupid]);
+        } catch (\Throwable $e) {
+            debugging('block_nudger: group_deleted cleanup error: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
     }
 }

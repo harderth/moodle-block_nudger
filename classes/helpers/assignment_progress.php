@@ -23,7 +23,7 @@ namespace block_nudger\helpers;
  * across different nudge types (exam_personal, exam_generic).
  *
  * @package    block_nudger
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class assignment_progress {
@@ -39,27 +39,10 @@ class assignment_progress {
      *               - pending_items: Array of pending assignment details
      */
     public static function calculate_progress(int $userid, int $courseid): array {
-        global $DB;
+        $items = self::fetch_course_items($courseid);
+        $totalitems = count($items);
 
-        // Get all visible assignments in the course.
-        // Updated query: add cm.course condition to ensure proper JOIN.
-        $sql = "SELECT a.id, a.name, a.duedate, cm.id as cmid
-                FROM {assign} a
-                JOIN {course_modules} cm ON cm.instance = a.id AND cm.course = a.course
-                JOIN {modules} m ON cm.module = m.id
-                WHERE a.course = :courseid
-                  AND m.name = 'assign'
-                  AND cm.visible = 1
-                  AND cm.deletioninprogress = 0
-                ORDER BY a.duedate ASC";
-
-        $assignments = $DB->get_records_sql($sql, ['courseid' => $courseid]);
-
-        $totalassignments = count($assignments);
-        $completed = 0;
-        $pendingitems = [];
-
-        if ($totalassignments === 0) {
+        if ($totalitems === 0) {
             return [
                 'completed' => 0,
                 'total' => 0,
@@ -68,72 +51,158 @@ class assignment_progress {
             ];
         }
 
-        // Batch-load all submitted assignments for this user to avoid N+1 queries.
-        $assignids = array_keys($assignments);
-        [$insql, $inparams] = $DB->get_in_or_equal($assignids, SQL_PARAMS_NAMED);
-        $inparams['userid'] = $userid;
-        $submittedassignments = $DB->get_records_sql(
-            "SELECT assignment
-             FROM {assign_submission}
-             WHERE assignment $insql AND userid = :userid AND status = 'submitted'",
-            $inparams
-        );
+        $completedids = self::load_completed_ids($userid, $items);
 
-        // Check submission status for each assignment.
-        foreach ($assignments as $assign) {
-            $submitted = isset($submittedassignments[$assign->id]);
-
-            if ($submitted) {
+        $now = time();
+        $completed = 0;
+        $pendingitems = [];
+        foreach ($items as $item) {
+            if (isset($completedids[$item->modtype][$item->id])) {
                 $completed++;
+                continue;
+            }
+            // Skip overdue items (deadline has passed).
+            if ($item->deadline > 0 && $item->deadline < $now) {
+                continue;
+            }
+            $pendingitems[] = self::build_pending_item($item, $now);
+        }
+
+        $pendingitems = self::sort_and_limit_pending($pendingitems);
+
+        $percentage = (int) round(($completed / $totalitems) * 100);
+
+        return [
+            'completed' => $completed,
+            'total' => $totalitems,
+            'percentage' => $percentage,
+            'pending_items' => $pendingitems,
+        ];
+    }
+
+    /**
+     * Fetch all visible assignments and quizzes (with timeclose) in a course,
+     * ordered by deadline.
+     *
+     * @param int $courseid Course ID
+     * @return array Records with id, name, deadline, cmid, modtype ('assign'|'quiz')
+     */
+    private static function fetch_course_items(int $courseid): array {
+        global $DB;
+
+        $sql = "SELECT a.id, a.name, a.duedate as deadline, cm.id as cmid, 'assign' as modtype
+                FROM {assign} a
+                JOIN {course_modules} cm ON cm.instance = a.id AND cm.course = a.course
+                JOIN {modules} m ON cm.module = m.id
+                WHERE a.course = :courseid
+                  AND m.name = 'assign'
+                  AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
+
+                UNION ALL
+
+                SELECT q.id, q.name, q.timeclose as deadline, cm.id as cmid, 'quiz' as modtype
+                FROM {quiz} q
+                JOIN {course_modules} cm ON cm.instance = q.id AND cm.course = q.course
+                JOIN {modules} m ON cm.module = m.id
+                WHERE q.course = :courseid2
+                  AND m.name = 'quiz'
+                  AND q.timeclose > 0
+                  AND cm.visible = 1
+                  AND cm.deletioninprogress = 0
+
+                ORDER BY deadline ASC";
+
+        return $DB->get_records_sql($sql, ['courseid' => $courseid, 'courseid2' => $courseid]);
+    }
+
+    /**
+     * Batch-load completed item IDs for a user, keyed by module type.
+     *
+     * @param int $userid User ID
+     * @param array $items Course items from fetch_course_items()
+     * @return array ['assign' => [id => record], 'quiz' => [id => record]]
+     */
+    private static function load_completed_ids(int $userid, array $items): array {
+        global $DB;
+
+        $completed = ['assign' => [], 'quiz' => []];
+
+        $assignids = array_keys(array_filter($items, fn($i) => $i->modtype === 'assign'));
+        if (!empty($assignids)) {
+            [$insql, $inparams] = $DB->get_in_or_equal($assignids, SQL_PARAMS_NAMED);
+            $inparams['userid'] = $userid;
+            $completed['assign'] = $DB->get_records_sql(
+                "SELECT assignment
+                 FROM {assign_submission}
+                 WHERE assignment $insql AND userid = :userid AND status = 'submitted'",
+                $inparams
+            );
+        }
+
+        $quizids = array_keys(array_filter($items, fn($i) => $i->modtype === 'quiz'));
+        if (!empty($quizids)) {
+            [$insql2, $inparams2] = $DB->get_in_or_equal($quizids, SQL_PARAMS_NAMED);
+            $inparams2['userid2'] = $userid;
+            $completed['quiz'] = $DB->get_records_sql(
+                "SELECT quiz
+                 FROM {quiz_attempts}
+                 WHERE quiz $insql2 AND userid = :userid2 AND state = 'finished'",
+                $inparams2
+            );
+        }
+
+        return $completed;
+    }
+
+    /**
+     * Build the display data for a single pending (not yet submitted) item.
+     *
+     * @param \stdClass $item Course item from fetch_course_items()
+     * @param int $now Current timestamp
+     * @return array Pending item with title, deadline, days_left, badge_class, url, duedate_raw
+     */
+    private static function build_pending_item(\stdClass $item, int $now): array {
+        $daysleft = 0;
+        $deadlinetext = '';
+        $badgeclass = '';
+
+        if ($item->deadline > 0) {
+            $daysleft = (int) floor(($item->deadline - $now) / DAYSECS);
+
+            $stringkey = ($daysleft == 1) ? 'deadline_badge_singular' : 'deadline_badge';
+            $deadlinetext = get_string($stringkey, 'block_nudger', $daysleft);
+
+            if ($daysleft <= 1) {
+                $badgeclass = 'block_nudger_item_box_badge--urgent';
+            } else if ($daysleft <= 3) {
+                $badgeclass = 'block_nudger_item_box_badge--warning';
             } else {
-                // Assignment is pending - add to pending items list.
-                $now = time();
-
-                // Skip overdue assignments (deadline has passed).
-                if ($assign->duedate > 0 && $assign->duedate < $now) {
-                    continue;
-                }
-
-                // Format deadline for display.
-                $deadlinetext = '';
-                if ($assign->duedate > 0) {
-                    $deadlinetext = userdate($assign->duedate, '%d.%m');
-                }
-
-                // Calculate days left (if duedate exists).
-                $daysleft = 0;
-                if ($assign->duedate > 0) {
-                    $daysleft = (int) ceil(($assign->duedate - $now) / DAYSECS);
-                }
-
-                // Determine badge urgency class based on days left.
-                // Urgent (red): today (0 days) or tomorrow (1 day).
-                // Warning (orange): 2-3 days.
-                // Default (blue): 4+ days or no deadline.
-                $badgeclass = '';
-                if ($assign->duedate > 0) {
-                    if ($daysleft <= 1) {
-                        $badgeclass = 'block_nudger_deadline_badge--urgent';
-                    } else if ($daysleft <= 3) {
-                        $badgeclass = 'block_nudger_deadline_badge--warning';
-                    }
-                }
-
-                // Generate URL for assignment.
-                $url = (new \moodle_url('/mod/assign/view.php', ['id' => $assign->cmid]))->out(false);
-
-                $pendingitems[] = [
-                    'title' => $assign->name,
-                    'deadline' => $deadlinetext,
-                    'days_left' => $daysleft,
-                    'badge_class' => $badgeclass,
-                    'url' => $url,
-                    'duedate_raw' => $assign->duedate, // For sorting.
-                ];
+                $badgeclass = 'block_nudger_item_box_badge--deadline';
             }
         }
 
-        // Sort pending items by deadline (prioritize items with deadlines, then by date).
+        $modpath = ($item->modtype === 'assign') ? '/mod/assign/view.php' : '/mod/quiz/view.php';
+        $url = (new \moodle_url($modpath, ['id' => $item->cmid]))->out(false);
+
+        return [
+            'title' => $item->name,
+            'deadline' => $deadlinetext,
+            'days_left' => $daysleft,
+            'badge_class' => $badgeclass,
+            'url' => $url,
+            'duedate_raw' => $item->deadline, // For sorting.
+        ];
+    }
+
+    /**
+     * Sort pending items by deadline (items without deadline last),
+     * limit to 3 and strip the internal duedate_raw key.
+     *
+     * @param array $pendingitems Pending items from build_pending_item()
+     * @return array Sorted and limited pending items
+     */
+    private static function sort_and_limit_pending(array $pendingitems): array {
         usort($pendingitems, function ($a, $b) {
             // Items with no deadline go to the end.
             if ($a['duedate_raw'] == 0 && $b['duedate_raw'] == 0) {
@@ -149,90 +218,12 @@ class assignment_progress {
             return $a['duedate_raw'] <=> $b['duedate_raw'];
         });
 
-        // Limit to max 3 pending items.
         $pendingitems = array_slice($pendingitems, 0, 3);
 
-        // Remove duedate_raw as it's not needed in template.
         foreach ($pendingitems as &$item) {
             unset($item['duedate_raw']);
         }
 
-        // Calculate completion percentage.
-        $percentage = ($totalassignments > 0)
-            ? (int) round(($completed / $totalassignments) * 100)
-            : 0;
-
-        return [
-            'completed' => $completed,
-            'total' => $totalassignments,
-            'percentage' => $percentage,
-            'pending_items' => $pendingitems,
-        ];
-    }
-
-    /**
-     * Retrieves all assignments with their status for a user in a course.
-     *
-     * @param int $userid User ID
-     * @param int $courseid Course ID
-     * @return array Array of assignment data with keys:
-     *               - id: Assignment ID
-     *               - name: Assignment name
-     *               - duedate: Due date timestamp
-     *               - status: 'submitted' or 'pending'
-     *               - cmid: Course module ID
-     *               - url: Assignment URL
-     */
-    public static function get_assignments_with_status(int $userid, int $courseid): array {
-        global $DB;
-
-        // Get all visible assignments.
-        $sql = "SELECT a.id, a.name, a.duedate, cm.id as cmid
-                FROM {assign} a
-                JOIN {course_modules} cm ON cm.instance = a.id AND cm.course = a.course
-                JOIN {modules} m ON cm.module = m.id
-                WHERE a.course = :courseid
-                  AND m.name = 'assign'
-                  AND cm.visible = 1
-                  AND cm.deletioninprogress = 0
-                ORDER BY a.duedate ASC";
-
-        $assignments = $DB->get_records_sql($sql, ['courseid' => $courseid]);
-
-        $assignmentswithstatus = [];
-
-        // Batch-load all submitted assignments for this user to avoid N+1 queries.
-        if (!empty($assignments)) {
-            $assignids = array_keys($assignments);
-            [$insql, $inparams] = $DB->get_in_or_equal($assignids, SQL_PARAMS_NAMED);
-            $inparams['userid'] = $userid;
-            $submittedassignments = $DB->get_records_sql(
-                "SELECT assignment
-                 FROM {assign_submission}
-                 WHERE assignment $insql AND userid = :userid AND status = 'submitted'",
-                $inparams
-            );
-        } else {
-            $submittedassignments = [];
-        }
-
-        foreach ($assignments as $assign) {
-            // Check if submitted.
-            $submitted = isset($submittedassignments[$assign->id]);
-
-            // Generate URL.
-            $url = (new \moodle_url('/mod/assign/view.php', ['id' => $assign->cmid]))->out(false);
-
-            $assignmentswithstatus[$assign->id] = [
-                'id' => $assign->id,
-                'name' => $assign->name,
-                'duedate' => $assign->duedate,
-                'status' => $submitted ? 'submitted' : 'pending',
-                'cmid' => $assign->cmid,
-                'url' => $url,
-            ];
-        }
-
-        return $assignmentswithstatus;
+        return $pendingitems;
     }
 }

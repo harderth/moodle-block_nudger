@@ -18,7 +18,7 @@
  * Define observers for Moodle events.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -58,6 +58,21 @@ $observers = [
     [
         'eventname' => '\core\event\group_member_removed',
         'callback' => '\block_nudger\local\event_observer::group_member_removed',
+        'priority' => 9999,
+    ],
+    [
+        'eventname' => '\core\event\user_deleted',
+        'callback' => '\block_nudger\local\event_observer::user_deleted',
+        'priority' => 9999,
+    ],
+    [
+        'eventname' => '\core\event\course_deleted',
+        'callback' => '\block_nudger\local\event_observer::course_deleted',
+        'priority' => 9999,
+    ],
+    [
+        'eventname' => '\core\event\group_deleted',
+        'callback' => '\block_nudger\local\event_observer::group_deleted',
         'priority' => 9999,
     ],
 ];

@@ -18,7 +18,7 @@
  * Unit tests for the lecture_active nudge class - check and creation tests.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -41,7 +41,7 @@ use block_nudger\tests\fixtures\mock_lecture_active_trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\lecture_active
  */
@@ -56,33 +56,6 @@ final class nudge_lecture_active_check_test extends \advanced_testcase {
 
         $this->assertEquals(nudge::PRIORITY_NORMAL, $priority);
         $this->assertEquals(50, $priority);
-    }
-
-    /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\lecture_active::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $trigger = new mock_lecture_active_trigger($user->id, $course->id);
-        $nudge = lecture_active::from_trigger($trigger);
-
-        // Use reflection to access protected method.
-        $reflection = new \ReflectionClass($nudge);
-        $method = $reflection->getMethod('get_nudgetype');
-        $method->setAccessible(true);
-
-        $type = $method->invoke(null);
-        $this->assertEquals('lecture_active', $type);
     }
 
     /**

@@ -18,7 +18,7 @@
  * Unit tests for the welcome_back nudge class - check and state methods.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -41,7 +41,7 @@ use block_nudger\tests\fixtures\mock_trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\welcome_back
  */
@@ -262,7 +262,6 @@ final class welcome_back_check_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\welcome_back::is_cancelled
      */
     public function test_is_cancelled_returns_false_without_previous_triggers(): void {
-        global $USER;
         $this->resetAfterTest(true);
 
         // Create test data.
@@ -322,6 +321,46 @@ final class welcome_back_check_test extends \advanced_testcase {
         $result = welcome_back::is_cancelled();
 
         $this->assertTrue($result);
+    }
+
+    /**
+     * Test that calculate_new_materials_count excludes modules with deletioninprogress=1.
+     *
+     * @covers \block_nudger\nudge\welcome_back::calculate_new_materials_count
+     */
+    public function test_calculate_new_materials_count_excludes_deleted_modules(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        // Create test data.
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Set user BEFORE creating resources.
+        $this->setUser($user);
+
+        // Simulate user_lastaccess (2 hours ago).
+        $DB->insert_record('user_lastaccess', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'timeaccess' => time() - (2 * HOURSECS),
+        ]);
+
+        // Create 2 resources in the course.
+        $resourcegenerator = $generator->get_plugin_generator('mod_resource');
+        $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Active Resource']);
+        $resource2 = $resourcegenerator->create_instance(['course' => $course->id, 'name' => 'Deleted Resource']);
+
+        // Mark the second resource as deletion in progress.
+        $cm2 = get_coursemodule_from_instance('resource', $resource2->id, $course->id);
+        $DB->set_field('course_modules', 'deletioninprogress', 1, ['id' => $cm2->id]);
+
+        // Count new materials - should only count the active resource.
+        $count = welcome_back::calculate_new_materials_count($user->id, $course->id);
+
+        $this->assertEquals(1, $count);
     }
 
     /**

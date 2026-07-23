@@ -1,18 +1,34 @@
 {{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
     @template block_nudger/nudge_forum_reaction
 
     Context variables:
     * uniqid - Unique identifier
     * nudgeid - Database ID
     * nudgetype - "forum_reaction"
-    * title - "Du hast diese Frage bereits Xx gelesen."
+    * title - Anonymized title (no view count)
     * icon - Eyes emoji
-    * triggerdate - "X Minuten/Stunden/Tage"
+    * triggerdate - "X minutes/hours/days"
     * motivation - Motivation sentence
-    * entry_title - "Einfache Einstiegspunkte"
+    * entry_title - "Simple entry points"
     * entry_points - Array of entry point strings
+    * preview - Object with label, title, excerpt (or false)
     * discussionurl - URL to the discussion
-    * askurl - URL to create a new discussion
 
     Example context (json):
     {
@@ -20,14 +36,14 @@
         "nudgeid": 1,
         "courseid": 2,
         "nudgetype": "forum_reaction",
-        "title": "Du hast diese Frage bereits 3x gelesen.",
+        "title": "You have read this question multiple times.",
         "icon": "👀",
-        "triggerdate": "5 Minuten",
-        "motivation": "Vielleicht kannst du helfen?",
-        "entry_title": "Einfache Einstiegspunkte",
-        "entry_points": ["Eigene Erfahrung teilen", "Frage stellen"],
+        "triggerdate": "5 minutes",
+        "motivation": "Maybe you can help?",
+        "entry_title": "Simple entry points",
+        "entry_points": ["Share your own experience", "Ask a question"],
+        "preview": {"label": "QUESTION", "title": "How does X work?", "excerpt": "I have been trying to..."},
         "discussionurl": "/mod/forum/discuss.php?d=123",
-        "askurl": "/mod/forum/post.php?forum=1",
         "infocontext_json": "{}"
     }
 }}
@@ -40,7 +56,14 @@
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
-        <div class="block_nudger_nudge_reading_count">{{motivation}}</div>
+        <div class="block_nudger_nudge_intro">{{motivation}}</div>
+
+        {{#preview}}
+        <div class="block_nudger_preview_card">
+            <div class="block_nudger_preview_title">{{title}}</div>
+            <div class="block_nudger_preview_excerpt">{{excerpt}}</div>
+        </div>
+        {{/preview}}
 
         <div class="block_nudger_recommended_steps">
             <h4 class="block_nudger_recommended_steps_title">{{entry_title}}</h4>
@@ -51,20 +74,12 @@
             </ul>
         </div>
 
-        <div class="block_nudger_divider"></div>
-
-        <div class="block_nudger_button_row block_nudger_button_row--stack">
+        <div class="block_nudger_button_row">
             <a href="{{discussionurl}}"
                class="block_nudger_btn block_nudger_btn--primary"
                target="_blank"
                rel="noopener">
                 {{#str}}forum_reaction_primary, block_nudger{{/str}}
-            </a>
-            <a href="{{askurl}}"
-               class="block_nudger_btn block_nudger_btn--secondary"
-               target="_blank"
-               rel="noopener">
-                {{#str}}forum_reaction_secondary, block_nudger{{/str}}
             </a>
         </div>
     </div>

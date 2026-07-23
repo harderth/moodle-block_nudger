@@ -25,7 +25,7 @@ use block_nudger\nudge\exam_personal as exam_personal_nudge;
  * Triggers at T-14 and T-3 days before the exam date stored in exam_settings.
  *
  * @package    block_nudger
- * @copyright  2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_personal extends trigger {
@@ -84,7 +84,24 @@ class exam_personal extends trigger {
 
         // 4. Countdown check: T-14 or T-3?
         $now = time();
-        $daysleft = (int) floor(($settings->exam_date - $now) / DAYSECS);
+        if (!$this->is_at_milestone((int)$settings->exam_date, $now)) {
+            return false;
+        }
+
+        // 5./6. No active nudge and no unexpired dismissed nudge may exist.
+        return !$this->has_blocking_nudge($now);
+    }
+
+    /**
+     * Check whether the exam countdown is at the T-14 or T-3 milestone
+     * (each with ±1 day tolerance).
+     *
+     * @param int $examdate Exam date timestamp
+     * @param int $now Current timestamp
+     * @return bool
+     */
+    private function is_at_milestone(int $examdate, int $now): bool {
+        $daysleft = (int) floor(($examdate - $now) / DAYSECS);
 
         // T-14 ±1 day tolerance (13-15 days).
         $ist14 = ($daysleft >= 13 && $daysleft <= 15);
@@ -92,11 +109,20 @@ class exam_personal extends trigger {
         // T-3 ±1 day tolerance (2-4 days).
         $ist3 = ($daysleft >= 2 && $daysleft <= 4);
 
-        if (!$ist14 && !$ist3) {
-            return false;
-        }
+        return $ist14 || $ist3;
+    }
 
-        // 5. Check if an active nudge already exists.
+    /**
+     * Check whether an active exam_personal nudge exists, or a dismissed one
+     * whose expiry has not been reached yet (prevents immediate re-triggering
+     * after dismiss).
+     *
+     * @param int $now Current timestamp
+     * @return bool True if a blocking nudge exists
+     */
+    private function has_blocking_nudge(int $now): bool {
+        global $DB;
+
         $sql = "SELECT id FROM {block_nudger_nudges}
                 WHERE userid = :userid
                   AND courseid = :courseid
@@ -110,11 +136,9 @@ class exam_personal extends trigger {
         ], IGNORE_MULTIPLE);
 
         if ($existing) {
-            return false;
+            return true;
         }
 
-        // 6. Check if a dismissed or inactive nudge exists that hasn't expired yet.
-        // This prevents immediate re-triggering after dismiss.
         // Only block if dateexpires exists AND hasn't been reached yet.
         $sql = "SELECT id, dateexpires FROM {block_nudger_nudges}
                 WHERE userid = :userid
@@ -131,11 +155,7 @@ class exam_personal extends trigger {
             'now' => $now,
         ], IGNORE_MULTIPLE);
 
-        if ($dismissed) {
-            return false;
-        }
-
-        return true;
+        return (bool)$dismissed;
     }
 
     /**

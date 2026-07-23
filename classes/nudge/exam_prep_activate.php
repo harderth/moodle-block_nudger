@@ -24,17 +24,17 @@ use stdClass;
  * Nudge 5.0: Prompts students to enter their exam date and type.
  *
  * This nudge has three phases:
- * - Phase 1 (Weeks 1-6): Friendly invitation with blue info box (1x/week)
- * - Phase 2a (Weeks 7-9): Urgent reminder with orange warning box (1x/week)
- * - Phase 2b (Weeks 10-11): Daily login trigger with red warning box (max 1x/day)
+ * - Phase 1 (Weeks 1-6): Friendly invitation (1x/week)
+ * - Phase 2a (Weeks 7-9): Urgent reminder with warning styling (1x/week)
+ * - Phase 2b (Weeks 10-11): Daily login trigger with warning styling (max 1x/day)
  * - Phase 0 (Week 12+): Fallback to generic mode (Nudge 5.2)
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_prep_activate extends nudge {
-    // Note: SEMESTER_START and SEMESTER_WEEKS are inherited from parent::nudge.
+    // Note: the semester start/length config is read via parent::nudge helper methods.
 
     /**
      * Last week of Phase 1 (friendly invitation).
@@ -114,7 +114,9 @@ class exam_prep_activate extends nudge {
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire based on phase: Phase 2b (daily) = 1 day, Phase 1/2a = 5 days.
+        $phase = self::get_current_phase();
+        $nudge->dateexpires = ($phase === 3) ? $now + (1 * DAYSECS) : $now + (5 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $trigger->get_userid();
         $nudge->timecreated = $now;
@@ -175,24 +177,15 @@ class exam_prep_activate extends nudge {
         $nudgecontext['is_phase2'] = ($phase === 2 || $phase === 3);
 
         // Titles and icons based on phase.
-        // Note: Phase 2b (week 10-11) uses the same UI as Phase 2a, only frequency differs.
         if ($phase === 1) {
             $nudgecontext['title'] = get_string('exam_prep_activate_title_phase1', 'block_nudger');
             $nudgecontext['icon'] = "\xF0\x9F\x94\xA7"; // Wrench emoji.
-            $nudgecontext['tip_box'] = [
-                'variant' => 'blue',
-                'icon' => '💡',
-                'content' => get_string('exam_prep_activate_info_phase1', 'block_nudger'),
-            ];
+            $nudgecontext['info_box_text'] = get_string('exam_prep_activate_info_phase1', 'block_nudger');
         } else {
             // Phase 2a (week 7-9) and Phase 2b (week 10-11): same orange warning UI.
             $nudgecontext['title'] = get_string('exam_prep_activate_title_phase2', 'block_nudger');
             $nudgecontext['icon'] = "\xE2\x9A\xA0\xEF\xB8\x8F"; // Warning emoji.
-            $nudgecontext['tip_box'] = [
-                'variant' => 'orange',
-                'icon' => '⚠️',
-                'content' => get_string('exam_prep_activate_info_phase2', 'block_nudger'),
-            ];
+            $nudgecontext['info_box_text'] = get_string('exam_prep_activate_info_phase2', 'block_nudger');
         }
 
         // Add info modal context.

@@ -18,7 +18,7 @@
  * Unit tests for the forum_stats nudge class - template data and actions.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -34,7 +34,7 @@ use block_nudger\trigger\trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\forum_stats
  */
@@ -45,7 +45,7 @@ final class nudge_forum_stats_actions_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\forum_stats::get_template_data
      */
     public function test_forumurl_fallback_to_course(): void {
-        global $DB, $CFG;
+        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -80,7 +80,7 @@ final class nudge_forum_stats_actions_test extends \advanced_testcase {
      * @covers \block_nudger\nudge\forum_stats::get_template_data
      */
     public function test_forumurl_with_forum(): void {
-        global $DB, $CFG;
+        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -92,7 +92,7 @@ final class nudge_forum_stats_actions_test extends \advanced_testcase {
 
         // Create a forum in the course.
         $forumgenerator = $generator->get_plugin_generator('mod_forum');
-        $forum = $forumgenerator->create_instance(['course' => $course->id]);
+        $forumgenerator->create_instance(['course' => $course->id]);
 
         // Create a forum_stats nudge.
         $nudgeid = $DB->insert_record('block_nudger_nudges', [
@@ -150,11 +150,11 @@ final class nudge_forum_stats_actions_test extends \advanced_testcase {
     }
 
     /**
-     * Test updated field shows correct relative time.
+     * Test triggerdate field shows minutes for recent nudges.
      *
      * @covers \block_nudger\nudge\forum_stats::get_template_data
      */
-    public function test_updated_formatting(): void {
+    public function test_triggerdate_formatting_minutes(): void {
         global $DB;
         $this->resetAfterTest(true);
 
@@ -180,9 +180,9 @@ final class nudge_forum_stats_actions_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = forum_stats::get_template_data($nudgerecord);
 
-        // Updated should show minutes.
-        $this->assertNotEmpty($context['updated']);
-        $this->assertStringContainsString('min', $context['updated']);
+        // Triggerdate should show minutes.
+        $this->assertNotEmpty($context['triggerdate']);
+        $this->assertStringContainsString('min', $context['triggerdate']);
     }
 
     /**
@@ -254,9 +254,9 @@ final class nudge_forum_stats_actions_test extends \advanced_testcase {
         $context = forum_stats::get_template_data($nudgerecord);
 
         // With no activity, stats should be 0 or '-'.
-        $this->assertEquals(0, $context['stats'][0]['value']); // Reads.
-        $this->assertEquals(0, $context['stats'][1]['value']); // Questions.
-        $this->assertEquals(0, $context['stats'][2]['value']); // Answers.
-        $this->assertEquals('-', $context['stats'][3]['value']); // Response time (no data).
+        $this->assertCount(3, $context['stats']);
+        $this->assertEquals(0, $context['stats'][0]['value']); // Questions.
+        $this->assertEquals(0, $context['stats'][1]['value']); // Answers.
+        $this->assertEquals('-', $context['stats'][2]['value']); // Response time (no data).
     }
 }

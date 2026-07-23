@@ -17,13 +17,14 @@
 namespace block_nudger\trigger;
 
 use block_nudger\event\nudge_triggered;
+use block_nudger\local\group_resolver;
 use block_nudger\nudge\create_team;
 
 /**
  * Trigger for group_member_added events.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class group_member_added extends trigger {
@@ -70,6 +71,7 @@ class group_member_added extends trigger {
      * - Valid group/user/course
      * - Group belongs to course
      * - User is member of the group
+     * - Group is the preferred small group for this user in the course
      * - No existing create_team nudge for this user in this group
      * - No saved agreement for this group
      *
@@ -92,6 +94,13 @@ class group_member_added extends trigger {
             return false;
         }
 
+        // Only small groups are eligible, and a user should get the nudge for the
+        // preferred small group instead of an arbitrary larger/default group.
+        $preferredgroupid = group_resolver::get_preferred_small_group_id($this->courseid, $this->userid);
+        if ($preferredgroupid !== $this->groupid) {
+            return false;
+        }
+
         // Skip if this user already has a create_team nudge for this group.
         $sql = "SELECT 1
                   FROM {block_nudger_nudges}
@@ -107,10 +116,9 @@ class group_member_added extends trigger {
             return false;
         }
 
-        // Skip if this user already has an agreement for this group.
+        // Skip if an agreement already exists for this group.
         if (
             $DB->record_exists('block_nudger_team_agreements', [
-                'userid' => $this->userid,
                 'groupid' => $this->groupid,
             ])
         ) {

@@ -24,7 +24,7 @@ use block_nudger\trigger\course_viewed;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\course_viewed
  */
@@ -37,8 +37,6 @@ final class course_viewed_actions_test extends \advanced_testcase {
      * @return \stdClass The created course module
      */
     private function create_resource(int $courseid, ?int $timemodified = null): \stdClass {
-        global $DB;
-
         $generator = $this->getDataGenerator();
         if ($timemodified === null) {
             $timemodified = time();
@@ -142,7 +140,6 @@ final class course_viewed_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\course_viewed::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -179,32 +176,6 @@ final class course_viewed_actions_test extends \advanced_testcase {
         $this->assertNotEmpty($triggeredevents);
         $event = array_values($triggeredevents)[0];
         $this->assertEquals($nudgeid, $event->objectid);
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\course_viewed::get_triggertype
-     */
-    public function test_get_triggertype_returns_correct_name(): void {
-        $this->assertEquals('course_viewed', course_viewed::get_triggertype());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\course_viewed::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new course_viewed($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
     }
 
     /**
@@ -311,8 +282,8 @@ final class course_viewed_actions_test extends \advanced_testcase {
     /**
      * Test that check() returns false after max weekly triggers (2x/week).
      *
-     * Requirement: Max 2x/Woche frequency limit.
-     * Requirements from TESTPLAN.md line 71: "Max 2x/Woche"
+     * Requirement: Max 2x/week frequency limit.
+     * Requirements from TESTPLAN.md line 71: "Max 2x/week"
      *
      * This test verifies that after 2 welcome_back nudges have been triggered
      * in the current rolling week window, the trigger should return false
@@ -373,7 +344,7 @@ final class course_viewed_actions_test extends \advanced_testcase {
      * Test that check() returns true after week boundary (frequency counter resets).
      *
      * Requirement: New week resets the 2x/week counter.
-     * Requirements from TESTPLAN.md line 72: "Neue Woche = Reset"
+     * Requirements from TESTPLAN.md line 72: "New week = reset"
      *
      * This test verifies that when previous welcome_back triggers are outside
      * the rolling week window (>7 days ago), the frequency counter has reset
@@ -436,7 +407,7 @@ final class course_viewed_actions_test extends \advanced_testcase {
      * Test that check() ignores other nudge types when counting frequency limit.
      *
      * Requirement: Only welcome_back nudges count toward the 2x/week limit.
-     * Requirements from TESTPLAN.md line 73: "Nur welcome_back zaehlt"
+     * Requirements from TESTPLAN.md line 73: "Only welcome_back counts"
      *
      * This test verifies that triggers for other nudge types (next_steps,
      * exam_prep, forum_stats, etc.) do NOT count toward the welcome_back

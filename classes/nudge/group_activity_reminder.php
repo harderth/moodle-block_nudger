@@ -27,7 +27,7 @@ use stdClass;
  * Each group member receives their own nudge instance.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class group_activity_reminder extends nudge {
@@ -35,11 +35,6 @@ class group_activity_reminder extends nudge {
      * Inactivity threshold in days before triggering reminder.
      */
     private const INACTIVITY_THRESHOLD_DAYS = 7;
-
-    /**
-     * Snooze duration in days (time-based snooze).
-     */
-    private const SNOOZE_DAYS = 3;
 
     /**
      * Private constructor used internally in static factory methods.
@@ -63,7 +58,7 @@ class group_activity_reminder extends nudge {
         $nudge->courseid = $trigger->get_courseid();
         $nudge->groupid = $trigger->get_groupid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        $nudge->dateexpires = $now + (5 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;
@@ -112,9 +107,6 @@ class group_activity_reminder extends nudge {
         // Icon: Calendar emoji.
         $nudgecontext['icon'] = '📅';
 
-        // Calculate snooze timestamp (3 days from now).
-        $nudgecontext['snoozeuntil'] = time() + (self::SNOOZE_DAYS * DAYSECS);
-
         // Get group name.
         $groupname = '';
         if (!empty($nudgerecord->groupid)) {
@@ -125,22 +117,16 @@ class group_activity_reminder extends nudge {
         }
         $nudgecontext['groupname'] = $groupname;
 
-        // Title: "Gruppentreffen: {Gruppenname}".
+        // Title: "{Gruppenname} – quick check-in?".
         $nudgecontext['title'] = get_string('group_activity_reminder_title', 'block_nudger', $groupname);
 
         // Trigger date (how long ago nudge was triggered).
         $nudgecontext['triggerdate'] = parent::format_trigger_date((int)$nudgerecord->timecreated);
 
-        // Days inactive: "Seit X Tagen gab es keine gemeinsame Aktivität".
-        $daysinactive = self::calculate_days_inactive(
-            (int)($nudgerecord->groupid ?? 0),
-            (int)($nudgerecord->courseid ?? 0)
-        );
-        $nudgecontext['daysinactive'] = $daysinactive;
+        // Absence text (anonymized, no exact days).
         $nudgecontext['absence_text'] = get_string(
             'group_activity_reminder_absence_text',
-            'block_nudger',
-            $daysinactive
+            'block_nudger'
         );
 
         // Check-in questions (static text from language strings).
@@ -187,50 +173,6 @@ class group_activity_reminder extends nudge {
     }
 
     // Note: format_trigger_date() is inherited from parent::nudge.
-
-    /**
-     * Calculate days of inactivity for a group.
-     *
-     * Uses logstore to find last relevant activity by any group member in the course.
-     * Only counts forum posts and file uploads.
-     *
-     * @param int $groupid
-     * @param int $courseid
-     * @return int
-     */
-    private static function calculate_days_inactive(int $groupid, int $courseid): int {
-        global $DB;
-
-        if ($groupid <= 0 || $courseid <= 0) {
-            return 99; // Arbitrary high number.
-        }
-
-        // Only count relevant group activities: forum posts and uploads.
-        $sql = "SELECT MAX(l.timecreated)
-                  FROM {logstore_standard_log} l
-                  JOIN {groups_members} gm ON gm.userid = l.userid
-                 WHERE l.courseid = :courseid
-                   AND gm.groupid = :groupid
-                   AND (
-                       " . $DB->sql_compare_text('l.eventname') . " = :forumpost
-                       OR (l.target = :cmtarget AND l.action = :created AND l.component LIKE :modcomponent)
-                   )";
-
-        $lastactivity = $DB->get_field_sql($sql, [
-            'courseid' => $courseid,
-            'groupid' => $groupid,
-            'forumpost' => '\mod_forum\event\post_created',
-            'cmtarget' => 'course_module',
-            'created' => 'created',
-            'modcomponent' => 'mod_%',
-        ]);
-
-        if (!$lastactivity) {
-            return 99; // No relevant activity ever.
-        }
-
-        return (int)floor((time() - $lastactivity) / DAYSECS);
-    }
 
     /**
      * Get URL to course forum or fallback to course page.

@@ -18,14 +18,14 @@
  * Plugin version and other meta-data are defined here.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_nudger';
-$plugin->release = '0.0.24';
-$plugin->version = 2026022301;
+$plugin->release = '0.0.34';
+$plugin->version = 2026072200;
 $plugin->requires = 2022112800;
-$plugin->maturity = MATURITY_ALPHA;
+$plugin->maturity = MATURITY_BETA;

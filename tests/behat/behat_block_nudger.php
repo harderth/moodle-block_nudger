@@ -19,7 +19,7 @@
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -32,10 +32,38 @@ use Behat\Mink\Exception\ExpectationException;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class behat_block_nudger extends behat_base {
+    /**
+     * Set the simulated semester time for nudge creation guards.
+     *
+     * @Given the nudger semester time is set to :datestring
+     * @param string $datestring A date string (e.g., "2026-04-01" or "2026-03-20")
+     */
+    public function the_nudger_semester_time_is_set_to(string $datestring): void {
+        // Persist via set_config so the value survives across HTTP requests (Behat runs in a separate process).
+        set_config('behat_test_now', strtotime($datestring), 'block_nudger');
+
+        // Behat runs outside PHPUNIT_TEST, so the PHPUnit default semester start does
+        // not apply. Configure a start date explicitly (unless a test set its own) so
+        // the simulated time is interpreted relative to it and time-based nudges run.
+        if (empty(get_config('block_nudger', 'semesterstart'))) {
+            set_config('semesterstart', \block_nudger\nudge\nudge::DEFAULT_SEMESTER_START, 'block_nudger');
+        }
+    }
+
+    /**
+     * Set the configured semester start date without changing the simulated time.
+     *
+     * @Given the nudger semester start date is set to :datestring
+     * @param string $datestring A date string in YYYY-MM-DD format (e.g. "2026-03-23")
+     */
+    public function the_nudger_semester_start_date_is_set_to(string $datestring): void {
+        set_config('semesterstart', $datestring, 'block_nudger');
+    }
+
     /**
      * Get nudge action logs for a user, filtered to recent entries only.
      *
@@ -238,58 +266,5 @@ class behat_block_nudger extends behat_base {
             "Found: " . implode(', ', $foundactions),
             $this->getSession()
         );
-    }
-
-    /**
-     * Verify no nudge actions were logged for a user.
-     *
-     * @Then no nudge action should be logged for user :username
-     * @param string $username The username
-     * @throws ExpectationException If any nudge actions were logged
-     */
-    public function no_nudge_action_logged(string $username): void {
-        global $DB;
-
-        $user = $DB->get_record('user', ['username' => $username], '*', MUST_EXIST);
-
-        // Small delay to ensure any async logging would have completed.
-        $this->getSession()->wait(1000);
-
-        $records = $this->get_recent_nudge_action_logs($user->id);
-        $count = count($records);
-
-        if ($count > 0) {
-            throw new ExpectationException(
-                "Expected no nudge actions for user '$username', but found $count (in last 60 seconds)",
-                $this->getSession()
-            );
-        }
-    }
-
-    /**
-     * Count nudge actions logged for a user.
-     *
-     * @Then exactly :count nudge action(s) should be logged for user :username
-     * @param int $count The expected count
-     * @param string $username The username
-     * @throws ExpectationException If the count doesn't match
-     */
-    public function nudge_action_count_should_be(int $count, string $username): void {
-        global $DB;
-
-        $user = $DB->get_record('user', ['username' => $username], '*', MUST_EXIST);
-
-        // Small delay to ensure async logging completes.
-        $this->getSession()->wait(1000);
-
-        $records = $this->get_recent_nudge_action_logs($user->id);
-        $actual = count($records);
-
-        if ($actual != $count) {
-            throw new ExpectationException(
-                "Expected $count nudge action(s) for user '$username', but found $actual (in last 60 seconds)",
-                $this->getSession()
-            );
-        }
     }
 }

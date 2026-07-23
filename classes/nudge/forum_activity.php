@@ -24,7 +24,7 @@ use stdClass;
  * Nudge 7: Forum activity encouragement.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class forum_activity extends nudge {
@@ -73,7 +73,7 @@ class forum_activity extends nudge {
     public static function is_cancelled(): bool {
         global $DB, $USER;
 
-        $semesterago = time() - (self::SEMESTER_WEEKS * WEEKSECS);
+        $semesterago = time() - (self::get_semester_weeks() * WEEKSECS);
         $where = implode(' AND ', [
             'userid = :userid',
             'component = :component',
@@ -112,9 +112,6 @@ class forum_activity extends nudge {
     protected static function get_t_data(stdClass $nudgerecord): array {
         $courseid = (int)($nudgerecord->courseid ?? 0);
         $userid = (int)($nudgerecord->userid ?? 0);
-        $firstvisit = self::get_first_forum_visit_time($courseid, $userid);
-        $reads = self::count_read_posts($courseid, $userid, $firstvisit);
-
         $links = self::get_course_forum_links($courseid);
 
         $nudgecontext = [
@@ -125,14 +122,8 @@ class forum_activity extends nudge {
             'icon' => '💬',
             'title' => get_string('forum_activity_title', 'block_nudger'),
             'triggerdate' => parent::format_trigger_date((int)$nudgerecord->timecreated),
-            'stats_prefix' => get_string(
-                'forum_activity_stats_prefix',
-                'block_nudger',
-                self::format_weeks_text($firstvisit)
-            ),
-            'reads' => $reads,
-            'reads_label' => self::format_reads_label($reads),
-            'reads_suffix' => get_string('forum_activity_read_suffix', 'block_nudger'),
+            'stats_text' => get_string('forum_activity_stats_anonymized', 'block_nudger'),
+            'disclaimer' => get_string('forum_activity_disclaimer', 'block_nudger'),
             'question' => get_string('forum_activity_question', 'block_nudger'),
             'options' => [
                 [
@@ -183,104 +174,6 @@ class forum_activity extends nudge {
     }
 
     // Note: format_trigger_date() is inherited from parent::nudge.
-
-    /**
-     * Format week text for the stats line.
-     *
-     * @param int|null $firstvisit
-     * @return string
-     */
-    private static function format_weeks_text(?int $firstvisit): string {
-        $weeks = 0;
-        if ($firstvisit) {
-            $weeks = (int)floor((time() - $firstvisit) / WEEKSECS);
-            $weeks = max(1, $weeks);
-        }
-
-        $label = $weeks === 1
-            ? get_string('forum_activity_week_single', 'block_nudger')
-            : get_string('forum_activity_week_plural', 'block_nudger');
-
-        return $weeks . ' ' . $label;
-    }
-
-    /**
-     * Get the correct label for the read count (Beitrag/Beiträge).
-     *
-     * @param int $reads
-     * @return string
-     */
-    private static function format_reads_label(int $reads): string {
-        if ($reads === 1) {
-            return get_string('forum_activity_read_label_single', 'block_nudger');
-        }
-
-        return get_string('forum_activity_read_label_plural', 'block_nudger');
-    }
-
-    /**
-     * Count read forum posts for the user in this course.
-     *
-     * @param int $courseid
-     * @param int $userid
-     * @param int|null $since
-     * @return int
-     */
-    private static function count_read_posts(int $courseid, int $userid, ?int $since): int {
-        global $DB;
-
-        $since = $since ?? 0;
-
-        $sql = "SELECT COUNT(*)
-                  FROM {logstore_standard_log} l
-                 WHERE l.courseid = :courseid
-                   AND l.userid = :userid
-                   AND l.component = :component
-                   AND l.action = :action
-                   AND l.target IN (:targetpost, :targetdiscussion)
-                   AND l.timecreated >= :since";
-
-        return (int)$DB->count_records_sql($sql, [
-            'courseid' => $courseid,
-            'userid' => $userid,
-            'component' => 'mod_forum',
-            'action' => 'viewed',
-            'targetpost' => 'post',
-            'targetdiscussion' => 'discussion',
-            'since' => $since,
-        ]);
-    }
-
-    /**
-     * Get the timestamp of the first forum visit by the user in this course.
-     *
-     * @param int $courseid
-     * @param int $userid
-     * @return int|null
-     */
-    private static function get_first_forum_visit_time(int $courseid, int $userid): ?int {
-        global $DB;
-
-        $sql = "SELECT MIN(timecreated)
-                  FROM {logstore_standard_log}
-                 WHERE userid = :userid
-                   AND courseid = :courseid
-                   AND component = :component
-                   AND action = :action";
-
-        $firstvisit = $DB->get_field_sql($sql, [
-            'userid' => $userid,
-            'courseid' => $courseid,
-            'component' => 'mod_forum',
-            'action' => 'viewed',
-        ]);
-
-        if (!$firstvisit) {
-            return null;
-        }
-
-        return (int)$firstvisit;
-    }
 
     /**
      * Get URLs to course forum actions or fallback to course page.

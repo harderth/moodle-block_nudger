@@ -30,36 +30,20 @@ Feature: Create team nudge display
       | nudger    | Course       | C1        | course-view-*   | side-pre      |
 
   @javascript
-  Scenario: Student in group sees create team nudge
+  Scenario: Nudge shows group members and team agreement form
     Given the following "block_nudger > nudges" exist:
       | user     | course | nudgetype   | state  |
       | student1 | C1     | create_team | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--create_team" "css_element" should exist
     And I should see "Successfully assigned!" in the ".block_nudger" "css_element"
-
-  @javascript
-  Scenario: Nudge shows team agreement form
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype   | state  |
-      | student1 | C1     | create_team | active |
-    When I am on the "Course 1" course page logged in as student1
-    Then ".block_nudger_nudge--create_team" "css_element" should exist
-    And ".block_nudger_form" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
-    And I should see "What is your goal?" in the ".block_nudger_nudge--create_team" "css_element"
-    And I should see "Who is responsible for what?" in the ".block_nudger_nudge--create_team" "css_element"
-    And I should see "When is your next meeting?" in the ".block_nudger_nudge--create_team" "css_element"
-
-  @javascript
-  Scenario: Nudge shows group members
-    Given the following "block_nudger > nudges" exist:
-      | user     | course | nudgetype   | state  |
-      | student1 | C1     | create_team | active |
-    When I am on the "Course 1" course page logged in as student1
-    Then ".block_nudger_nudge--create_team" "css_element" should exist
     And ".block_nudger_members_box" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
     And I should see "Your team members" in the ".block_nudger_nudge--create_team" "css_element"
     And ".block_nudger_member_list" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
+    And I click on ".block_nudger_accordion_summary" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
+    And ".block_nudger_form" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
+    And I should see "When is your next meeting?" in the ".block_nudger_nudge--create_team" "css_element"
+    And I should see "Shared notes for your team" in the ".block_nudger_nudge--create_team" "css_element"
 
   @javascript
   Scenario: Student can interact with team agreement buttons
@@ -68,7 +52,9 @@ Feature: Create team nudge display
       | student1 | C1     | create_team | active |
     When I am on the "Course 1" course page logged in as student1
     Then ".block_nudger_nudge--create_team" "css_element" should exist
+    And I click on ".block_nudger_accordion_summary" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
     And "button[data-action='save']" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
-    And "button[data-action='later']" "css_element" should exist in the ".block_nudger_nudge--create_team" "css_element"
     And I should see "Save" in the ".block_nudger_nudge--create_team" "css_element"
-    And I should see "Fill in later" in the ".block_nudger_nudge--create_team" "css_element"
+    And I click on "button[data-action='save']" "css_element" in the ".block_nudger_nudge--create_team" "css_element"
+    And I wait until the page is ready
+    And a nudge action "form_submit" with context "team_agreement" should be logged for user "student1"

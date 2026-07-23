@@ -25,11 +25,57 @@ use block_nudger\trigger\forum_activity;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\forum_activity
  */
 final class forum_activity_quartile_test extends \advanced_testcase {
+    /**
+     * Insert forum view log entries for a user.
+     *
+     * @param int $userid The user ID
+     * @param int $courseid The course ID
+     * @param int $forumid The forum ID
+     * @param int $cmid The course module ID
+     * @param int $count Number of view entries to create
+     * @param int $timeoffset Seconds ago from now for the base timestamp
+     * @return void
+     */
+    private function insert_forum_views(
+        int $userid,
+        int $courseid,
+        int $forumid,
+        int $cmid,
+        int $count,
+        int $timeoffset
+    ): void {
+        global $DB;
+        $contextid = \context_module::instance($cmid)->id;
+        for ($i = 0; $i < $count; $i++) {
+            $DB->insert_record('logstore_standard_log', [
+                'eventname' => '\mod_forum\event\course_module_viewed',
+                'component' => 'mod_forum',
+                'action' => 'viewed',
+                'target' => 'course_module',
+                'objecttable' => 'forum',
+                'objectid' => $forumid,
+                'crud' => 'r',
+                'edulevel' => 2,
+                'contextid' => $contextid,
+                'contextlevel' => CONTEXT_MODULE,
+                'contextinstanceid' => $cmid,
+                'userid' => $userid,
+                'courseid' => $courseid,
+                'relateduserid' => null,
+                'anonymous' => 0,
+                'other' => null,
+                'timecreated' => time() - $timeoffset - $i,
+                'origin' => 'web',
+                'ip' => '127.0.0.1',
+                'realuserid' => null,
+            ]);
+        }
+    }
     /**
      * Test that nudges from different users are isolated.
      *
@@ -150,7 +196,7 @@ final class forum_activity_quartile_test extends \advanced_testcase {
         }
 
         // Calculate a timestamp for week 3 of the semester (before week 6).
-        $semesterstart = strtotime(nudge::SEMESTER_START);
+        $semesterstart = strtotime(nudge::DEFAULT_SEMESTER_START);
         $week3timestamp = $semesterstart + (2 * 7 * DAYSECS); // 2 weeks after start = week 3.
 
         // Verify we're testing week 3.
@@ -255,7 +301,7 @@ final class forum_activity_quartile_test extends \advanced_testcase {
         }
 
         // Calculate a timestamp for week 6 of the semester.
-        $semesterstart = strtotime(nudge::SEMESTER_START);
+        $semesterstart = strtotime(nudge::DEFAULT_SEMESTER_START);
         $week6timestamp = $semesterstart + (5 * 7 * DAYSECS); // 5 weeks after start = week 6.
 
         // Verify we're testing week 6.
@@ -334,7 +380,7 @@ final class forum_activity_quartile_test extends \advanced_testcase {
         }
 
         // Calculate a timestamp for week 6 of the semester.
-        $semesterstart = strtotime(nudge::SEMESTER_START);
+        $semesterstart = strtotime(nudge::DEFAULT_SEMESTER_START);
         $week6timestamp = $semesterstart + (5 * 7 * DAYSECS); // 5 weeks after start = week 6.
 
         // Verify we're testing week 6.
@@ -506,55 +552,11 @@ final class forum_activity_quartile_test extends \advanced_testcase {
         $forum = $generator->create_module('forum', ['course' => $course->id]);
 
         // Setup: User 0 has many views (top quartile).
-        for ($v = 0; $v < 30; $v++) {
-            $DB->insert_record('logstore_standard_log', [
-                'eventname' => '\mod_forum\event\course_module_viewed',
-                'component' => 'mod_forum',
-                'action' => 'viewed',
-                'target' => 'course_module',
-                'objecttable' => 'forum',
-                'objectid' => $forum->id,
-                'crud' => 'r',
-                'edulevel' => 2,
-                'contextid' => \context_module::instance($forum->cmid)->id,
-                'contextlevel' => CONTEXT_MODULE,
-                'contextinstanceid' => $forum->cmid,
-                'userid' => $users[0]->id,
-                'courseid' => $course->id,
-                'relateduserid' => null,
-                'anonymous' => 0,
-                'other' => null,
-                'timecreated' => time() - (10 * DAYSECS) - $v, // More than 7 days ago.
-                'origin' => 'web',
-                'ip' => '127.0.0.1',
-                'realuserid' => null,
-            ]);
-        }
+        $this->insert_forum_views($users[0]->id, $course->id, $forum->id, $forum->cmid, 30, 10 * DAYSECS);
 
         // Other users: minimal views.
         for ($i = 1; $i < 5; $i++) {
-            $DB->insert_record('logstore_standard_log', [
-                'eventname' => '\mod_forum\event\course_module_viewed',
-                'component' => 'mod_forum',
-                'action' => 'viewed',
-                'target' => 'course_module',
-                'objecttable' => 'forum',
-                'objectid' => $forum->id,
-                'crud' => 'r',
-                'edulevel' => 2,
-                'contextid' => \context_module::instance($forum->cmid)->id,
-                'contextlevel' => CONTEXT_MODULE,
-                'contextinstanceid' => $forum->cmid,
-                'userid' => $users[$i]->id,
-                'courseid' => $course->id,
-                'relateduserid' => null,
-                'anonymous' => 0,
-                'other' => null,
-                'timecreated' => time() - (10 * DAYSECS), // More than 7 days ago.
-                'origin' => 'web',
-                'ip' => '127.0.0.1',
-                'realuserid' => null,
-            ]);
+            $this->insert_forum_views($users[$i]->id, $course->id, $forum->id, $forum->cmid, 1, 10 * DAYSECS);
         }
 
         $this->setUser($users[0]);

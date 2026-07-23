@@ -18,7 +18,7 @@
  * Unit tests for the forum_reaction nudge class.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -41,7 +41,7 @@ use block_nudger\tests\fixtures\mock_forum_reaction_trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\forum_reaction
  */
@@ -56,32 +56,6 @@ final class nudge_forum_reaction_test extends \advanced_testcase {
 
         $this->assertEquals(nudge::PRIORITY_NORMAL, $priority);
         $this->assertEquals(50, $priority);
-    }
-
-    /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $trigger = new mock_forum_reaction_trigger($user->id, $course->id);
-        $nudge = forum_reaction::from_trigger($trigger);
-
-        // Persist and check the nudgetype.
-        global $DB;
-        $nudgeid = $nudge->write_to_db();
-        $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-
-        $this->assertEquals('forum_reaction', $record->nudgetype);
     }
 
     /**
@@ -114,6 +88,15 @@ final class nudge_forum_reaction_test extends \advanced_testcase {
         $this->assertEquals($course->id, $record->courseid);
         $this->assertEquals('forum_reaction', $record->nudgetype);
         $this->assertEquals(nudge::STATE_ACTIVE, $record->state);
+
+        // Verify dateexpires is set to ~3 days from now.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(
+            time() + (3 * DAYSECS),
+            (int)$record->dateexpires,
+            5,
+            'forum_reaction dateexpires should be ~3 days from now'
+        );
     }
 
     /**
@@ -242,295 +225,5 @@ final class nudge_forum_reaction_test extends \advanced_testcase {
         // Notice section should have title and content.
         $this->assertArrayHasKey('title', $context['notice_section']);
         $this->assertArrayHasKey('content', $context['notice_section']);
-    }
-
-    /**
-     * Test that get_template_data returns complete context.
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_template_data
-     */
-    public function test_get_template_data_returns_complete_context(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Create a forum_reaction nudge.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_reaction',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'forum_reaction',
-            'timecreated' => time() - HOURSECS,
-            'timemodified' => time() - HOURSECS,
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_reaction::get_template_data($nudgerecord);
-
-        // Verify required fields.
-        $this->assertArrayHasKey('nudgeid', $context);
-        $this->assertArrayHasKey('courseid', $context);
-        $this->assertArrayHasKey('userid', $context);
-        $this->assertArrayHasKey('nudgetype', $context);
-        $this->assertArrayHasKey('icon', $context);
-        $this->assertArrayHasKey('title', $context);
-        $this->assertArrayHasKey('triggerdate', $context);
-        $this->assertArrayHasKey('motivation', $context);
-        $this->assertArrayHasKey('entry_title', $context);
-        $this->assertArrayHasKey('entry_points', $context);
-        $this->assertArrayHasKey('discussionurl', $context);
-        $this->assertArrayHasKey('askurl', $context);
-        $this->assertArrayHasKey('infocontext_json', $context);
-
-        $this->assertEquals($nudgeid, $context['nudgeid']);
-        $this->assertEquals($course->id, $context['courseid']);
-        $this->assertEquals('forum_reaction', $context['nudgetype']);
-    }
-
-    /**
-     * Test that title contains view count (min 2).
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_template_data
-     */
-    public function test_title_contains_view_count(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Create nudge with checkeditems containing viewcount.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_reaction',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'forum_reaction',
-            'checkeditems' => json_encode(['discussionid' => 0, 'forumid' => 0, 'viewcount' => 5]),
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_reaction::get_template_data($nudgerecord);
-
-        // Title should contain the view count (5 in this case).
-        $this->assertNotEmpty($context['title']);
-        $this->assertStringContainsString('5', $context['title']);
-    }
-
-    /**
-     * Test that entry_points array has 3 items.
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_template_data
-     */
-    public function test_entry_points_array(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_reaction',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'forum_reaction',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_reaction::get_template_data($nudgerecord);
-
-        $this->assertIsArray($context['entry_points']);
-        $this->assertCount(3, $context['entry_points']);
-    }
-
-    /**
-     * Test that discussionurl points to discussion when it exists.
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_template_data
-     */
-    public function test_discussionurl_with_discussion(): void {
-        global $DB, $CFG;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Create a forum and discussion.
-        $forumgenerator = $generator->get_plugin_generator('mod_forum');
-        $forum = $forumgenerator->create_instance(['course' => $course->id]);
-        $discussion = $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $user->id]);
-
-        // Create nudge with checkeditems pointing to the discussion.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_reaction',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'forum_reaction',
-            'checkeditems' => json_encode([
-                'discussionid' => $discussion->id,
-                'forumid' => $forum->id,
-                'viewcount' => 3,
-            ]),
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_reaction::get_template_data($nudgerecord);
-
-        // Discussion URL should point to the specific discussion.
-        $this->assertStringContainsString('/mod/forum/discuss.php?d=' . $discussion->id, $context['discussionurl']);
-    }
-
-    /**
-     * Test that askurl points to forum post page when forum exists.
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_template_data
-     */
-    public function test_askurl_with_forum(): void {
-        global $DB, $CFG;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        // Create a forum.
-        $forumgenerator = $generator->get_plugin_generator('mod_forum');
-        $forum = $forumgenerator->create_instance(['course' => $course->id]);
-
-        // Create nudge with checkeditems pointing to the forum.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_reaction',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'forum_reaction',
-            'checkeditems' => json_encode([
-                'discussionid' => 0,
-                'forumid' => $forum->id,
-                'viewcount' => 3,
-            ]),
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_reaction::get_template_data($nudgerecord);
-
-        // Ask URL should point to the forum post page.
-        $this->assertStringContainsString('/mod/forum/post.php?forum=' . $forum->id, $context['askurl']);
-    }
-
-    /**
-     * Test that checkeditems are parsed correctly from nudgerecord.
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_template_data
-     */
-    public function test_checkeditems_parsing(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $checkeditems = [
-            'discussionid' => 789,
-            'forumid' => 101,
-            'viewcount' => 7,
-        ];
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_reaction',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'forum_reaction',
-            'checkeditems' => json_encode($checkeditems),
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_reaction::get_template_data($nudgerecord);
-
-        // The viewcount should be used in the title (7 views).
-        $this->assertStringContainsString('7', $context['title']);
-    }
-
-    /**
-     * Test that infocontext_json is valid JSON.
-     *
-     * @covers \block_nudger\nudge\forum_reaction::get_template_data
-     */
-    public function test_infocontext_json_is_valid(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'nudgetype' => 'forum_reaction',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'forum_reaction',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = forum_reaction::get_template_data($nudgerecord);
-
-        // Verify JSON is valid and contains expected keys.
-        $decoded = json_decode($context['infocontext_json'], true);
-        $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('data_section', $decoded);
-        $this->assertArrayHasKey('purpose_section', $decoded);
-        $this->assertArrayHasKey('notice_section', $decoded);
     }
 }

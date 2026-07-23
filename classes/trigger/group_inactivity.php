@@ -26,7 +26,7 @@ use block_nudger\nudge\group_activity_reminder;
  * Frequency limit: max 1x per week per group.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class group_inactivity extends trigger {
@@ -95,20 +95,13 @@ class group_inactivity extends trigger {
      * @return bool
      */
     public function check(): bool {
-        global $DB;
-
         // 1. Validate IDs.
         if ($this->groupid <= 0 || $this->userid <= 0 || $this->courseid <= 0) {
             return false;
         }
 
-        // 2. Validate group belongs to the course.
-        if (!$DB->record_exists('groups', ['id' => $this->groupid, 'courseid' => $this->courseid])) {
-            return false;
-        }
-
-        // 3. Ensure user is member of the group.
-        if (!$DB->record_exists('groups_members', ['groupid' => $this->groupid, 'userid' => $this->userid])) {
+        // 2./3. Group must belong to the course and the user must be a member.
+        if (!$this->is_valid_group_member()) {
             return false;
         }
 
@@ -118,19 +111,7 @@ class group_inactivity extends trigger {
         }
 
         // 5. Skip if an active nudge already exists for this user+group combination.
-        $sql = "SELECT 1
-                  FROM {block_nudger_nudges}
-                 WHERE userid = :userid
-                   AND groupid = :groupid
-                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
-                   AND state = :state";
-        $exists = $DB->record_exists_sql($sql, [
-            'userid' => $this->userid,
-            'groupid' => $this->groupid,
-            'nudgetype' => 'group_activity_reminder',
-            'state' => 1, // STATE_ACTIVE.
-        ]);
-        if ($exists) {
+        if ($this->has_active_nudge()) {
             return false;
         }
 
@@ -148,6 +129,45 @@ class group_inactivity extends trigger {
     }
 
     /**
+     * Check that the group belongs to the trigger's course and the user
+     * is a member of the group.
+     *
+     * @return bool
+     */
+    private function is_valid_group_member(): bool {
+        global $DB;
+
+        if (!$DB->record_exists('groups', ['id' => $this->groupid, 'courseid' => $this->courseid])) {
+            return false;
+        }
+
+        return $DB->record_exists('groups_members', ['groupid' => $this->groupid, 'userid' => $this->userid]);
+    }
+
+    /**
+     * Check whether an active group_activity_reminder nudge already exists
+     * for this user+group combination.
+     *
+     * @return bool
+     */
+    private function has_active_nudge(): bool {
+        global $DB;
+
+        $sql = "SELECT 1
+                  FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND groupid = :groupid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                   AND state = :state";
+        return $DB->record_exists_sql($sql, [
+            'userid' => $this->userid,
+            'groupid' => $this->groupid,
+            'nudgetype' => 'group_activity_reminder',
+            'state' => 1, // STATE_ACTIVE.
+        ]);
+    }
+
+    /**
      * Check if group has been inactive for more than INACTIVITY_DAYS.
      *
      * Only counts relevant group activities:
@@ -161,11 +181,14 @@ class group_inactivity extends trigger {
 
         // Query logstore for last relevant activity by any group member in this course.
         // Only count forum posts and file uploads (e.g., assignments, resources).
+        // Subquery on groups_members first (small table) so the DB can use the
+        // logstore index on (courseid, userid) instead of joining the full logstore.
         $sql = "SELECT MAX(l.timecreated)
                   FROM {logstore_standard_log} l
-                  JOIN {groups_members} gm ON gm.userid = l.userid
                  WHERE l.courseid = :courseid
-                   AND gm.groupid = :groupid
+                   AND l.userid IN (
+                       SELECT gm.userid FROM {groups_members} gm WHERE gm.groupid = :groupid
+                   )
                    AND (
                        " . $DB->sql_compare_text('l.eventname') . " = :forumpost
                        OR (l.target = :cmtarget AND l.action = :created AND l.component LIKE :modcomponent)
@@ -202,23 +225,21 @@ class group_inactivity extends trigger {
 
         $oneweekago = time() - WEEKSECS;
 
-        // Count how many times this group triggered a nudge in the last 7 days.
-        // We query logstore_standard_log for nudge_triggered events.
-        $sql = "SELECT COUNT(*)
-                  FROM {logstore_standard_log}
-                 WHERE component = :component
-                   AND target = :target
-                   AND action = :action
-                   AND timecreated > :oneweekago
-                   AND " . $DB->sql_like('other', ':grouppattern');
-
-        $count = $DB->count_records_sql($sql, [
-            'component' => 'block_nudger',
-            'target' => 'nudge',
-            'action' => 'triggered',
-            'oneweekago' => $oneweekago,
-            'grouppattern' => '%"groupid":' . $this->groupid . '%',
-        ]);
+        // Count how many nudges were created for this group in the last 7 days.
+        // Include all states (active, dismissed, expired) — once the limit is hit
+        // it should hold for the full week regardless of cleanup tasks deactivating nudges.
+        $count = $DB->count_records_sql(
+            "SELECT COUNT(*)
+               FROM {block_nudger_nudges}
+              WHERE groupid = :groupid
+                AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                AND timecreated > :oneweekago",
+            [
+                'groupid' => $this->groupid,
+                'nudgetype' => 'group_activity_reminder',
+                'oneweekago' => $oneweekago,
+            ]
+        );
 
         return $count >= 1; // Max 1 per week.
     }

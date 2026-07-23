@@ -19,7 +19,7 @@
  *
  * @package     block_nudger
  * @category    upgrade
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -264,6 +264,67 @@ function xmldb_block_nudger_upgrade($oldversion) {
 
         // Nudger savepoint reached.
         upgrade_block_savepoint(true, 2026013000, 'nudger');
+    }
+
+    if ($oldversion < 2026022500) {
+        // Migrate team_agreements table from per-user to shared (per-group) model.
+        $table = new xmldb_table('block_nudger_team_agreements');
+
+        // Step 1: Rename goal → notes.
+        $goalfield = new xmldb_field('goal', XMLDB_TYPE_TEXT);
+        if ($dbman->field_exists($table, $goalfield)) {
+            $dbman->rename_field($table, $goalfield, 'notes');
+        }
+
+        // Step 2: Drop responsibilities field.
+        $respfield = new xmldb_field('responsibilities', XMLDB_TYPE_TEXT);
+        if ($dbman->field_exists($table, $respfield)) {
+            $dbman->drop_field($table, $respfield);
+        }
+
+        // Step 3: Drop UNIQUE(userid, groupid) key.
+        $oldkey = new xmldb_key('userid_groupid', XMLDB_KEY_UNIQUE, ['userid', 'groupid']);
+        if ($dbman->find_key_name($table, $oldkey)) {
+            $dbman->drop_key($table, $oldkey);
+        }
+
+        // Step 4: Drop foreign key on userid.
+        $userkey = new xmldb_key('user', XMLDB_KEY_FOREIGN, ['userid'], 'user', ['id']);
+        if ($dbman->find_key_name($table, $userkey)) {
+            $dbman->drop_key($table, $userkey);
+        }
+
+        // Step 5: Per group, keep only the most recent entry (deduplication).
+        $sql = "DELETE FROM {block_nudger_team_agreements}
+                WHERE id NOT IN (
+                    SELECT keep_id FROM (
+                        SELECT MAX(id) AS keep_id
+                        FROM {block_nudger_team_agreements}
+                        GROUP BY groupid
+                    ) subquery
+                )";
+        $DB->execute($sql);
+
+        // Step 6: Rename userid → last_edited_by.
+        $useridfield = new xmldb_field('userid', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, null, 0);
+        if ($dbman->field_exists($table, $useridfield)) {
+            $dbman->rename_field($table, $useridfield, 'last_edited_by');
+        }
+
+        // Step 7: Add new UNIQUE key on groupid only.
+        $newkey = new xmldb_key('groupid_unique', XMLDB_KEY_UNIQUE, ['groupid']);
+        if (!$dbman->find_key_name($table, $newkey)) {
+            $dbman->add_key($table, $newkey);
+        }
+
+        // Step 8: Add foreign key for last_edited_by.
+        $editedbykey = new xmldb_key('last_edited_by', XMLDB_KEY_FOREIGN, ['last_edited_by'], 'user', ['id']);
+        if (!$dbman->find_key_name($table, $editedbykey)) {
+            $dbman->add_key($table, $editedbykey);
+        }
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026022500, 'nudger');
     }
 
     return true;

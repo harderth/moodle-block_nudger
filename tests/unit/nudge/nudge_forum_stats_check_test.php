@@ -18,7 +18,7 @@
  * Unit tests for the forum_stats nudge class - core checks.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -41,7 +41,7 @@ use block_nudger\tests\fixtures\mock_forum_stats_trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\forum_stats
  */
@@ -59,36 +59,12 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
     }
 
     /**
-     * Test that nudge type is forum_stats by checking template data.
-     *
-     * @covers \block_nudger\nudge\forum_stats
-     */
-    public function test_get_nudgetype(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $trigger = new mock_forum_stats_trigger($user->id, $course->id);
-        $nudge = forum_stats::from_trigger($trigger);
-        $nudgeid = $nudge->write_to_db();
-
-        $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $this->assertEquals('forum_stats', $record->nudgetype);
-    }
-
-    /**
      * Test that from_trigger creates nudge correctly.
      *
      * @covers \block_nudger\nudge\forum_stats::from_trigger
      */
     public function test_from_trigger_creates_nudge_correctly(): void {
-        global $DB, $USER;
+        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -112,6 +88,15 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $this->assertEquals($course->id, $record->courseid);
         $this->assertEquals('forum_stats', $record->nudgetype);
         $this->assertEquals(nudge::STATE_ACTIVE, $record->state);
+
+        // Verify dateexpires is set to ~7 days from now.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(
+            time() + (7 * DAYSECS),
+            (int)$record->dateexpires,
+            5,
+            'forum_stats dateexpires should be ~7 days from now'
+        );
     }
 
     /**
@@ -148,7 +133,7 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $this->assertArrayHasKey('title', $context['data_section']);
         $this->assertArrayHasKey('items', $context['data_section']);
         $this->assertIsArray($context['data_section']['items']);
-        $this->assertCount(4, $context['data_section']['items']); // 4 data items.
+        $this->assertCount(6, $context['data_section']['items']); // 6 data items.
 
         // Purpose section should have title and content.
         $this->assertArrayHasKey('title', $context['purpose_section']);
@@ -198,7 +183,6 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $this->assertArrayHasKey('icon', $context);
         $this->assertArrayHasKey('title', $context);
         $this->assertArrayHasKey('triggerdate', $context);
-        $this->assertArrayHasKey('updated', $context);
         $this->assertArrayHasKey('stats', $context);
         $this->assertArrayHasKey('motivation_text', $context);
         $this->assertArrayHasKey('forumurl', $context);
@@ -241,22 +225,20 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = forum_stats::get_template_data($nudgerecord);
 
-        // Stats should have 4 items: reads, questions, answers, response time.
+        // Stats should have 3 items: questions, answers, response time.
         $this->assertIsArray($context['stats']);
-        $this->assertCount(4, $context['stats']);
+        $this->assertCount(3, $context['stats']);
 
-        // Each stat should have icon, variant, value, label.
+        // Each stat should have variant, value, label.
         foreach ($context['stats'] as $stat) {
-            $this->assertArrayHasKey('icon', $stat);
             $this->assertArrayHasKey('variant', $stat);
             $this->assertArrayHasKey('value', $stat);
             $this->assertArrayHasKey('label', $stat);
         }
 
         // Verify stat variants.
-        $this->assertEquals('blue', $context['stats'][0]['variant']); // Reads.
-        $this->assertEquals('red', $context['stats'][1]['variant']); // Questions.
-        $this->assertEquals('green', $context['stats'][2]['variant']); // Answers.
-        $this->assertEquals('orange', $context['stats'][3]['variant']); // Response time.
+        $this->assertEquals('blue', $context['stats'][0]['variant']); // Questions.
+        $this->assertEquals('green', $context['stats'][1]['variant']); // Answers.
+        $this->assertEquals('blue', $context['stats'][2]['variant']); // Response time.
     }
 }

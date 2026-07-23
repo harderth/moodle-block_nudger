@@ -32,7 +32,7 @@ require_once($CFG->libdir . '/externallib.php');
  * Webservice for updating checkbox state in a nudge.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class update_nudge_state extends external_api {
@@ -85,7 +85,7 @@ class update_nudge_state extends external_api {
         require_capability('block/nudger:editnudge', $context);
 
         // Validate JSON.
-        $decoded = json_decode($checkeditems, true);
+        json_decode($checkeditems, true);
         if (json_last_error() !== JSON_ERROR_NONE) {
             throw new invalid_parameter_exception('Invalid JSON in checkeditems');
         }

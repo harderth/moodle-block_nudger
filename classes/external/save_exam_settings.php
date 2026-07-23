@@ -32,7 +32,7 @@ require_once($CFG->libdir . '/externallib.php');
  * Webservice for saving exam settings (date and type).
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class save_exam_settings extends external_api {
@@ -102,6 +102,22 @@ class save_exam_settings extends external_api {
             $DB->update_record('block_nudger_exam_settings', $existing);
         }
 
+        self::handle_post_save_effects($courseid, $examdate, $examtype, $now);
+
+        return true;
+    }
+
+    /**
+     * Handle post-save side effects: event tracking, nudge dismissal, and expiry updates.
+     *
+     * @param int $courseid Course ID
+     * @param int $examdate Exam date as Unix timestamp
+     * @param string $examtype Exam type (klausur or portfolio)
+     * @param int $now Current Unix timestamp
+     */
+    private static function handle_post_save_effects(int $courseid, int $examdate, string $examtype, int $now): void {
+        global $DB, $USER;
+
         // Track form_submit action if nudge exists.
         $sql = "SELECT *
                   FROM {block_nudger_nudges}
@@ -159,8 +175,6 @@ class save_exam_settings extends external_api {
             'nudgetype' => 'exam_personal',
             'activestate' => nudge::STATE_ACTIVE,
         ]);
-
-        return true;
     }
 
     /**

@@ -28,7 +28,7 @@ require_once($CFG->dirroot . '/webservice/tests/helpers.php');
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\external\save_team_agreement
  * @runTestsInSeparateProcesses
@@ -63,28 +63,24 @@ final class save_team_agreement_test extends \advanced_testcase {
 
         // Verify no agreement exists yet.
         $existingcount = $DB->count_records('block_nudger_team_agreements', [
-            'userid' => $user->id,
             'groupid' => $group->id,
         ]);
         $this->assertEquals(0, $existingcount);
 
         // Execute webservice.
-        $goal = 'Complete project by end of semester';
-        $responsibilities = 'Alice: frontend, Bob: backend';
+        $notes = 'Complete project by end of semester';
         $nextmeeting = 'Monday 10:00';
-        $result = save_team_agreement::execute($group->id, $goal, $responsibilities, $nextmeeting);
+        $result = save_team_agreement::execute($group->id, $notes, $nextmeeting);
 
         // Verify result.
         $this->assertTrue($result);
 
         // Verify record was created.
         $record = $DB->get_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
             'groupid' => $group->id,
         ]);
         $this->assertNotFalse($record);
-        $this->assertEquals($goal, $record->goal);
-        $this->assertEquals($responsibilities, $record->responsibilities);
+        $this->assertEquals($notes, $record->notes);
         $this->assertEquals($nextmeeting, $record->nextmeeting);
     }
 
@@ -118,11 +114,10 @@ final class save_team_agreement_test extends \advanced_testcase {
         // Create initial agreement.
         $now = time();
         $insertid = $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Original goal',
-            'responsibilities' => 'Original responsibilities',
+            'notes' => 'Original notes',
             'nextmeeting' => 'Original meeting',
             'status' => 'saved',
             'timecreated' => $now - HOURSECS,
@@ -131,25 +126,22 @@ final class save_team_agreement_test extends \advanced_testcase {
         ]);
 
         // Execute webservice with updated values.
-        $newgoal = 'Updated goal';
-        $newresponsibilities = 'Updated responsibilities';
+        $newnotes = 'Updated notes';
         $newnextmeeting = 'Updated meeting time';
-        $result = save_team_agreement::execute($group->id, $newgoal, $newresponsibilities, $newnextmeeting);
+        $result = save_team_agreement::execute($group->id, $newnotes, $newnextmeeting);
 
         // Verify result.
         $this->assertTrue($result);
 
         // Verify only one record exists (no duplicate).
         $count = $DB->count_records('block_nudger_team_agreements', [
-            'userid' => $user->id,
             'groupid' => $group->id,
         ]);
         $this->assertEquals(1, $count);
 
         // Verify values were updated.
         $record = $DB->get_record('block_nudger_team_agreements', ['id' => $insertid]);
-        $this->assertEquals($newgoal, $record->goal);
-        $this->assertEquals($newresponsibilities, $record->responsibilities);
+        $this->assertEquals($newnotes, $record->notes);
         $this->assertEquals($newnextmeeting, $record->nextmeeting);
     }
 
@@ -181,7 +173,7 @@ final class save_team_agreement_test extends \advanced_testcase {
 
         // Should throw exception because user is not a group member.
         $this->expectException(\moodle_exception::class);
-        save_team_agreement::execute($group->id, 'Goal', 'Responsibilities', 'Meeting');
+        save_team_agreement::execute($group->id, 'Notes', 'Meeting');
     }
 
     /**
@@ -212,7 +204,7 @@ final class save_team_agreement_test extends \advanced_testcase {
         accesslib_clear_all_caches_for_unit_testing();
 
         $this->expectException(\required_capability_exception::class);
-        save_team_agreement::execute($group->id, 'Goal', 'Responsibilities', 'Meeting');
+        save_team_agreement::execute($group->id, 'Notes', 'Meeting');
     }
 
     /**
@@ -246,7 +238,7 @@ final class save_team_agreement_test extends \advanced_testcase {
         $sink = $this->redirectEvents();
 
         // Execute webservice.
-        save_team_agreement::execute($group->id, 'Goal', 'Responsibilities', 'Meeting');
+        save_team_agreement::execute($group->id, 'Notes', 'Meeting');
 
         // Get events.
         $events = $sink->get_events();
@@ -285,7 +277,7 @@ final class save_team_agreement_test extends \advanced_testcase {
 
         // Use invalid (zero) group ID.
         $this->expectException(\invalid_parameter_exception::class);
-        save_team_agreement::execute(0, 'Goal', 'Responsibilities', 'Meeting');
+        save_team_agreement::execute(0, 'Notes', 'Meeting');
     }
 
     /**
@@ -303,8 +295,8 @@ final class save_team_agreement_test extends \advanced_testcase {
         $this->setUser($user);
 
         // Use non-existent group ID.
-        $this->expectException(\dml_exception::class);
-        save_team_agreement::execute(999999, 'Goal', 'Responsibilities', 'Meeting');
+        $this->expectException(\moodle_exception::class);
+        save_team_agreement::execute(999999, 'Notes', 'Meeting');
     }
 
     /**
@@ -335,21 +327,18 @@ final class save_team_agreement_test extends \advanced_testcase {
         accesslib_clear_all_caches_for_unit_testing();
 
         // Execute webservice with specific values.
-        $goal = 'Test goal with special chars: and umlauts äöü';
-        $responsibilities = "Multi-line\nresponsibilities\ntext";
+        $notes = 'Test notes with special chars: and umlauts äöü';
         $nextmeeting = 'Friday at 14:00 (remote)';
-        save_team_agreement::execute($group->id, $goal, $responsibilities, $nextmeeting);
+        save_team_agreement::execute($group->id, $notes, $nextmeeting);
 
         // Verify all fields were stored correctly.
         $record = $DB->get_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
             'groupid' => $group->id,
         ]);
 
-        $this->assertEquals($goal, $record->goal);
-        $this->assertEquals($responsibilities, $record->responsibilities);
+        $this->assertEquals($notes, $record->notes);
         $this->assertEquals($nextmeeting, $record->nextmeeting);
-        $this->assertEquals($user->id, $record->userid);
+        $this->assertEquals($user->id, $record->last_edited_by);
         $this->assertEquals($group->id, $record->groupid);
         $this->assertEquals($course->id, $record->courseid);
         $this->assertEquals($user->id, $record->usermodified);
@@ -383,11 +372,10 @@ final class save_team_agreement_test extends \advanced_testcase {
         accesslib_clear_all_caches_for_unit_testing();
 
         // Execute webservice.
-        save_team_agreement::execute($group->id, 'Goal', 'Responsibilities', 'Meeting');
+        save_team_agreement::execute($group->id, 'Notes', 'Meeting');
 
         // Verify status is 'saved'.
         $record = $DB->get_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
             'groupid' => $group->id,
         ]);
         $this->assertEquals('saved', $record->status);
@@ -423,11 +411,10 @@ final class save_team_agreement_test extends \advanced_testcase {
         // Create initial agreement with old timestamp.
         $oldtime = time() - DAYSECS;
         $insertid = $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Original goal',
-            'responsibilities' => 'Original responsibilities',
+            'notes' => 'Original notes',
             'nextmeeting' => 'Original meeting',
             'status' => 'saved',
             'timecreated' => $oldtime,
@@ -438,7 +425,7 @@ final class save_team_agreement_test extends \advanced_testcase {
         $beforeupdate = time();
 
         // Execute webservice to update.
-        save_team_agreement::execute($group->id, 'New goal', 'New responsibilities', 'New meeting');
+        save_team_agreement::execute($group->id, 'New notes', 'New meeting');
 
         // Verify timemodified was updated.
         $record = $DB->get_record('block_nudger_team_agreements', ['id' => $insertid]);
@@ -474,7 +461,7 @@ final class save_team_agreement_test extends \advanced_testcase {
         accesslib_clear_all_caches_for_unit_testing();
 
         // Execute and verify return type.
-        $result = save_team_agreement::execute($group->id, 'Goal', 'Responsibilities', 'Meeting');
+        $result = save_team_agreement::execute($group->id, 'Notes', 'Meeting');
 
         $this->assertIsBool($result);
         $this->assertTrue($result);
@@ -509,11 +496,10 @@ final class save_team_agreement_test extends \advanced_testcase {
 
         // Create a dismissed agreement.
         $insertid = $DB->insert_record('block_nudger_team_agreements', [
-            'userid' => $user->id,
+            'last_edited_by' => $user->id,
             'groupid' => $group->id,
             'courseid' => $course->id,
-            'goal' => 'Old goal',
-            'responsibilities' => 'Old responsibilities',
+            'notes' => 'Old notes',
             'nextmeeting' => 'Old meeting',
             'status' => 'dismissed',
             'timecreated' => time() - DAYSECS,
@@ -522,12 +508,12 @@ final class save_team_agreement_test extends \advanced_testcase {
         ]);
 
         // Execute webservice to revive the agreement.
-        save_team_agreement::execute($group->id, 'Revived goal', 'Revived responsibilities', 'Revived meeting');
+        save_team_agreement::execute($group->id, 'Revived notes', 'Revived meeting');
 
         // Verify status changed back to 'saved'.
         $record = $DB->get_record('block_nudger_team_agreements', ['id' => $insertid]);
         $this->assertEquals('saved', $record->status);
-        $this->assertEquals('Revived goal', $record->goal);
+        $this->assertEquals('Revived notes', $record->notes);
     }
 
     /**
@@ -542,13 +528,11 @@ final class save_team_agreement_test extends \advanced_testcase {
 
         $keys = $params->keys;
         $this->assertArrayHasKey('groupid', $keys);
-        $this->assertArrayHasKey('goal', $keys);
-        $this->assertArrayHasKey('responsibilities', $keys);
+        $this->assertArrayHasKey('notes', $keys);
         $this->assertArrayHasKey('nextmeeting', $keys);
 
         $this->assertInstanceOf(\external_value::class, $keys['groupid']);
-        $this->assertInstanceOf(\external_value::class, $keys['goal']);
-        $this->assertInstanceOf(\external_value::class, $keys['responsibilities']);
+        $this->assertInstanceOf(\external_value::class, $keys['notes']);
         $this->assertInstanceOf(\external_value::class, $keys['nextmeeting']);
     }
 
@@ -561,5 +545,83 @@ final class save_team_agreement_test extends \advanced_testcase {
         $returns = save_team_agreement::execute_returns();
 
         $this->assertInstanceOf(\external_value::class, $returns);
+    }
+
+    /**
+     * Test that saving agreement for large group (>6 members) throws exception.
+     *
+     * @covers \block_nudger\external\save_team_agreement::execute
+     */
+    public function test_execute_rejects_large_group(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'ITD-HCD']);
+
+        $users = [];
+        for ($i = 0; $i < 7; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $this->expectException(\moodle_exception::class);
+        save_team_agreement::execute($group->id, 'notes', '');
+    }
+
+    /**
+     * Test that saving agreement for small group (<=6 members) succeeds.
+     *
+     * @covers \block_nudger\external\save_team_agreement::execute
+     */
+    public function test_execute_accepts_small_group(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'P1']);
+
+        $users = [];
+        for ($i = 0; $i < 4; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $result = save_team_agreement::execute($group->id, 'notes', '');
+        $this->assertTrue($result);
+    }
+
+    /**
+     * Test that exactly 6 members (boundary) is accepted.
+     *
+     * @covers \block_nudger\external\save_team_agreement::execute
+     */
+    public function test_execute_accepts_boundary_6_members(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Boundary Group']);
+
+        $users = [];
+        for ($i = 0; $i < 6; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $result = save_team_agreement::execute($group->id, 'test notes', '');
+        $this->assertTrue($result);
     }
 }

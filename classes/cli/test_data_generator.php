@@ -21,7 +21,7 @@
  * pass their check() conditions without using --force.
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -102,14 +102,15 @@ class test_data_generator {
      * @param int $userid User ID
      * @param int $courseid Course ID
      * @param int|null $groupid Group ID (for group nudges)
+     * @param bool $usequiz Whether to use a quiz activity instead of the default
      * @return array Setup result with 'success' and 'messages' keys
      */
-    public function setup_for_nudge(string $type, int $userid, int $courseid, ?int $groupid = null): array {
+    public function setup_for_nudge(string $type, int $userid, int $courseid, ?int $groupid = null, bool $usequiz = false): array {
         $this->actionlog = [];
         $logger = $this->get_logger();
 
         // First cleanup existing nudges of this type.
-        $cleanedcount = test_data_cleaner::cleanup_existing_nudges($type, $userid, $courseid, $groupid, $logger);
+        $cleanedcount = test_data_cleaner::cleanup_existing_nudges($type, $userid, $courseid, $groupid);
         if ($cleanedcount > 0) {
             $this->log("Deleted $cleanedcount existing $type nudge(s)", 'success');
         }
@@ -120,7 +121,7 @@ class test_data_generator {
         try {
             $result = match ($type) {
                 'welcome_back' => $this->setup_welcome_back($userid, $courseid),
-                'next_steps' => $this->setup_next_steps($userid, $courseid),
+                'next_steps' => $this->setup_next_steps($userid, $courseid, $usequiz),
                 'early_questions' => $this->setup_early_questions($userid, $courseid),
                 'exam_prep_activate' => $this->setup_exam_prep_activate($userid, $courseid),
                 'exam_personal' => $this->setup_exam_personal($userid, $courseid),
@@ -183,26 +184,37 @@ class test_data_generator {
      *
      * Requirements:
      * - User inactive for >10 days
-     * - Assignment deadline within 7 days
+     * - Assignment or quiz deadline within 7 days
      * - No active next_steps or welcome_back nudge
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
+     * @param bool $usequiz Create a quiz deadline instead of an assignment deadline
      * @return array Created data
      */
-    private function setup_next_steps(int $userid, int $courseid): array {
+    private function setup_next_steps(int $userid, int $courseid, bool $usequiz = false): array {
         $logger = $this->get_logger();
 
         test_data_cleaner::cleanup_blocking_nudges('next_steps', $userid, $courseid, $logger);
         test_data_cleaner::cleanup_trigger_logs('next_steps', $userid, $logger);
         user_state_manager::set_user_lastaccess($userid, $courseid, 11, $logger);
 
-        $assignment = entity_creator::create_assignment($courseid, 3, $logger);
+        if ($usequiz) {
+            $quiz = entity_creator::create_quiz($courseid, 3, $logger);
+            return [
+                'lastaccess_days_ago' => 11,
+                'quiz_id' => $quiz->id,
+                'due_in_days' => 3,
+                'item_type' => 'quiz',
+            ];
+        }
 
+        $assignment = entity_creator::create_assignment($courseid, 3, $logger);
         return [
             'lastaccess_days_ago' => 11,
             'assignment_id' => $assignment->id,
             'due_in_days' => 3,
+            'item_type' => 'assignment',
         ];
     }
 
@@ -232,7 +244,7 @@ class test_data_generator {
             $this->log("Current semester week is $currentweek (valid for early_questions)", 'success');
         }
 
-        $deleted = test_data_cleaner::cleanup_user_forum_posts($userid, $courseid, $logger);
+        $deleted = test_data_cleaner::cleanup_user_forum_posts($userid, $courseid);
         if ($deleted > 0) {
             $this->log("Deleted $deleted existing forum post(s)", 'success');
         } else {
@@ -360,17 +372,49 @@ class test_data_generator {
         $logger = $this->get_logger();
 
         test_data_cleaner::cleanup_trigger_logs('forum_stats', $userid, $logger);
-        test_data_cleaner::cleanup_user_forum_posts($userid, $courseid, $logger);
+        test_data_cleaner::cleanup_user_forum_posts($userid, $courseid);
 
         $forum = entity_creator::ensure_forum_exists($courseid, $logger);
-        forum_activity_creator::create_forum_activity($forum, $courseid, 2, 5, 3, $logger);
+
+        // Create a separate replier user (must differ from target user for green items).
+        // Enrol as student so the stats queries (which filter by student role) count the posts.
+        $replier = entity_creator::create_test_user('nudge_replier', $logger);
+        entity_creator::enrol_user($replier->id, $courseid, 'student', $logger);
+
         forum_activity_creator::create_log_entries($userid, $courseid, 'mod_forum', 'viewed', 5, 7, $logger);
+
+        // Student discussions for stats (questions + answers + response time).
+        // Replier (student) asks questions, target user answers some.
+        $statsdiscussions = forum_activity_creator::create_user_discussions(
+            $forum,
+            $courseid,
+            $replier->id,
+            $userid,
+            3,
+            2,
+            $logger
+        );
+
+        // User's own discussions for the relevant section:
+        // 2 answered by replier (green items) + 2 unanswered (aggregated orange item).
+        $discussions = forum_activity_creator::create_user_discussions(
+            $forum,
+            $courseid,
+            $userid,
+            $replier->id,
+            2,
+            2,
+            $logger
+        );
 
         return [
             'forum_id' => $forum->id,
-            'forum_posts' => 5,
+            'replier_id' => $replier->id,
+            'student_questions' => count($statsdiscussions['answered']) + count($statsdiscussions['unanswered']),
+            'student_answered' => count($statsdiscussions['answered']),
             'user_views' => 5,
-            'user_posts' => 0,
+            'answered_discussions' => count($discussions['answered']),
+            'unanswered_discussions' => count($discussions['unanswered']),
         ];
     }
 
@@ -390,7 +434,7 @@ class test_data_generator {
         $logger = $this->get_logger();
 
         test_data_cleaner::cleanup_trigger_logs('forum_activity', $userid, $logger);
-        test_data_cleaner::cleanup_user_forum_posts($userid, $courseid, $logger);
+        test_data_cleaner::cleanup_user_forum_posts($userid, $courseid);
 
         $forum = entity_creator::ensure_forum_exists($courseid, $logger);
         forum_activity_creator::create_log_entries($userid, $courseid, 'mod_forum', 'viewed', 20, 21, $logger);
@@ -590,7 +634,7 @@ class test_data_generator {
      * @return int Number of deleted records
      */
     public function cleanup_existing_nudges(string $type, int $userid, int $courseid, ?int $groupid = null): int {
-        return test_data_cleaner::cleanup_existing_nudges($type, $userid, $courseid, $groupid, $this->get_logger());
+        return test_data_cleaner::cleanup_existing_nudges($type, $userid, $courseid, $groupid);
     }
 
     /**

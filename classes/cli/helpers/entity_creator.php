@@ -18,7 +18,7 @@
  * Helper class for creating Moodle entities (courses, users, activities).
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -255,6 +255,98 @@ class entity_creator {
         $logger("Created assignment '{$assign->name}' (due in $dueindays days)", 'success');
 
         return $assign;
+    }
+
+    /**
+     * Create a quiz in the course with a closing deadline.
+     *
+     * @param int $courseid Course ID
+     * @param int $closeindays Days until timeclose
+     * @param callable $logger Logger callback
+     * @return stdClass Quiz record with cmid
+     */
+    public static function create_quiz(int $courseid, int $closeindays, callable $logger): stdClass {
+        global $DB, $CFG;
+        require_once($CFG->dirroot . '/course/lib.php');
+
+        $course = $DB->get_record('course', ['id' => $courseid], '*', MUST_EXIST);
+
+        $existing = $DB->get_record('quiz', ['course' => $courseid], '*', IGNORE_MULTIPLE);
+        if ($existing) {
+            $timeclose = time() + ($closeindays * DAYSECS);
+            $DB->set_field('quiz', 'timeclose', $timeclose, ['id' => $existing->id]);
+            $cm = get_coursemodule_from_instance('quiz', $existing->id, $courseid);
+            $existing->cmid = $cm->id;
+            $logger("Updated existing quiz timeclose (closes in $closeindays days)", 'success');
+            return $existing;
+        }
+
+        $timeclose = time() + ($closeindays * DAYSECS);
+
+        $quiz = new stdClass();
+        $quiz->course = $courseid;
+        $quiz->name = 'Test Quiz - Closes ' . date('Y-m-d', $timeclose);
+        $quiz->intro = '<p>Test quiz for nudge testing</p>';
+        $quiz->introformat = FORMAT_HTML;
+        $quiz->timeopen = 0;
+        $quiz->timeclose = $timeclose;
+        $quiz->timelimit = 0;
+        $quiz->overduehandling = 'autosubmit';
+        $quiz->graceperiod = 0;
+        $quiz->preferredbehaviour = 'deferredfeedback';
+        $quiz->canredoquestions = 0;
+        $quiz->attempts = 0;
+        $quiz->attemptonlast = 0;
+        $quiz->grademethod = 1;
+        $quiz->decimalpoints = 2;
+        $quiz->questiondecimalpoints = -1;
+        $quiz->reviewattempt = 69904;
+        $quiz->reviewcorrectness = 4368;
+        $quiz->reviewmarks = 4368;
+        $quiz->reviewspecificfeedback = 4368;
+        $quiz->reviewgeneralfeedback = 4368;
+        $quiz->reviewrightanswer = 4368;
+        $quiz->reviewoverallfeedback = 4368;
+        $quiz->questionsperpage = 0;
+        $quiz->navmethod = 'free';
+        $quiz->shuffleanswers = 1;
+        $quiz->sumgrades = 0;
+        $quiz->grade = 10;
+        $quiz->timecreated = time();
+        $quiz->timemodified = time();
+        $quiz->password = '';
+        $quiz->subnet = '';
+        $quiz->browsersecurity = '-';
+        $quiz->delay1 = 0;
+        $quiz->delay2 = 0;
+        $quiz->showuserpicture = 0;
+        $quiz->showblocks = 0;
+        $quiz->completionattemptsexhausted = 0;
+        $quiz->completionpass = 0;
+
+        $quiz->id = $DB->insert_record('quiz', $quiz);
+
+        $module = $DB->get_record('modules', ['name' => 'quiz']);
+
+        $cm = new stdClass();
+        $cm->course = $courseid;
+        $cm->module = $module->id;
+        $cm->instance = $quiz->id;
+        $cm->section = 1;
+        $cm->visible = 1;
+        $cm->visibleoncoursepage = 1;
+        $cm->groupmode = 0;
+        $cm->groupingid = 0;
+        $cm->added = time();
+
+        $cm->id = add_course_module($cm);
+        $quiz->cmid = $cm->id;
+
+        course_add_cm_to_section($course, $cm->id, 1);
+
+        $logger("Created quiz '{$quiz->name}' (closes in $closeindays days)", 'success');
+
+        return $quiz;
     }
 
     /**

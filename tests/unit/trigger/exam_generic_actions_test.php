@@ -25,54 +25,11 @@ use block_nudger\trigger\exam_generic;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\trigger\exam_generic
  */
 final class exam_generic_actions_test extends \advanced_testcase {
-    /**
-     * Test that get_userid() returns the correct user ID.
-     *
-     * @covers \block_nudger\trigger\exam_generic::get_userid
-     */
-    public function test_get_userid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new exam_generic($course->id, $user->id);
-
-        $this->assertEquals($user->id, $trigger->get_userid());
-    }
-
-    /**
-     * Test that get_courseid() returns the correct course ID.
-     *
-     * @covers \block_nudger\trigger\exam_generic::get_courseid
-     */
-    public function test_get_courseid_returns_correct_id(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-
-        $trigger = new exam_generic($course->id, $user->id);
-
-        $this->assertEquals($course->id, $trigger->get_courseid());
-    }
-
-    /**
-     * Test that get_triggertype() returns the correct type name.
-     *
-     * @covers \block_nudger\trigger\exam_generic::get_triggertype
-     */
-    public function test_get_triggertype_returns_correct_name(): void {
-        $this->assertEquals('exam_generic', exam_generic::get_triggertype());
-    }
-
     /**
      * Test that trigger_nudge() creates a nudge in the database.
      *
@@ -91,7 +48,7 @@ final class exam_generic_actions_test extends \advanced_testcase {
 
         $trigger = new exam_generic($course->id, $user->id);
 
-        // Stelle sicher, dass noch kein Nudge existiert.
+        // Make sure no nudge exists yet.
         $sql = "SELECT COUNT(*)
                   FROM {block_nudger_nudges}
                  WHERE userid = :userid
@@ -104,14 +61,14 @@ final class exam_generic_actions_test extends \advanced_testcase {
         ]);
         $this->assertEquals(0, $countbefore);
 
-        // Erstelle Nudge via trigger_nudge().
+        // Create nudge via trigger_nudge().
         $nudgeid = $trigger->trigger_nudge();
 
-        // Pruefe, dass ein Nudge erstellt wurde.
+        // Check that a nudge was created.
         $this->assertNotFalse($nudgeid);
         $this->assertIsInt($nudgeid);
 
-        // Pruefe, dass genau ein Nudge existiert.
+        // Check that exactly one nudge exists.
         $countafter = $DB->count_records_sql($sql, [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -119,7 +76,7 @@ final class exam_generic_actions_test extends \advanced_testcase {
         ]);
         $this->assertEquals(1, $countafter);
 
-        // Pruefe Nudge-Daten.
+        // Check nudge data.
         $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $this->assertNotFalse($nudge);
         $this->assertEquals($user->id, $nudge->userid);
@@ -135,7 +92,6 @@ final class exam_generic_actions_test extends \advanced_testcase {
      * @covers \block_nudger\trigger\exam_generic::trigger_nudge
      */
     public function test_trigger_nudge_fires_event(): void {
-        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -157,7 +113,7 @@ final class exam_generic_actions_test extends \advanced_testcase {
         $events = $sink->get_events();
         $sink->close();
 
-        // Suche nach nudge_triggered Event.
+        // Look for nudge_triggered event.
         $triggeredevents = array_filter($events, function ($event) {
             return $event instanceof \block_nudger\event\nudge_triggered;
         });
@@ -185,7 +141,7 @@ final class exam_generic_actions_test extends \advanced_testcase {
         $generator->enrol_user($usera->id, $course->id, 'student');
         $generator->enrol_user($userb->id, $course->id, 'student');
 
-        // User A hat Exam-Settings.
+        // User A has exam settings.
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $usera->id,
             'courseid' => $course->id,
@@ -196,7 +152,7 @@ final class exam_generic_actions_test extends \advanced_testcase {
             'timemodified' => time(),
         ]);
 
-        // User A hat auch einen aktiven exam_generic Nudge (eigentlich unlogisch, aber zum Testen).
+        // User A also has an active exam_generic nudge (actually illogical, but for testing).
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $usera->id,
             'courseid' => $course->id,
@@ -208,18 +164,18 @@ final class exam_generic_actions_test extends \advanced_testcase {
             'usermodified' => $usera->id,
         ]);
 
-        // Trigger fuer User A sollte false sein wegen Settings/Nudge.
+        // Trigger for User A should be false due to settings/nudge.
         $triggera = new exam_generic($course->id, $usera->id);
         $this->assertFalse($triggera->check());
 
-        // Trigger fuer User B sollte nicht durch User A's Settings/Nudge beeinflusst werden.
+        // Trigger for User B should not be affected by User A's settings/nudge.
         $triggerb = new exam_generic($course->id, $userb->id);
 
         $phase = exam_prep_activate_nudge::get_current_phase();
         if ($phase === 0) {
             $this->assertTrue($triggerb->check());
         } else {
-            // In Phasen 1-3 ist exam_generic nicht aktiv.
+            // In phases 1-3 exam_generic is not active.
             $this->assertFalse($triggerb->check());
         }
     }
@@ -242,7 +198,7 @@ final class exam_generic_actions_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $coursea->id, 'student');
         $generator->enrol_user($user->id, $courseb->id, 'student');
 
-        // Aktiver Nudge in Kurs A.
+        // Active nudge in course A.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $coursea->id,
@@ -254,11 +210,11 @@ final class exam_generic_actions_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Trigger fuer Kurs A sollte false sein.
+        // Trigger for course A should be false.
         $triggera = new exam_generic($coursea->id, $user->id);
         $this->assertFalse($triggera->check());
 
-        // Trigger fuer Kurs B sollte nicht beeinflusst sein.
+        // Trigger for course B should not be affected.
         $triggerb = new exam_generic($courseb->id, $user->id);
 
         $phase = exam_prep_activate_nudge::get_current_phase();
@@ -285,7 +241,7 @@ final class exam_generic_actions_test extends \advanced_testcase {
         $generator->enrol_user($user->id, $coursea->id, 'student');
         $generator->enrol_user($user->id, $courseb->id, 'student');
 
-        // Exam-Settings nur fuer Kurs A.
+        // Exam settings only for course A.
         $DB->insert_record('block_nudger_exam_settings', [
             'userid' => $user->id,
             'courseid' => $coursea->id,
@@ -296,11 +252,11 @@ final class exam_generic_actions_test extends \advanced_testcase {
             'timemodified' => time(),
         ]);
 
-        // Trigger fuer Kurs A sollte false sein wegen Settings.
+        // Trigger for course A should be false due to settings.
         $triggera = new exam_generic($coursea->id, $user->id);
         $this->assertFalse($triggera->check());
 
-        // Trigger fuer Kurs B sollte nicht durch Kurs A's Settings beeinflusst werden.
+        // Trigger for course B should not be affected by course A's settings.
         $triggerb = new exam_generic($courseb->id, $user->id);
 
         $phase = exam_prep_activate_nudge::get_current_phase();

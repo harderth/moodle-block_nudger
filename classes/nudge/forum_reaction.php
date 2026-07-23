@@ -25,7 +25,7 @@ use stdClass;
  * Nudge 8: Forum reaction encouragement.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class forum_reaction extends nudge {
@@ -55,7 +55,8 @@ class forum_reaction extends nudge {
         $nudge->userid = $trigger->get_userid();
         $nudge->courseid = $trigger->get_courseid();
         $nudge->triggerinfo = $trigger::get_triggertype();
-        $nudge->dateexpires = null;
+        // Auto-expire after 3 days.
+        $nudge->dateexpires = $now + (3 * DAYSECS);
         $nudge->state = parent::STATE_ACTIVE;
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;
@@ -126,7 +127,6 @@ class forum_reaction extends nudge {
         $userid = (int)($nudgerecord->userid ?? 0);
         $checkeditems = self::get_checkeditems($nudgerecord);
         $discussionid = (int)($checkeditems['discussionid'] ?? 0);
-        $forumid = (int)($checkeditems['forumid'] ?? 0);
         $viewcount = 0;
         if ($discussionid > 0) {
             $viewcount = self::count_discussion_views($courseid, $userid, $discussionid);
@@ -136,7 +136,8 @@ class forum_reaction extends nudge {
         }
         $viewcount = max(self::MIN_VIEW_COUNT, $viewcount);
 
-        $links = self::get_discussion_links($courseid, $discussionid, $forumid);
+        $links = self::get_discussion_links($courseid, $discussionid);
+        $preview = self::get_discussion_preview($discussionid);
 
         $nudgecontext = [
             'nudgeid' => $nudgerecord->id,
@@ -144,7 +145,7 @@ class forum_reaction extends nudge {
             'userid' => $userid,
             'nudgetype' => self::get_nudgetype(),
             'icon' => '👀',
-            'title' => get_string('forum_reaction_title', 'block_nudger', $viewcount),
+            'title' => get_string('forum_reaction_title', 'block_nudger'),
             'triggerdate' => parent::format_trigger_date((int)$nudgerecord->timecreated),
             'motivation' => get_string('forum_reaction_motivation', 'block_nudger'),
             'entry_title' => get_string('forum_reaction_entry_title', 'block_nudger'),
@@ -153,8 +154,8 @@ class forum_reaction extends nudge {
                 get_string('forum_reaction_entry_2', 'block_nudger'),
                 get_string('forum_reaction_entry_3', 'block_nudger'),
             ],
+            'preview' => !empty($preview) ? $preview : false,
             'discussionurl' => $links['discussionurl'],
-            'askurl' => $links['askurl'],
         ];
 
         // Add info modal context.
@@ -241,28 +242,58 @@ class forum_reaction extends nudge {
     }
 
     /**
-     * Get discussion and create new-discussion URLs with fallbacks.
+     * Get the discussion preview (title + excerpt) for the preview card.
+     *
+     * @param int $discussionid
+     * @return array ['title' => ..., 'excerpt' => ..., 'label' => ...] or empty array
+     */
+    private static function get_discussion_preview(int $discussionid): array {
+        global $DB;
+
+        if ($discussionid <= 0) {
+            return [];
+        }
+
+        $sql = "SELECT d.name, p.message
+                  FROM {forum_discussions} d
+                  JOIN {forum_posts} p ON p.id = d.firstpost
+                 WHERE d.id = :discussionid";
+
+        $record = $DB->get_record_sql($sql, ['discussionid' => $discussionid]);
+        if (!$record) {
+            return [];
+        }
+
+        $plaintext = html_to_text($record->message, 0, false);
+        $excerpt = \core_text::substr(trim($plaintext), 0, 150);
+        if (\core_text::strlen(trim($plaintext)) > 150) {
+            $excerpt .= '…';
+        }
+
+        return [
+            'label' => get_string('forum_reaction_preview_label', 'block_nudger'),
+            'title' => $record->name,
+            'excerpt' => $excerpt,
+        ];
+    }
+
+    /**
+     * Get discussion URL with fallback.
      *
      * @param int $courseid
      * @param int $discussionid
-     * @param int $forumid
      * @return array
      */
-    private static function get_discussion_links(int $courseid, int $discussionid, int $forumid): array {
-        global $CFG;
+    private static function get_discussion_links(int $courseid, int $discussionid): array {
+        global $CFG, $DB;
 
         $fallback = self::get_course_forum_links($courseid);
         $links = [
             'discussionurl' => $fallback['forumurl'],
-            'askurl' => $fallback['askurl'],
         ];
 
-        if ($discussionid > 0) {
+        if ($discussionid > 0 && $DB->record_exists('forum_discussions', ['id' => $discussionid])) {
             $links['discussionurl'] = $CFG->wwwroot . '/mod/forum/discuss.php?d=' . $discussionid;
-        }
-
-        if ($forumid > 0) {
-            $links['askurl'] = $CFG->wwwroot . '/mod/forum/post.php?forum=' . $forumid;
         }
 
         return $links;

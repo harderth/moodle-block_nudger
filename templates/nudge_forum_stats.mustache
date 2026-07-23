@@ -1,16 +1,35 @@
 {{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
     @template block_nudger/nudge_forum_stats
 
     Context variables:
     * uniqid - Unique identifier
     * nudgeid - Database ID
     * nudgetype - "forum_stats"
-    * title - "Foren-Aktivität in dieser Woche"
+    * title - Nudge title
     * icon - Speech bubble emoji
-    * triggerdate - "X Minuten/Stunden/Tage"
-    * updated - "X Min./Std./Tg."
-    * stats - Array of stat tiles with icon, variant, value, label
-    * motivation_text - Blue motivation text
+    * triggerdate - "X minutes/hours/days"
+    * stats - Array of 3 stat items with variant, value, label
+    * relevant_items - Array of relevant discussion items
+    * has_relevant_items - Boolean flag
+    * relevant_title - Section title
+    * relevant_empty - Empty state text
+    * motivation_text - Personalized motivation text
     * forumurl - URL to course forum
 
     Example context (json):
@@ -19,14 +38,19 @@
         "nudgeid": 1,
         "courseid": 2,
         "nudgetype": "forum_stats",
-        "title": "Foren-Aktivität in dieser Woche",
+        "title": "Your forum overview",
         "icon": "💬",
-        "triggerdate": "5 Minuten",
-        "updated": "5 Min.",
+        "triggerdate": "5 minutes",
         "stats": [
-            {"icon": "📝", "variant": "blue", "value": "12", "label": "Beiträge"}
+            {"variant": "blue", "value": "12", "label": "New questions"}
         ],
-        "motivation_text": "Das Forum ist aktiv!",
+        "has_relevant_items": true,
+        "relevant_items": [
+            {"is_new_reply": true, "is_open_question": false, "title": "New reply", "subtitle": "Discussion name – 1 new reply", "url": "#", "view_label": "View →"}
+        ],
+        "relevant_title": "Relevant for you",
+        "relevant_empty": "No relevant discussions.",
+        "motivation_text": "You have 2 unanswered questions.",
         "forumurl": "/mod/forum/view.php?id=123",
         "infocontext_json": "{}"
     }
@@ -40,29 +64,42 @@
     {{>block_nudger/components/nudge_header}}
 
     <div class="block_nudger_nudge_content">
-        <div class="block_nudger_nudge_updated">
-            {{#str}}forum_stats_updated, block_nudger, {{updated}}{{/str}}
+        <div class="block_nudger_relevant_section">
+            <div class="block_nudger_relevant_title">{{relevant_title}}</div>
+            {{#has_relevant_items}}
+                <div class="block_nudger_relevant_list">
+                    {{#relevant_items}}
+                        <div class="block_nudger_relevant_item">
+                            {{#is_new_reply}}<span class="block_nudger_relevant_icon block_nudger_relevant_icon--green">&#10003;</span>{{/is_new_reply}}
+                            {{#is_open_question}}<span class="block_nudger_relevant_icon block_nudger_relevant_icon--orange">&#9679;</span>{{/is_open_question}}
+                            <div class="block_nudger_relevant_item_text">
+                                <div class="block_nudger_relevant_item_title">{{title}}</div>
+                                <div class="block_nudger_relevant_item_subtitle">{{subtitle}}</div>
+                            </div>
+                            <a href="{{url}}" class="block_nudger_action_link block_nudger_relevant_link" target="_blank">{{view_label}}</a>
+                        </div>
+                    {{/relevant_items}}
+                </div>
+            {{/has_relevant_items}}
+            {{^has_relevant_items}}
+                <div class="block_nudger_relevant_empty">{{relevant_empty}}</div>
+            {{/has_relevant_items}}
         </div>
 
-        <div class="block_nudger_stats">
+        <div class="block_nudger_stats block_nudger_stats--compact">
             {{#stats}}
                 <div class="block_nudger_stats_item">
-                    <div class="block_nudger_stats_header">
-                        <span class="block_nudger_stats_icon block_nudger_stats_icon--{{variant}}">{{icon}}</span>
-                        <span class="block_nudger_stats_value">{{value}}</span>
-                    </div>
+                    <span class="block_nudger_stats_value block_nudger_stats_value--{{variant}}">{{value}}</span>
                     <div class="block_nudger_stats_label">{{label}}</div>
                 </div>
             {{/stats}}
         </div>
 
-        <div class="block_nudger_motivation_box">{{motivation_text}}</div>
-
-        <div class="block_nudger_divider"></div>
+        <div class="block_nudger_motivation_box">{{{motivation_text}}}</div>
 
         <div class="block_nudger_button_row">
             <a href="{{forumurl}}"
-               class="block_nudger_btn block_nudger_btn--primary"
+               class="block_nudger_btn block_nudger_btn--primary block_nudger_btn--full"
                target="_blank">
                 {{#str}}forum_stats_open_forum, block_nudger{{/str}}
             </a>

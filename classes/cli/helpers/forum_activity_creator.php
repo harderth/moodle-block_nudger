@@ -18,7 +18,7 @@
  * Helper class for creating forum activity test data.
  *
  * @package     block_nudger
- * @copyright   2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -202,6 +202,110 @@ class forum_activity_creator {
         }
 
         $logger("Created $count $component $action log entries", 'success');
+    }
+
+    /**
+     * Create user discussions for the relevant section of forum_stats.
+     *
+     * Creates discussions started by the target user, some with replies
+     * from another user (green items) and some without replies (orange aggregated item).
+     *
+     * @param stdClass $forum Forum record
+     * @param int $courseid Course ID
+     * @param int $userid Target user who starts the discussions
+     * @param int $replieruserid User who replies to some discussions
+     * @param int $answeredcount Number of discussions that get a reply (green items)
+     * @param int $unansweredcount Number of discussions without replies (orange item)
+     * @param callable $logger Logger callback
+     * @return array ['answered' => discussion[], 'unanswered' => discussion[]]
+     */
+    public static function create_user_discussions(
+        stdClass $forum,
+        int $courseid,
+        int $userid,
+        int $replieruserid,
+        int $answeredcount,
+        int $unansweredcount,
+        callable $logger
+    ): array {
+        global $DB;
+
+        $answered = [];
+        $unanswered = [];
+        $now = time();
+
+        // Create discussions with replies (green items).
+        for ($i = 0; $i < $answeredcount; $i++) {
+            $disc = new stdClass();
+            $disc->course = $courseid;
+            $disc->forum = $forum->id;
+            $disc->name = "My question " . ($i + 1);
+            $disc->userid = $userid;
+            $disc->timemodified = $now - (($answeredcount - $i) * HOURSECS);
+            $disc->usermodified = $userid;
+            $disc->id = $DB->insert_record('forum_discussions', $disc);
+
+            $firstpost = new stdClass();
+            $firstpost->discussion = $disc->id;
+            $firstpost->parent = 0;
+            $firstpost->userid = $userid;
+            $firstpost->created = $disc->timemodified;
+            $firstpost->modified = $disc->timemodified;
+            $firstpost->subject = $disc->name;
+            $firstpost->message = "Test question $i from target user";
+            $firstpost->messageformat = FORMAT_HTML;
+            $firstpost->id = $DB->insert_record('forum_posts', $firstpost);
+
+            $DB->set_field('forum_discussions', 'firstpost', $firstpost->id, ['id' => $disc->id]);
+
+            // Add a reply from another user.
+            $reply = new stdClass();
+            $reply->discussion = $disc->id;
+            $reply->parent = $firstpost->id;
+            $reply->userid = $replieruserid;
+            $reply->created = $now - (($answeredcount - $i) * HOURSECS) + MINSECS;
+            $reply->modified = $reply->created;
+            $reply->subject = "Re: {$disc->name}";
+            $reply->message = "Reply to question $i";
+            $reply->messageformat = FORMAT_HTML;
+            $DB->insert_record('forum_posts', $reply);
+
+            $answered[] = $disc;
+        }
+
+        // Create discussions without replies (unanswered — orange aggregated item).
+        for ($i = 0; $i < $unansweredcount; $i++) {
+            $disc = new stdClass();
+            $disc->course = $courseid;
+            $disc->forum = $forum->id;
+            $disc->name = "Unanswered question " . ($i + 1);
+            $disc->userid = $userid;
+            $disc->timemodified = $now - (($unansweredcount - $i + $answeredcount) * HOURSECS);
+            $disc->usermodified = $userid;
+            $disc->id = $DB->insert_record('forum_discussions', $disc);
+
+            $firstpost = new stdClass();
+            $firstpost->discussion = $disc->id;
+            $firstpost->parent = 0;
+            $firstpost->userid = $userid;
+            $firstpost->created = $disc->timemodified;
+            $firstpost->modified = $disc->timemodified;
+            $firstpost->subject = $disc->name;
+            $firstpost->message = "Unanswered test question $i";
+            $firstpost->messageformat = FORMAT_HTML;
+            $firstpost->id = $DB->insert_record('forum_posts', $firstpost);
+
+            $DB->set_field('forum_discussions', 'firstpost', $firstpost->id, ['id' => $disc->id]);
+
+            $unanswered[] = $disc;
+        }
+
+        $logger(
+            "Created {$answeredcount} answered + {$unansweredcount} unanswered discussions for user {$userid}",
+            'success'
+        );
+
+        return ['answered' => $answered, 'unanswered' => $unanswered];
     }
 
     /**

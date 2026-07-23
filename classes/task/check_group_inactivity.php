@@ -26,7 +26,7 @@ use core\task\scheduled_task;
  * For each group with >7 days of inactivity, creates a nudge for each member.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class check_group_inactivity extends scheduled_task {
@@ -48,14 +48,27 @@ class check_group_inactivity extends scheduled_task {
     public function execute() {
         global $DB;
 
-        // Get all groups in active courses (visible = 1, not ended).
-        $sql = "SELECT g.id as groupid, g.courseid
+        // Skip group inactivity checks before semester start.
+        if (\block_nudger\nudge\nudge::get_current_semester_week() === 0) {
+            return;
+        }
+
+        // Get all groups in active courses that have the nudger block installed.
+        $sql = "SELECT DISTINCT g.id as groupid, g.courseid
                   FROM {groups} g
                   JOIN {course} c ON c.id = g.courseid
+                  JOIN {context} ctx ON ctx.instanceid = c.id
+                       AND ctx.contextlevel = :contextlevel
+                  JOIN {block_instances} bi ON bi.parentcontextid = ctx.id
+                       AND bi.blockname = :blockname
                  WHERE c.visible = 1
                    AND (c.enddate > :now OR c.enddate = 0)";
 
-        $groups = $DB->get_records_sql($sql, ['now' => time()]);
+        $groups = $DB->get_records_sql($sql, [
+            'now' => time(),
+            'contextlevel' => CONTEXT_COURSE,
+            'blockname' => 'nudger',
+        ]);
 
         if (empty($groups)) {
             mtrace('No groups found to check.');
@@ -66,8 +79,14 @@ class check_group_inactivity extends scheduled_task {
 
         $checkedgroups = 0;
         $triggerednudges = 0;
+        $starttime = time();
 
         foreach ($groups as $group) {
+            if (time() - $starttime > 3000) {
+                mtrace("Timeout reached after 50 minutes, stopping gracefully. Checked {$checkedgroups}/" .
+                    count($groups) . " groups.");
+                break;
+            }
             $result = $this->check_group($group->groupid, $group->courseid);
             $checkedgroups++;
             $triggerednudges += $result;

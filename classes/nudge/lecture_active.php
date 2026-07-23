@@ -24,7 +24,7 @@ use stdClass;
  * Nudge 10: Lecture active - notify students when teacher is active in forum.
  *
  * @package     block_nudger
- * @copyright   2025 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class lecture_active extends nudge {
@@ -136,7 +136,6 @@ class lecture_active extends nudge {
 
         $teachername = $data['teachername'] ?? get_string('lecture_active_unknown_teacher', 'block_nudger');
         $postcreated = $data['postcreated'] ?? time();
-        $discussionid = $data['discussionid'] ?? 0;
         $forumid = $data['forumid'] ?? 0;
 
         // Calculate hours since teacher activity.
@@ -144,27 +143,17 @@ class lecture_active extends nudge {
 
         // Build URLs.
         $forumurl = '';
-        $discussionurl = '';
         if ($forumid > 0) {
             $cm = self::get_course_module_by_instance('forum', $forumid);
             if ($cm) {
                 $forumurl = $CFG->wwwroot . '/mod/forum/view.php?id=' . $cm->id;
             }
         }
-        if ($discussionid > 0) {
-            $discussionurl = $CFG->wwwroot . '/mod/forum/discuss.php?d=' . $discussionid;
-        }
 
         // Fallback to course page if no forum link.
         if (empty($forumurl) && $courseid > 0) {
             $forumurl = $CFG->wwwroot . '/course/view.php?id=' . $courseid;
         }
-        if (empty($discussionurl)) {
-            $discussionurl = $forumurl;
-        }
-
-        // Check if both URLs are different (to show both buttons).
-        $showdiscussionbutton = !empty($discussionurl) && $discussionurl !== $forumurl;
 
         $nudgecontext = [
             'nudgeid' => $nudgerecord->id,
@@ -172,18 +161,15 @@ class lecture_active extends nudge {
             'userid' => $userid,
             'nudgetype' => self::get_nudgetype(),
             'icon' => '💬',
-            'title' => get_string('lecture_active_title', 'block_nudger'),
+            'title' => get_string('lecture_active_title', 'block_nudger', $teachername),
             'triggerdate' => parent::format_trigger_date((int)$nudgerecord->timecreated),
             'teachername' => $teachername,
             'hourssince' => $hourssince,
             'lastupdated' => get_string('lecture_active_last_activity', 'block_nudger', $hourssince),
             'intro' => get_string('lecture_active_intro', 'block_nudger'),
-            'tip' => get_string('lecture_active_tip', 'block_nudger'),
+            'question_prompt' => get_string('lecture_active_question_prompt', 'block_nudger'),
             'forumurl' => $forumurl,
-            'discussionurl' => $discussionurl,
-            'showdiscussionbutton' => $showdiscussionbutton,
             'button_forum' => get_string('lecture_active_button_forum', 'block_nudger'),
-            'button_posts' => get_string('lecture_active_button_posts', 'block_nudger'),
         ];
 
         // Add info modal context.

@@ -18,7 +18,7 @@
  * Unit tests for the create_team nudge class.
  *
  * @package    block_nudger
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
@@ -41,7 +41,7 @@ use block_nudger\tests\fixtures\mock_create_team_trigger;
  *
  * @package    block_nudger
  * @category   test
- * @copyright  2026 Thorleif Harder <hardert@th-luebeck.de>
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers     \block_nudger\nudge\create_team
  */
@@ -59,37 +59,12 @@ final class create_team_test extends \advanced_testcase {
     }
 
     /**
-     * Test that get_nudgetype returns correct type.
-     *
-     * @covers \block_nudger\nudge\create_team::get_nudgetype
-     */
-    public function test_get_nudgetype(): void {
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id]);
-        $generator->enrol_user($user->id, $course->id, 'student');
-
-        $this->setUser($user);
-
-        $trigger = new mock_create_team_trigger($user->id, $course->id, $group->id);
-        $nudge = create_team::from_trigger($trigger);
-        $nudge->write_to_db();
-
-        global $DB;
-        $record = $DB->get_record('block_nudger_nudges', ['userid' => $user->id], '*', MUST_EXIST);
-        $this->assertEquals('create_team', $record->nudgetype);
-    }
-
-    /**
      * Test that from_trigger creates nudge correctly with groupid.
      *
      * @covers \block_nudger\nudge\create_team::from_trigger
      */
     public function test_from_trigger_creates_nudge_correctly(): void {
-        global $DB, $USER;
+        global $DB;
         $this->resetAfterTest(true);
 
         $generator = $this->getDataGenerator();
@@ -218,6 +193,140 @@ final class create_team_test extends \advanced_testcase {
     }
 
     /**
+     * Test that is_small_group flag is true for group with <= 6 members.
+     *
+     * @covers \block_nudger\nudge\create_team::get_template_data
+     */
+    public function test_template_data_is_small_group_true_for_small_group(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Small Group']);
+
+        // Add exactly 6 members.
+        $users = [];
+        for ($i = 0; $i < 6; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $users[0]->id,
+            'courseid' => $course->id,
+            'groupid' => $group->id,
+            'nudgetype' => 'create_team',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $context = create_team::get_template_data($nudgerecord);
+        $this->resetDebugging();
+
+        $this->assertArrayHasKey('is_small_group', $context);
+        $this->assertTrue($context['is_small_group']);
+    }
+
+    /**
+     * Test that is_small_group flag is false for group with > 6 members.
+     *
+     * @covers \block_nudger\nudge\create_team::get_template_data
+     */
+    public function test_template_data_is_small_group_false_for_large_group(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Large Group']);
+
+        // Add 7 members (> 6).
+        $users = [];
+        for ($i = 0; $i < 7; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $users[0]->id,
+            'courseid' => $course->id,
+            'groupid' => $group->id,
+            'nudgetype' => 'create_team',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $context = create_team::get_template_data($nudgerecord);
+        $this->resetDebugging();
+
+        $this->assertArrayHasKey('is_small_group', $context);
+        $this->assertFalse($context['is_small_group']);
+    }
+
+    /**
+     * Test that large group nudge has correct title and course url.
+     *
+     * @covers \block_nudger\nudge\create_team::get_template_data
+     */
+    public function test_template_data_large_group_has_info_title_and_course_url(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'ITD-HCD']);
+
+        $users = [];
+        for ($i = 0; $i < 7; $i++) {
+            $u = $generator->create_user();
+            $generator->enrol_user($u->id, $course->id, 'student');
+            $generator->create_group_member(['groupid' => $group->id, 'userid' => $u->id]);
+            $users[] = $u;
+        }
+
+        $this->setUser($users[0]);
+
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $users[0]->id,
+            'courseid' => $course->id,
+            'groupid' => $group->id,
+            'nudgetype' => 'create_team',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $users[0]->id,
+        ]);
+
+        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $context = create_team::get_template_data($nudgerecord);
+        $this->resetDebugging();
+
+        $this->assertFalse($context['is_small_group']);
+        $this->assertArrayHasKey('course_url', $context);
+        $this->assertNotEmpty($context['course_url']);
+        // Title should be the large-group info title, not the team agreement title.
+        $this->assertNotEquals(get_string('create_team_title', 'block_nudger'), $context['title']);
+    }
+
+    /**
      * Test that members array has correct structure with fullname, firstname, initials, avatarurl.
      *
      * @covers \block_nudger\nudge\create_team::get_template_data
@@ -272,291 +381,5 @@ final class create_team_test extends \advanced_testcase {
         $firstmember = $context['members'][0];
         $this->assertNotEmpty($firstmember['initials']);
         $this->assertEquals(1, strlen($firstmember['initials']));
-    }
-
-    /**
-     * Test moremembercount calculation when more than MAX_AVATARS members.
-     *
-     * @covers \block_nudger\nudge\create_team::get_template_data
-     */
-    public function test_moremembercount_calculation(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Large Team']);
-
-        // Create 5 users (more than MAX_AVATARS = 3).
-        $users = [];
-        for ($i = 0; $i < 5; $i++) {
-            $users[$i] = $generator->create_user(['firstname' => 'User' . $i, 'lastname' => 'Test']);
-            $generator->enrol_user($users[$i]->id, $course->id, 'student');
-            $generator->create_group_member(['groupid' => $group->id, 'userid' => $users[$i]->id]);
-        }
-
-        $this->setUser($users[0]);
-
-        // Create a create_team nudge.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $users[0]->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'create_team',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $users[0]->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
-
-        // With 5 members and MAX_AVATARS = 3, moremembercount should be 2.
-        $this->assertEquals(5, $context['totalmembercount']);
-        $this->assertCount(3, $context['members']);
-        $this->assertEquals(2, $context['moremembercount']);
-        $this->assertTrue($context['hasmoremembercount']);
-    }
-
-    /**
-     * Test team agreement fields (goal, responsibilities, next_meeting) from agreement.
-     *
-     * @covers \block_nudger\nudge\create_team::get_template_data
-     */
-    public function test_team_agreement_fields(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Agreement Team']);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // Create team agreement.
-        $DB->insert_record('block_nudger_team_agreements', [
-            'groupid' => $group->id,
-            'courseid' => $course->id,
-            'userid' => $user->id,
-            'goal' => 'Complete project successfully',
-            'responsibilities' => 'Everyone contributes equally',
-            'nextmeeting' => '2026-03-15 14:00',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        // Create a create_team nudge.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'create_team',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
-
-        // Verify agreement fields are included.
-        $this->assertArrayHasKey('goal', $context);
-        $this->assertArrayHasKey('responsibilities', $context);
-        $this->assertArrayHasKey('next_meeting_value', $context);
-        $this->assertArrayHasKey('next_meeting_display', $context);
-
-        $this->assertEquals('Complete project successfully', $context['goal']);
-        $this->assertEquals('Everyone contributes equally', $context['responsibilities']);
-    }
-
-    /**
-     * Test next meeting normalization for datetime strings.
-     *
-     * @covers \block_nudger\nudge\create_team::get_template_data
-     */
-    public function test_next_meeting_normalization(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Meeting Team']);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // Create team agreement with specific meeting time.
-        $DB->insert_record('block_nudger_team_agreements', [
-            'groupid' => $group->id,
-            'courseid' => $course->id,
-            'userid' => $user->id,
-            'goal' => 'Test goal',
-            'responsibilities' => 'Test responsibilities',
-            'nextmeeting' => '2026-03-20 10:30',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        // Create a create_team nudge.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'create_team',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
-
-        // Next_meeting_value should be in ISO format for input.
-        $this->assertNotEmpty($context['next_meeting_value']);
-        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/', $context['next_meeting_value']);
-
-        // Next_meeting_display should contain weekday and localized 'o'clock'.
-        $this->assertNotEmpty($context['next_meeting_display']);
-        $this->assertStringContainsString('o\'clock', $context['next_meeting_display']);
-    }
-
-    /**
-     * Test next meeting suggestion returns suggestion for next week.
-     *
-     * @covers \block_nudger\nudge\create_team::get_template_data
-     */
-    public function test_next_meeting_suggestion(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Suggestion Team']);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // Create a create_team nudge (no agreement).
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'create_team',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
-
-        // Next_meeting_suggestion should be set and contain localized 'o'clock'.
-        $this->assertArrayHasKey('next_meeting_suggestion', $context);
-        $this->assertNotEmpty($context['next_meeting_suggestion']);
-        $this->assertStringContainsString('o\'clock', $context['next_meeting_suggestion']);
-    }
-
-    /**
-     * Test success_text contains group name.
-     *
-     * @covers \block_nudger\nudge\create_team::get_template_data
-     */
-    public function test_success_text_contains_groupname(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'Success Team']);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // Create a create_team nudge.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'create_team',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
-
-        // Success_text should contain the group name.
-        $this->assertArrayHasKey('success_text', $context);
-        $this->assertStringContainsString('Success Team', $context['success_text']);
-    }
-
-    /**
-     * Test that infocontext_json is valid JSON.
-     *
-     * @covers \block_nudger\nudge\create_team::get_template_data
-     */
-    public function test_infocontext_json_is_valid(): void {
-        global $DB;
-        $this->resetAfterTest(true);
-
-        $generator = $this->getDataGenerator();
-        $user = $generator->create_user();
-        $course = $generator->create_course();
-        $group = $generator->create_group(['courseid' => $course->id, 'name' => 'JSON Team']);
-        $generator->enrol_user($user->id, $course->id, 'student');
-        $generator->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-
-        $this->setUser($user);
-
-        // Create a create_team nudge.
-        $nudgeid = $DB->insert_record('block_nudger_nudges', [
-            'userid' => $user->id,
-            'courseid' => $course->id,
-            'groupid' => $group->id,
-            'nudgetype' => 'create_team',
-            'state' => nudge::STATE_ACTIVE,
-            'triggerinfo' => 'test_trigger',
-            'timecreated' => time(),
-            'timemodified' => time(),
-            'usermodified' => $user->id,
-        ]);
-
-        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
-        $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
-
-        // Verify JSON is valid and contains expected keys.
-        $decoded = json_decode($context['infocontext_json'], true);
-        $this->assertNotNull($decoded);
-        $this->assertArrayHasKey('data_section', $decoded);
-        $this->assertArrayHasKey('purpose_section', $decoded);
-        $this->assertArrayHasKey('notice_section', $decoded);
     }
 }

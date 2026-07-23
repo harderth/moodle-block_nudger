@@ -1,12 +1,30 @@
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
 /**
  * Module loaded by a rendered nudge_create_team template.
  * Handles saving and snoozing the team agreement.
  *
- * @module block_nudger/nudge/create_team
+ * @module     block_nudger/nudge/create_team
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
 import {dismissNudge, saveTeamAgreement, trackNudgeAction} from 'block_nudger/repository';
 import {decreaseNudgeCount, refreshTeamAgreement} from 'block_nudger/wrapper';
+import Notification from 'core/notification';
 import {openModal} from 'block_nudger/info_modal';
 import {init as initHeader} from 'block_nudger/nudge/nudge_header';
 
@@ -39,8 +57,7 @@ export function init(uniqid, nudgeid, infoContext) {
                 console.error('[block_nudger] Missing group id for team agreement save.');
                 return;
             }
-            const goal = form.querySelector('textarea[name="goal"]').value.trim();
-            const responsibilities = form.querySelector('textarea[name="responsibilities"]').value.trim();
+            const notes = form.querySelector('textarea[name="notes"]').value.trim();
             const nextMeeting = form.querySelector('input[name="next_meeting"]').value.trim();
 
             // Track form submit (fire and forget).
@@ -54,14 +71,13 @@ export function init(uniqid, nudgeid, infoContext) {
             }
 
             try {
-                await saveTeamAgreement(groupId, goal, responsibilities, nextMeeting);
+                await saveTeamAgreement(groupId, notes, nextMeeting);
                 await dismissNudge(nudgeid);
                 root.remove();
                 decreaseNudgeCount();
                 await refreshTeamAgreement();
             } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[block_nudger] Error saving team agreement:', error);
+                Notification.exception(error);
             } finally {
                 if (document.body.contains(saveButton)) {
                     saveButton.disabled = false;
@@ -92,14 +108,13 @@ export function init(uniqid, nudgeid, infoContext) {
             }
             try {
                 // Save empty agreement so the team agreement component stays visible.
-                await saveTeamAgreement(groupId, '', '', '');
+                await saveTeamAgreement(groupId, '', '');
                 await dismissNudge(nudgeid);
                 root.remove();
                 decreaseNudgeCount();
                 await refreshTeamAgreement();
             } catch (error) {
-                // eslint-disable-next-line no-console
-                console.error('[block_nudger] Error saving empty team agreement:', error);
+                Notification.exception(error);
             } finally {
                 if (document.body.contains(laterButton)) {
                     laterButton.disabled = false;

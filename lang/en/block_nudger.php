@@ -319,6 +319,7 @@ $string['welcome_back_deadline_tomorrow'] = 'Due tomorrow';
 $string['welcome_back_detail_back'] = 'Back to overview';
 $string['welcome_back_detail_empty_forum'] = 'No new forum posts available.';
 $string['welcome_back_detail_empty_materials'] = 'No new materials available.';
+$string['welcome_back_detail_title'] = 'New since your last visit';
 $string['welcome_back_detail_title_forum'] = 'New forum posts';
 $string['welcome_back_detail_title_materials'] = 'New materials';
 $string['welcome_back_info_data_1'] = 'Time of your last course access';

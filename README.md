@@ -1,14 +1,35 @@
 [![Moodle](https://img.shields.io/badge/Moodle-4.1+-orange)](https://moodle.org)
 [![PHP](https://img.shields.io/badge/PHP-8.1+-blue)](https://php.net)
 [![License](https://img.shields.io/badge/License-GPL%20v3-green)](https://www.gnu.org/licenses/gpl-3.0)
-[![Release](https://img.shields.io/badge/Release-0.0.33-blue)]()
+[![Release](https://img.shields.io/badge/Release-0.0.34-blue)]()
 [![Status](https://img.shields.io/badge/Status-Beta-orange)]()
 
 # Block Nudger
 
-**A Moodle plugin for personalised learning nudges**
+**Context-aware nudges for Moodle**
 
-Block Nudger is a hint system that supports students in their learning through context-aware nudges. The plugin is added as a block in the sidebar of a Moodle course and automatically displays relevant hints based on individual learning behaviour — for example after a longer absence, before exams, or during group activities.
+Block Nudger is a Moodle block that gives students context-aware nudges based on their behaviour in a course. It sits in the course sidebar and automatically shows relevant hints at the moments that matter, such as after a longer absence, before exams, or during group work.
+
+---
+
+## Research foundation
+
+The nudges in Block Nudger are based on empirical research. They implement
+requirements from a mixed-methods study of STEM students, which found that many
+students struggle to manage their own learning, procrastinate, and avoid asking
+for help in public forums for fear of looking incompetent. Generic
+learning-analytics tools rarely address these specific gaps, so the plugin's
+nudge types, triggers, and timing target exactly those behavioural and
+psychological barriers.
+
+For the study these nudges are based on, including its methodology and detailed
+findings, see:
+
+> Thorleif Harder, Monique Janneck, and Amir Madany Mamlouk. 2026. Understanding
+> and Supporting STEM Students Through Digital Nudging: Evidence-Based
+> Requirements for Learning Analytics Interventions. In *Proceedings of the
+> LAK26: 16th International Learning Analytics and Knowledge Conference (LAK '26)*.
+> ACM, pages 171-181. https://doi.org/10.1145/3785022.3785045
 
 ---
 
@@ -124,16 +145,36 @@ php admin/cli/upgrade.php
 
 Open a course → Turn editing on → Add a block → **"Your nudges"**
 
+### Required first-time configuration
+
+After installing, **set the semester start date** (see
+[Configuration](#configuration)). This is required. Until it is set, the plugin
+creates no nudges. Moodle prompts you to review the new settings right after the
+upgrade completes.
+
 ---
 
 ## Configuration
 
-The plugin works largely automatically. Relevant settings:
+> [!IMPORTANT]
+> **Set the semester start date before use.** Most nudges are timed relative to
+> the start of the lecture period. Until an administrator configures the
+> semester start date, **no nudges are created** and administrators see a
+> reminder in the block. After installing or upgrading, Moodle also prompts you
+> to review the new settings.
 
-| Setting | Description |
-|---------|-------------|
-| Semester start | Basis for time-based triggers (weeks 4, 9, 12) |
-| Semester length | Default: 15 weeks |
+### Where to configure
+
+*Site administration → Plugins → Blocks → Your nudges*
+(`/admin/settings.php?section=blocksettingnudger`)
+
+| Setting | Description | Default |
+|---------|-------------|---------|
+| **Semester start date** | Date the lecture period begins. All time-based triggers (e.g. weeks 4, 9, 12) and the exam-preparation phases are calculated relative to this date. Chosen with a date picker. **Required** (while empty, no nudges are created). | *(empty)* |
+| **Semester length (weeks)** | Number of weeks the lecture period lasts. Caps the semester-week calculation and drives the progress indicator. | 15 |
+
+Both settings are site-wide. Update the semester start date at the beginning of
+each new semester.
 
 ---
 

@@ -37,8 +37,6 @@ class early_questions extends nudge {
      */
     private const MAX_TRIGGERED = 2;
 
-    // Note: the semester start/length config is read via parent::nudge helper methods.
-
     /**
      * Private constructor used internally in static factory methods.
      */
@@ -151,7 +149,6 @@ class early_questions extends nudge {
             'has_teacher' => !empty($teacherprofileurl),
         ];
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
@@ -183,8 +180,6 @@ class early_questions extends nudge {
             ],
         ];
     }
-
-    // Note: get_current_semester_week() and format_trigger_date() are inherited from parent::nudge.
 
     /**
      * Get URL to course forum or fallback to course page.

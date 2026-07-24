@@ -418,12 +418,11 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
     }
 
     /**
-     * CRITICAL TEST 1: Test that check() returns false when welcome_back is active.
+     * Test that check() returns false when welcome_back is active.
      * Exclusion condition: "Nudge 1 not active"
      *
-     * This is a CRITICAL test (TESTPLAN.md line 111) verifying that Next Steps
-     * does NOT trigger when Welcome Back is currently active, preventing
-     * redundant nudges.
+     * Verifies that Next Steps does NOT trigger when Welcome Back is currently
+     * active, preventing redundant nudges.
      *
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
@@ -468,13 +467,13 @@ final class old_login_next_steps_check_test extends \advanced_testcase {
     }
 
     /**
-     * CRITICAL TEST 2: Test that check() returns false when welcome_back was
+     * Test that check() returns false when welcome_back was
      * deactivated THIS session.
      * Exclusion condition: "Nudge 1 was not deactivated in this session"
      *
-     * This is a CRITICAL test (TESTPLAN.md line 112) verifying the session-based
-     * exclusion logic. When a student views all new materials (deactivating
-     * Welcome Back), we should NOT immediately show Next Steps in the same session.
+     * Verifies the session-based exclusion logic. When a student views all new
+     * materials (deactivating Welcome Back), we should NOT immediately show Next
+     * Steps in the same session.
      *
      * This test uses the mock session ID feature in welcome_back to simulate
      * session behavior in CLI/PHPUnit environment.

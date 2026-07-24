@@ -117,7 +117,7 @@ class group_activity_reminder extends nudge {
         }
         $nudgecontext['groupname'] = $groupname;
 
-        // Title: "{Gruppenname} – quick check-in?".
+        // Title: "{group name} – quick check-in?".
         $nudgecontext['title'] = get_string('group_activity_reminder_title', 'block_nudger', $groupname);
 
         // Trigger date (how long ago nudge was triggered).
@@ -136,10 +136,9 @@ class group_activity_reminder extends nudge {
             get_string('group_activity_reminder_question_3', 'block_nudger'),
         ];
 
-        // Forum URL for "Im Forum koordinieren" button.
+        // Forum URL for the "coordinate in the forum" button.
         $nudgecontext['forumurl'] = self::get_course_forum_url((int)($nudgerecord->courseid ?? 0));
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
@@ -171,8 +170,6 @@ class group_activity_reminder extends nudge {
             ],
         ];
     }
-
-    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Get URL to course forum or fallback to course page.

@@ -120,7 +120,6 @@ class create_team extends nudge {
 
         $nudgecontext['visible_hint'] = get_string('create_team_visible_hint', 'block_nudger');
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 

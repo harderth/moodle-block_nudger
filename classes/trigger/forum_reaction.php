@@ -104,7 +104,7 @@ class forum_reaction extends trigger {
      * - No active forum_reaction nudge exists
      * - Frequency limit not exceeded (1x per week)
      * - Same discussion viewed >=3 times within 24h
-     * - Discussion has fewer than 3 replies (unbeantwortete Frage)
+     * - Discussion has fewer than 3 replies (unanswered question)
      * - User has no own reply in the thread
      *
      * @return bool

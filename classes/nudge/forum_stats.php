@@ -118,7 +118,6 @@ class forum_stats extends nudge {
             'forumurl' => self::get_course_forum_url($courseid),
         ];
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 

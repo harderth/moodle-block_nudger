@@ -381,7 +381,7 @@ final class nudge_exam_generic_test extends \advanced_testcase {
         $this->assertTrue(
             $templatedata['tip_box']['content'] === $earlytip ||
             $templatedata['tip_box']['content'] === $latetip,
-            'Tip content sollte entweder early oder late tip sein'
+            'Tip content should be either the early or the late tip'
         );
     }
 }

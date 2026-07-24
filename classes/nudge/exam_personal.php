@@ -171,7 +171,6 @@ class exam_personal extends nudge {
             );
         }
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 

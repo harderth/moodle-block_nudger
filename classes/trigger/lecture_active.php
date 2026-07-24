@@ -292,9 +292,9 @@ class lecture_active extends trigger {
             return 0;
         }
 
-        // Validate post is within 6 hour window.
-        $sixhoursago = time() - (self::POST_WINDOW_HOURS * HOURSECS);
-        if ($postcreated < $sixhoursago) {
+        // Validate post is within the configured window.
+        $windowstart = time() - (self::POST_WINDOW_HOURS * HOURSECS);
+        if ($postcreated < $windowstart) {
             return 0;
         }
 

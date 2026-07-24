@@ -27,7 +27,7 @@ namespace block_nudger\tests\fixtures;
 use block_nudger\trigger\trigger;
 
 /**
- * Mock trigger class for testing from_trigger method.
+ * Mock trigger for group_activity_reminder nudge tests.
  *
  * @package    block_nudger
  * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>

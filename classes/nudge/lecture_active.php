@@ -172,7 +172,6 @@ class lecture_active extends nudge {
             'button_forum' => get_string('lecture_active_button_forum', 'block_nudger'),
         ];
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
@@ -215,8 +214,6 @@ class lecture_active extends nudge {
         $diff = time() - $timestamp;
         return (int)floor($diff / HOURSECS);
     }
-
-    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Get course module record by module name and instance.

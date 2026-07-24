@@ -263,9 +263,7 @@ final class dismiss_nudge_test extends \advanced_testcase {
         assign_capability('block/nudger:editnudge', CAP_ALLOW, $roleid, $coursecontext->id);
         accesslib_clear_all_caches_for_unit_testing();
 
-        // Fix the clock into Phase 1 (week 3) so a future phase boundary exists
-        // and the dismiss expiry lands in the future. Without this the test is
-        // time-dependent: past week 12 the expiry collapses to "now".
+        // Fix the clock into Phase 1 (week 3) so the dismiss expiry lands in the future.
         nudge::set_test_now(strtotime('2026-04-08 10:00:00'));
 
         // Create an active exam_prep_activate nudge.

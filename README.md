@@ -12,13 +12,8 @@ Block Nudger (`block_nudger`) is a Moodle block that gives students context-awar
 
 ## Research foundation
 
-The nudges in Block Nudger are based on empirical research. They implement
-requirements from a mixed-methods study of STEM students, which found that many
-students struggle to manage their own learning, procrastinate, and avoid asking
-for help in public forums for fear of looking incompetent. Generic
-learning-analytics tools rarely address these specific gaps, so the plugin's
-nudge types, triggers, and timing target exactly those behavioural and
-psychological barriers.
+The nudges in `Block Nudger` are based on empirical research. They implement requirements from a mixed-methods study of Science, technology, engineering, and mathematics (STEM) students, which found that many students struggle to manage their own learning, procrastinate, and avoid asking
+for help in public forums for fear of looking incompetent. Generic learning-analytics (LA) tools rarely address these specific gaps, so the plugin's nudge types, triggers, and timing target exactly those behavioural and psychological barriers.
 
 For the study these nudges are based on, including its methodology and detailed
 findings, see:
@@ -145,7 +140,7 @@ php admin/cli/upgrade.php
 
 ### Enable the block
 
-Open a course → Turn editing on → Add a block → **"Your nudges"**
+Open a course → Turn editing on → Add a block → **"Contextual Nudges for Students"**
 
 ### Required first-time configuration
 
@@ -167,7 +162,7 @@ upgrade completes.
 
 ### Where to configure
 
-*Site administration → Plugins → Blocks → Your nudges*
+*Site administration → Plugins → Blocks → Contextual Nudges for Students*
 (`/admin/settings.php?section=blocksettingnudger`)
 
 | Setting | Description | Default |
@@ -241,7 +236,7 @@ All 12 nudge types are supported. For details, see `cli/trigger_nudge.php --help
 
 ## Privacy
 
-Block Nudger implements the Moodle Privacy API. It stores per-user nudges, per-user exam settings, shared team agreements (recording the user who last edited them), and a set of per-course user preferences. All stored personal data can be exported and deleted through Moodle's privacy (GDPR) tools. Shared team agreements are group-owned: on user deletion the record is preserved but the user reference is anonymised.
+`Block_rudger` implements the Moodle Privacy API. It stores per-user nudges, per-user exam settings, shared team agreements (recording the user who last edited them), and a set of per-course user preferences. All stored personal data can be exported and deleted through Moodle's privacy (GDPR) tools. Shared team agreements are group-owned: on user deletion the record is preserved but the user reference is anonymised.
 
 ---
 
@@ -249,4 +244,4 @@ Block Nudger implements the Moodle Privacy API. It stores per-user nudges, per-u
 
 GNU GPL v3 or later
 
-Copyright 2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+Copyright 2026 Thorleif Harder <thorleif.harder@th-luebeck.de>

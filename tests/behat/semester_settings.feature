@@ -37,6 +37,6 @@ Feature: Semester start configuration prompt
   @javascript
   Scenario: The semester start setting is available on the admin settings page
     When I log in as "admin"
-    And I navigate to "Plugins > Blocks > Your nudges" in site administration
+    And I navigate to "Plugins > Blocks > Contextual Nudges for Students" in site administration
     Then I should see "Semester start date"
     And I should see "Semester length"

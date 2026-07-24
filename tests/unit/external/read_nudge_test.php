@@ -402,7 +402,7 @@ final class read_nudge_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Create a non-expired nudge (using exam_generic to avoid debug output).
+        // Create a non-expired nudge.
         $DB->insert_record('block_nudger_nudges', [
             'userid' => $user->id,
             'courseid' => $course->id,
@@ -417,7 +417,7 @@ final class read_nudge_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Execute webservice (reset debugging to ignore debug output from nudge classes).
+        // Execute webservice.
         $this->resetDebugging();
         $result = read_nudge::execute(10, $course->id);
         $this->resetDebugging();
@@ -479,7 +479,7 @@ final class read_nudge_test extends \advanced_testcase {
             'usermodified' => $user->id,
         ]);
 
-        // Execute webservice (reset debugging to ignore debug output from nudge classes).
+        // Execute webservice.
         $this->resetDebugging();
         $result = read_nudge::execute(10, $course->id);
         $this->resetDebugging();

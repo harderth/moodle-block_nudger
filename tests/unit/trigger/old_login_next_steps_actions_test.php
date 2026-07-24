@@ -197,13 +197,12 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
     }
 
     /**
-     * CRITICAL TEST 3: Test that check() returns true when welcome_back was
+     * Test that check() returns true when welcome_back was
      * deactivated in a PREVIOUS session.
      * Requirement: Only blocks if deactivated in SAME session.
      *
-     * This is a CRITICAL test (TESTPLAN.md line 113) verifying that the
-     * session-based exclusion logic correctly allows Next Steps in a new session
-     * after Welcome Back was deactivated in a previous session.
+     * Verifies that the session-based exclusion logic correctly allows Next Steps
+     * in a new session after Welcome Back was deactivated in a previous session.
      *
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
@@ -251,12 +250,11 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
     }
 
     /**
-     * CRITICAL TEST 4: Test that check() returns false when active next_steps
+     * Test that check() returns false when active next_steps
      * nudge already exists.
      * Prevents duplicate Next Steps nudges.
      *
-     * This is a CRITICAL test (TESTPLAN.md line 114) verifying no duplicate
-     * Next Steps nudges are created.
+     * Verifies no duplicate Next Steps nudges are created.
      *
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */
@@ -300,12 +298,11 @@ final class old_login_next_steps_actions_test extends \advanced_testcase {
     }
 
     /**
-     * CRITICAL TEST 5: Test that check() returns false when has_items() returns false.
+     * Test that check() returns false when has_items() returns false.
      * Requirement: At least one task or material must exist to show.
      *
-     * This is a CRITICAL test (TESTPLAN.md line 116) verifying that the trigger
-     * correctly uses the next_steps::has_items() check to ensure there's content
-     * to display.
+     * Verifies that the trigger correctly uses the next_steps::has_items() check
+     * to ensure there's content to display.
      *
      * @covers \block_nudger\trigger\old_login_next_steps::check
      */

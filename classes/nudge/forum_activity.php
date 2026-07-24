@@ -140,7 +140,6 @@ class forum_activity extends nudge {
             'forumurl' => $links['forumurl'],
         ];
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
@@ -172,8 +171,6 @@ class forum_activity extends nudge {
             ],
         ];
     }
-
-    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Get URLs to course forum actions or fallback to course page.

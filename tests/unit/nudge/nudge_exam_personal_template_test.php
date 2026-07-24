@@ -155,7 +155,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $this->resetDebugging();
 
         $this->assertEquals(4, $data['days_left']);
-        $this->assertEquals('orange', $data['countdown_variant'], '4 Tage sollte Phase 1 (orange) sein');
+        $this->assertEquals('orange', $data['countdown_variant'], '4 days should be phase 1 (orange)');
 
         // Test boundary: 3 days = Phase 2 (red).
         $DB->update_record('block_nudger_exam_settings', (object)[
@@ -170,7 +170,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $this->resetDebugging();
 
         $this->assertEquals(3, $data['days_left']);
-        $this->assertEquals('red', $data['countdown_variant'], '3 Tage sollte Phase 2 (red) sein');
+        $this->assertEquals('red', $data['countdown_variant'], '3 days should be phase 2 (red)');
     }
 
     /**
@@ -340,7 +340,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $this->assertNotEquals(
             $dataphase1['recommended_steps'],
             $dataphase2['recommended_steps'],
-            'Recommended steps sollten sich zwischen Phase 1 und Phase 2 unterscheiden'
+            'Recommended steps should differ between phase 1 and phase 2'
         );
 
         // Check that Phase 1 contains T-14 steps.
@@ -443,6 +443,6 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         ];
 
         $uniquetips = array_unique($tips);
-        $this->assertCount(4, $uniquetips, 'Alle 4 Kombinationen von Typ/Phase sollten unterschiedliche Tips haben');
+        $this->assertCount(4, $uniquetips, 'All 4 type/phase combinations should have distinct tips');
     }
 }

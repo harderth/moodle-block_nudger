@@ -158,7 +158,6 @@ class forum_reaction extends nudge {
             'discussionurl' => $links['discussionurl'],
         ];
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
@@ -189,8 +188,6 @@ class forum_reaction extends nudge {
             ],
         ];
     }
-
-    // Note: format_trigger_date() is inherited from parent::nudge.
 
     /**
      * Decode checkeditems JSON into an array, if available.

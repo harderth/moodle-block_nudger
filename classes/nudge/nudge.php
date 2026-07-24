@@ -101,6 +101,14 @@ abstract class nudge {
     protected ?string $checkeditems = null;
 
     /**
+     * Reference timestamp captured at trigger time, used by display-time
+     * calculations. Populated by welcome_back.
+     *
+     * @var int|null
+     */
+    protected ?int $referencetime = null;
+
+    /**
      * Queue position for this nudge (0 = displayed, >0 = queued).
      *
      * @var int|null

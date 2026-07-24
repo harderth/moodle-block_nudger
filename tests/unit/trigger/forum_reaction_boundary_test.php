@@ -32,7 +32,7 @@ final class forum_reaction_boundary_test extends \advanced_testcase {
     /**
      * Test that check() requires exactly 3+ views of the SAME discussion.
      *
-     * Requirement: ≥3 Views DERSELBEN Frage (same discussion).
+     * Requirement: >=3 views of the SAME discussion.
      *
      * @covers \block_nudger\trigger\forum_reaction::check
      */
@@ -99,7 +99,7 @@ final class forum_reaction_boundary_test extends \advanced_testcase {
     /**
      * Test that check() returns false when 3 views are spread across different discussions.
      *
-     * Requirement: 3 verschiedene Fragen = false (must be SAME discussion).
+     * Requirement: 3 different discussions = false (must be the SAME discussion).
      *
      * @covers \block_nudger\trigger\forum_reaction::check
      */
@@ -292,7 +292,7 @@ final class forum_reaction_boundary_test extends \advanced_testcase {
     /**
      * Test that check() returns false when discussion has 3 or more answers/replies.
      *
-     * Requirement: ≥3 Antworten = false (discussion must have ≤2 replies).
+     * Requirement: >=3 replies = false (discussion must have <=2 replies).
      *
      * @covers \block_nudger\trigger\forum_reaction::check
      */
@@ -361,7 +361,7 @@ final class forum_reaction_boundary_test extends \advanced_testcase {
     /**
      * Test that check() returns true when discussion has exactly 2 answers/replies.
      *
-     * Requirement: ≤2 Antworten = true (discussion with 2 or fewer replies triggers).
+     * Requirement: <=2 replies = true (discussion with 2 or fewer replies triggers).
      *
      * @covers \block_nudger\trigger\forum_reaction::check
      */

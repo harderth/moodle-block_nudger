@@ -34,8 +34,6 @@ use stdClass;
  * @license     https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class exam_prep_activate extends nudge {
-    // Note: the semester start/length config is read via parent::nudge helper methods.
-
     /**
      * Last week of Phase 1 (friendly invitation).
      */
@@ -56,8 +54,6 @@ class exam_prep_activate extends nudge {
      */
     private function __construct() {
     }
-
-    // Note: get_current_semester_week() is inherited from parent::nudge.
 
     /**
      * Determine which phase to show based on current semester week.
@@ -188,7 +184,6 @@ class exam_prep_activate extends nudge {
             $nudgecontext['info_box_text'] = get_string('exam_prep_activate_info_phase2', 'block_nudger');
         }
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext['infocontext_json'] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 
@@ -213,6 +208,4 @@ class exam_prep_activate extends nudge {
             ],
         ];
     }
-
-    // Note: format_trigger_date() is inherited from parent::nudge.
 }

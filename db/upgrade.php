@@ -327,5 +327,17 @@ function xmldb_block_nudger_upgrade($oldversion) {
         upgrade_block_savepoint(true, 2026022500, 'nudger');
     }
 
+    if ($oldversion < 2026072400) {
+        // Add referencetime field to block_nudger_nudges table.
+        $table = new xmldb_table('block_nudger_nudges');
+        $field = new xmldb_field('referencetime', XMLDB_TYPE_INTEGER, '10', null, null, null, null, 'checkeditems');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        // Nudger savepoint reached.
+        upgrade_block_savepoint(true, 2026072400, 'nudger');
+    }
+
     return true;
 }

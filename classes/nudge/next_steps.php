@@ -35,8 +35,6 @@ class next_steps extends nudge {
      */
     private const MAX_TRIGGERED = 1;
 
-    // Note: the semester start/length config is read via parent::nudge helper methods.
-
     /**
      * Private constructor used internally in static factory methods.
      */
@@ -433,7 +431,6 @@ class next_steps extends nudge {
         $nudgecontext["task"] = $task;
         $nudgecontext["material"] = $material;
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 

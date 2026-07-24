@@ -68,6 +68,7 @@ class welcome_back extends nudge {
         $nudge->usermodified = $USER->id;
         $nudge->timecreated = $now;
         $nudge->timemodified = $now;
+        $nudge->referencetime = self::resolve_reference_time($USER->id, $nudge->courseid, null);
         return $nudge;
     }
 
@@ -102,6 +103,7 @@ class welcome_back extends nudge {
         $nudge->usermodified = $userid;
         $nudge->timecreated = $now;
         $nudge->timemodified = $now;
+        $nudge->referencetime = self::resolve_reference_time($userid, $courseid, null);
         return $nudge;
     }
 
@@ -264,21 +266,26 @@ class welcome_back extends nudge {
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
+     * @param int|null $sincetime Reference time, or null to use user_lastaccess
      * @return int Number of days since last access
      */
-    private static function calculate_user_absence_days(int $userid, int $courseid): int {
+    private static function calculate_user_absence_days(int $userid, int $courseid, ?int $sincetime = null): int {
         global $DB, $USER;
 
-        // Try to get last access for this specific course.
-        $lastaccess = $DB->get_record('user_lastaccess', [
-            'userid' => $userid,
-            'courseid' => $courseid,
-        ]);
+        if ($sincetime !== null) {
+            $lasttime = $sincetime;
+        } else {
+            // Try to get last access for this specific course.
+            $lastaccess = $DB->get_record('user_lastaccess', [
+                'userid' => $userid,
+                'courseid' => $courseid,
+            ]);
 
-        // Use course last access if available, otherwise fallback to user's last login.
-        $lasttime = ($lastaccess && $lastaccess->timeaccess > 0)
-            ? $lastaccess->timeaccess
-            : (($USER->lastlogin ?? 0) > 0 ? $USER->lastlogin : ($USER->lastaccess ?? 0));
+            // Use course last access if available, otherwise fallback to user's last login.
+            $lasttime = ($lastaccess && $lastaccess->timeaccess > 0)
+                ? $lastaccess->timeaccess
+                : (($USER->lastlogin ?? 0) > 0 ? $USER->lastlogin : ($USER->lastaccess ?? 0));
+        }
 
         if ($lasttime <= 0) {
             return 0;
@@ -291,15 +298,44 @@ class welcome_back extends nudge {
     }
 
     /**
-     * Count new resources added to a course since user's last access.
+     * Resolve the reference timestamp for "new since" calculations.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @param int|null $sincetime Explicit reference time, or null to use user_lastaccess
+     * @return int|null Reference timestamp, or null if none available
+     */
+    private static function resolve_reference_time(int $userid, int $courseid, ?int $sincetime): ?int {
+        global $DB;
+
+        if ($sincetime !== null) {
+            return $sincetime;
+        }
+
+        $timeaccess = $DB->get_field('user_lastaccess', 'timeaccess', [
+            'userid' => $userid,
+            'courseid' => $courseid,
+        ]);
+
+        return ($timeaccess !== false) ? (int)$timeaccess : null;
+    }
+
+    /**
+     * Count new resources added to a course since a reference point.
      * Requirements: Materials must be <48h old AND not yet opened by the user.
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
+     * @param int|null $sincetime Reference time, or null to use user_lastaccess
      * @return int Number of new resources
      */
-    public static function calculate_new_materials_count(int $userid, int $courseid): int {
+    public static function calculate_new_materials_count(int $userid, int $courseid, ?int $sincetime = null): int {
         global $DB;
+
+        $reference = self::resolve_reference_time($userid, $courseid, $sincetime);
+        if ($reference === null) {
+            return 0;
+        }
 
         // Calculate timestamp for 48 hours ago.
         $hours48ago = time() - (48 * HOURSECS);
@@ -310,14 +346,12 @@ class welcome_back extends nudge {
         $sql = "SELECT COUNT(DISTINCT cm.id)
                 FROM {course_modules} cm
                 JOIN {resource} r ON cm.instance = r.id
-                JOIN {user_lastaccess} ula ON ula.courseid = cm.course
                 LEFT JOIN {block_nudger_visibility} bv ON bv.cmid = cm.id
                 WHERE cm.course = :courseid
                   AND cm.module = (SELECT id FROM {modules} WHERE name = 'resource')
                   AND cm.visible = 1
                   AND cm.deletioninprogress = 0
-                  AND ula.userid = :userid
-                  AND COALESCE(bv.timevisible, r.timemodified) > ula.timeaccess
+                  AND COALESCE(bv.timevisible, r.timemodified) > :sincetime
                   AND COALESCE(bv.timevisible, r.timemodified) >= :hours48ago
                   AND NOT EXISTS (
                       SELECT 1 FROM {logstore_standard_log} lsl
@@ -331,21 +365,27 @@ class welcome_back extends nudge {
         return (int)$DB->count_records_sql($sql, [
             'courseid' => $courseid,
             'courseid2' => $courseid,
-            'userid' => $userid,
+            'sincetime' => $reference,
             'userid2' => $userid,
             'hours48ago' => $hours48ago,
         ]);
     }
 
     /**
-     * Count new forum posts in a course since user's last access.
+     * Count new forum posts in a course since a reference point.
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
+     * @param int|null $sincetime Reference time, or null to use user_lastaccess
      * @return int Number of new forum posts
      */
-    private static function calculate_new_forum_posts_count(int $userid, int $courseid): int {
+    public static function calculate_new_forum_posts_count(int $userid, int $courseid, ?int $sincetime = null): int {
         global $DB;
+
+        $reference = self::resolve_reference_time($userid, $courseid, $sincetime);
+        if ($reference === null) {
+            return 0;
+        }
 
         $sql = "SELECT COUNT(DISTINCT fp.id)
                 FROM {forum_posts} fp
@@ -353,16 +393,14 @@ class welcome_back extends nudge {
                 JOIN {forum} f ON fd.forum = f.id
                 JOIN {course_modules} cm ON cm.instance = f.id
                   AND cm.module = (SELECT id FROM {modules} WHERE name = 'forum')
-                JOIN {user_lastaccess} ula ON ula.courseid = cm.course
                 WHERE f.course = :courseid
                   AND cm.deletioninprogress = 0
-                  AND ula.userid = :userid
-                  AND fp.created > ula.timeaccess
+                  AND fp.created > :sincetime
                   AND fp.userid != :userid2";
 
         return (int)$DB->count_records_sql($sql, [
             'courseid' => $courseid,
-            'userid' => $userid,
+            'sincetime' => $reference,
             'userid2' => $userid,
         ]);
     }
@@ -373,10 +411,16 @@ class welcome_back extends nudge {
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
+     * @param int|null $sincetime Reference time, or null to use user_lastaccess
      * @return array Array of material objects
      */
-    private static function get_materials_list(int $userid, int $courseid): array {
+    private static function get_materials_list(int $userid, int $courseid, ?int $sincetime = null): array {
         global $DB;
+
+        $reference = self::resolve_reference_time($userid, $courseid, $sincetime);
+        if ($reference === null) {
+            return [];
+        }
 
         // Calculate timestamp for 48 hours ago.
         $hours48ago = time() - (48 * HOURSECS);
@@ -392,12 +436,7 @@ class welcome_back extends nudge {
                   AND m.name = 'resource'
                   AND cm.visible = 1
                   AND cm.deletioninprogress = 0
-                  AND EXISTS (
-                      SELECT 1 FROM {user_lastaccess} ula
-                      WHERE ula.courseid = cm.course
-                        AND ula.userid = :userid
-                        AND COALESCE(bv.timevisible, r.timemodified) > ula.timeaccess
-                  )
+                  AND COALESCE(bv.timevisible, r.timemodified) > :sincetime
                   AND COALESCE(bv.timevisible, r.timemodified) >= :hours48ago
                   AND NOT EXISTS (
                       SELECT 1 FROM {logstore_standard_log} lsl
@@ -412,7 +451,7 @@ class welcome_back extends nudge {
         $params = [
             'courseid' => $courseid,
             'courseid2' => $courseid,
-            'userid' => $userid,
+            'sincetime' => $reference,
             'userid2' => $userid,
             'hours48ago' => $hours48ago,
         ];
@@ -446,14 +485,21 @@ class welcome_back extends nudge {
      *
      * @param int $userid User ID
      * @param int $courseid Course ID
+     * @param int|null $sincetime Reference time, or null to use user_lastaccess
      * @return array Array of forum post objects
      */
-    private static function get_forum_posts_list(int $userid, int $courseid): array {
+    private static function get_forum_posts_list(int $userid, int $courseid, ?int $sincetime = null): array {
         global $DB;
+
+        $reference = self::resolve_reference_time($userid, $courseid, $sincetime);
+        if ($reference === null) {
+            return [];
+        }
 
         $sql = "SELECT fp.id, fp.subject, fp.message, fp.created,
                        fp.userid as authorid, fd.id as discussionid,
-                       u.firstname, u.lastname, u.picture, u.email
+                       u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic,
+                       u.middlename, u.alternatename, u.picture, u.email, u.imagealt
                 FROM {forum_posts} fp
                 JOIN {forum_discussions} fd ON fp.discussion = fd.id
                 JOIN {forum} f ON fd.forum = f.id
@@ -463,16 +509,11 @@ class welcome_back extends nudge {
                 WHERE f.course = :courseid
                   AND cm.visible = 1
                   AND cm.deletioninprogress = 0
-                  AND EXISTS (
-                      SELECT 1 FROM {user_lastaccess} ula
-                      WHERE ula.courseid = f.course
-                        AND ula.userid = :userid
-                        AND fp.created > ula.timeaccess
-                  )
+                  AND fp.created > :sincetime
                   AND fp.userid != :userid2
                 ORDER BY fp.created DESC";
 
-        $params = ['courseid' => $courseid, 'userid' => $userid, 'userid2' => $userid];
+        $params = ['courseid' => $courseid, 'sincetime' => $reference, 'userid2' => $userid];
         $records = $DB->get_records_sql($sql, $params);
 
         $posts = [];
@@ -481,8 +522,13 @@ class welcome_back extends nudge {
                 'id' => $record->authorid,
                 'firstname' => $record->firstname,
                 'lastname' => $record->lastname,
+                'firstnamephonetic' => $record->firstnamephonetic,
+                'lastnamephonetic' => $record->lastnamephonetic,
+                'middlename' => $record->middlename,
+                'alternatename' => $record->alternatename,
                 'picture' => $record->picture,
                 'email' => $record->email,
+                'imagealt' => $record->imagealt,
             ];
 
             $userpicture = new \user_picture($user);
@@ -525,16 +571,17 @@ class welcome_back extends nudge {
 
         $userid = $USER->id;
         $courseid = (int)$nudgerecord->courseid;
+        $referencetime = isset($nudgerecord->referencetime) ? (int)$nudgerecord->referencetime : null;
 
         // Get items based on type.
         switch ($type) {
             case 'materials':
-                $items = self::get_materials_list($userid, $courseid);
+                $items = self::get_materials_list($userid, $courseid, $referencetime);
                 $title = get_string('welcome_back_detail_title_materials', 'block_nudger');
                 $emptystring = get_string('welcome_back_detail_empty_materials', 'block_nudger');
                 break;
             case 'forum':
-                $items = self::get_forum_posts_list($userid, $courseid);
+                $items = self::get_forum_posts_list($userid, $courseid, $referencetime);
                 $title = get_string('welcome_back_detail_title_forum', 'block_nudger');
                 $emptystring = get_string('welcome_back_detail_empty_forum', 'block_nudger');
                 break;
@@ -661,7 +708,8 @@ class welcome_back extends nudge {
 
         // Calculate absence and provide vague text instead of exact days.
         $courseid = (int)($nudgerecord->courseid ?? 0);
-        $absencedays = self::calculate_user_absence_days($USER->id, $courseid);
+        $referencetime = isset($nudgerecord->referencetime) ? (int)$nudgerecord->referencetime : null;
+        $absencedays = self::calculate_user_absence_days($USER->id, $courseid, $referencetime);
         if ($absencedays >= 5) {
             $nudgecontext["absence_text"] = get_string('welcome_back_absence_last_week', 'block_nudger');
         } else {
@@ -672,10 +720,10 @@ class welcome_back extends nudge {
         $nudgecontext["recommendation"] = self::get_next_deadline_recommendation($USER->id, $courseid);
 
         $materialscount = ($courseid > 0)
-            ? self::calculate_new_materials_count($nudgerecord->userid, $courseid)
+            ? self::calculate_new_materials_count($nudgerecord->userid, $courseid, $referencetime)
             : 0;
         $forumpostscount = ($courseid > 0)
-            ? self::calculate_new_forum_posts_count($nudgerecord->userid, $courseid)
+            ? self::calculate_new_forum_posts_count($nudgerecord->userid, $courseid, $referencetime)
             : 0;
 
         $nudgecontext["list_items"] = [
@@ -693,7 +741,6 @@ class welcome_back extends nudge {
             ],
         ];
 
-        // Add info modal context.
         $infocontext = self::get_info_context();
         $nudgecontext["infocontext_json"] = json_encode($infocontext, JSON_HEX_QUOT | JSON_HEX_TAG);
 

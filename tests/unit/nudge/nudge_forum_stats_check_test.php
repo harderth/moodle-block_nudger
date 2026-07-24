@@ -191,7 +191,6 @@ final class nudge_forum_stats_check_test extends \advanced_testcase {
         $this->assertEquals($nudgeid, $context['nudgeid']);
         $this->assertEquals($course->id, $context['courseid']);
         $this->assertEquals('forum_stats', $context['nudgetype']);
-        $this->assertEquals('forum_stats', $context['nudgetype']);
     }
 
     /**

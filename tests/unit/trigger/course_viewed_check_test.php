@@ -153,7 +153,7 @@ final class course_viewed_check_test extends \advanced_testcase {
     /**
      * Test that check() returns false when there are 0 new materials.
      *
-     * Requirements: ">=1 neues, ungeoeffnetes Material seit letztem Kursbesuch"
+     * Requirements: ">=1 new, unopened material since the last course visit"
      * Expected: 0 new materials should return false
      *
      * This test verifies that the trigger does NOT fire when:
@@ -188,7 +188,7 @@ final class course_viewed_check_test extends \advanced_testcase {
     /**
      * Test that check() returns true when there is >=1 new material.
      *
-     * Requirements: ">=1 neues, ungeoeffnetes Material seit letztem Kursbesuch"
+     * Requirements: ">=1 new, unopened material since the last course visit"
      * Expected: >=1 new materials should return true (when other conditions are met)
      *
      * @covers \block_nudger\trigger\course_viewed::check

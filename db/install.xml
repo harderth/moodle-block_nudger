@@ -18,6 +18,7 @@
                 <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
                 <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
                 <FIELD NAME="checkeditems" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+                <FIELD NAME="referencetime" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Reference timestamp captured at trigger time, used by display-time calculations"/>
                 <FIELD NAME="priority" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="50" SEQUENCE="false" COMMENT="Priority level: 10=Critical, 30=High, 50=Normal"/>
                 <FIELD NAME="queueposition" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false" COMMENT="Queue position: NULL=not queued, 0=displayed, 1+=queued"/>
             </FIELDS>

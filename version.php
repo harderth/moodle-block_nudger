@@ -25,7 +25,16 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'block_nudger';
-$plugin->release = '0.0.34';
-$plugin->version = 2026072400;
-$plugin->requires = 2022112800;
+$plugin->release = '0.1.0';
+$plugin->version = 2026120100;
+$plugin->requires = 2024100700;
+$plugin->supported = [405, 405];
 $plugin->maturity = MATURITY_BETA;
+$plugin->dependencies = [
+    'mod_assign' => ANY_VERSION,
+    'mod_folder' => ANY_VERSION,
+    'mod_forum' => ANY_VERSION,
+    'mod_quiz' => ANY_VERSION,
+    'mod_resource' => ANY_VERSION,
+    'logstore_standard' => ANY_VERSION,
+];

@@ -208,7 +208,7 @@ final class nudge_exam_personal_template_test extends \advanced_testcase {
         $this->assertArrayHasKey('title', $data);
         $this->assertArrayHasKey('icon', $data);
         $this->assertArrayHasKey('error', $data);
-        $this->assertEquals('Exam settings not found', $data['error']);
+        $this->assertTrue($data['error']);
     }
 
     /**

@@ -269,7 +269,8 @@ class read_team_agreement extends external_api {
             return '';
         }
 
-        $user = $DB->get_record('user', ['id' => $lasteditedby], 'id,firstname,lastname');
+        $namefields = implode(',', \core_user\fields::get_name_fields());
+        $user = $DB->get_record('user', ['id' => $lasteditedby], 'id,' . $namefields);
         if (!$user) {
             return '';
         }

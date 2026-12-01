@@ -76,7 +76,6 @@ final class create_team_template_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
         // With 5 members and MAX_AVATARS = 3, moremembercount should be 2.
         $this->assertEquals(5, $context['totalmembercount']);
@@ -130,7 +129,6 @@ final class create_team_template_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
         // Verify agreement fields are included.
         $this->assertArrayHasKey('notes', $context);
@@ -186,7 +184,6 @@ final class create_team_template_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
         // Next_meeting_value should be in ISO format for input.
         $this->assertNotEmpty($context['next_meeting_value']);
@@ -230,7 +227,6 @@ final class create_team_template_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
         // Next_meeting_suggestion should be set and contain localized 'o'clock'.
         $this->assertArrayHasKey('next_meeting_suggestion', $context);
@@ -271,7 +267,6 @@ final class create_team_template_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
         // Success_text should contain the group name.
         $this->assertArrayHasKey('success_text', $context);
@@ -311,7 +306,6 @@ final class create_team_template_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
         // Verify JSON is valid and contains expected keys.
         $decoded = json_decode($context['infocontext_json'], true);

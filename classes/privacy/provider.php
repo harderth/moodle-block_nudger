@@ -66,9 +66,13 @@ class provider implements
             'triggerinfo' => 'privacy:metadata:block_nudger_nudges:triggerinfo',
             'state' => 'privacy:metadata:block_nudger_nudges:state',
             'checkeditems' => 'privacy:metadata:block_nudger_nudges:checkeditems',
+            'referencetime' => 'privacy:metadata:block_nudger_nudges:referencetime',
+            'priority' => 'privacy:metadata:block_nudger_nudges:priority',
+            'queueposition' => 'privacy:metadata:block_nudger_nudges:queueposition',
             'dateexpires' => 'privacy:metadata:block_nudger_nudges:dateexpires',
             'timecreated' => 'privacy:metadata:block_nudger_nudges:timecreated',
             'timemodified' => 'privacy:metadata:block_nudger_nudges:timemodified',
+            'usermodified' => 'privacy:metadata:block_nudger_nudges:usermodified',
         ], 'privacy:metadata:block_nudger_nudges');
 
         $collection->add_database_table('block_nudger_exam_settings', [
@@ -78,6 +82,7 @@ class provider implements
             'exam_type' => 'privacy:metadata:block_nudger_exam_settings:exam_type',
             'timecreated' => 'privacy:metadata:block_nudger_exam_settings:timecreated',
             'timemodified' => 'privacy:metadata:block_nudger_exam_settings:timemodified',
+            'usermodified' => 'privacy:metadata:block_nudger_exam_settings:usermodified',
         ], 'privacy:metadata:block_nudger_exam_settings');
 
         $collection->add_database_table('block_nudger_team_agreements', [
@@ -89,6 +94,7 @@ class provider implements
             'status' => 'privacy:metadata:block_nudger_team_agreements:status',
             'timecreated' => 'privacy:metadata:block_nudger_team_agreements:timecreated',
             'timemodified' => 'privacy:metadata:block_nudger_team_agreements:timemodified',
+            'usermodified' => 'privacy:metadata:block_nudger_team_agreements:usermodified',
         ], 'privacy:metadata:block_nudger_team_agreements');
 
         $collection->add_user_preference(
@@ -243,21 +249,7 @@ class provider implements
             ['userid' => $userid, 'courseid' => $courseid]
         );
         if ($nudges) {
-            $data = array_map(static function ($n) {
-                return (object) [
-                    'nudgetype' => $n->nudgetype,
-                    'triggerinfo' => $n->triggerinfo,
-                    'state' => $n->state,
-                    'checkeditems' => $n->checkeditems,
-                    'dateexpires' => $n->dateexpires ? transform::datetime($n->dateexpires) : null,
-                    'timecreated' => transform::datetime($n->timecreated),
-                    'timemodified' => transform::datetime($n->timemodified),
-                ];
-            }, array_values($nudges));
-            writer::with_context($context)->export_data(
-                [get_string('privacy:path:nudges', 'block_nudger')],
-                (object) ['nudges' => $data]
-            );
+            self::write_nudges($context, $nudges, $userid);
         }
 
         $exams = $DB->get_records(
@@ -265,12 +257,13 @@ class provider implements
             ['userid' => $userid, 'courseid' => $courseid]
         );
         if ($exams) {
-            $data = array_map(static function ($e) {
+            $data = array_map(static function ($e) use ($userid) {
                 return (object) [
                     'examtype' => $e->exam_type,
                     'examdate' => $e->exam_date ? transform::datetime($e->exam_date) : null,
                     'timecreated' => transform::datetime($e->timecreated),
                     'timemodified' => transform::datetime($e->timemodified),
+                    'modifiedbyyou' => transform::yesno($e->usermodified == $userid),
                 ];
             }, array_values($exams));
             writer::with_context($context)->export_data(
@@ -285,13 +278,16 @@ class provider implements
             ['courseid' => $courseid, 'userid1' => $userid, 'userid2' => $userid]
         );
         if ($agreements) {
-            $data = array_map(static function ($t) {
+            $data = array_map(static function ($t) use ($userid) {
                 return (object) [
+                    'groupid' => $t->groupid,
                     'notes' => $t->notes,
                     'nextmeeting' => $t->nextmeeting,
                     'status' => $t->status,
                     'timecreated' => transform::datetime($t->timecreated),
                     'timemodified' => transform::datetime($t->timemodified),
+                    'lasteditedbyyou' => transform::yesno($t->last_edited_by == $userid),
+                    'modifiedbyyou' => transform::yesno($t->usermodified == $userid),
                 ];
             }, array_values($agreements));
             writer::with_context($context)->export_data(
@@ -315,17 +311,34 @@ class provider implements
             'userid = :userid AND ' . self::NO_COURSE_SQL,
             ['userid' => $userid]
         );
-        if (!$nudges) {
-            return;
+        if ($nudges) {
+            self::write_nudges($context, $nudges, $userid);
         }
+    }
 
-        $data = array_map(static function ($n) {
+    /**
+     * Write nudge records of a user to the export of a context. The course and
+     * the user are given by the context and the export itself.
+     *
+     * @param \context $context The context the nudges belong to.
+     * @param \stdClass[] $nudges Nudge records of the user.
+     * @param int $userid The user whose data is exported.
+     */
+    private static function write_nudges(\context $context, array $nudges, int $userid): void {
+        $data = array_map(static function ($n) use ($userid) {
             return (object) [
                 'nudgetype' => $n->nudgetype,
                 'triggerinfo' => $n->triggerinfo,
                 'state' => $n->state,
+                'groupid' => $n->groupid,
+                'checkeditems' => $n->checkeditems,
+                'referencetime' => $n->referencetime ? transform::datetime($n->referencetime) : null,
+                'priority' => $n->priority,
+                'queueposition' => $n->queueposition,
+                'dateexpires' => $n->dateexpires ? transform::datetime($n->dateexpires) : null,
                 'timecreated' => transform::datetime($n->timecreated),
                 'timemodified' => transform::datetime($n->timemodified),
+                'modifiedbyyou' => transform::yesno($n->usermodified == $userid),
             ];
         }, array_values($nudges));
         writer::with_context($context)->export_data(

@@ -170,7 +170,6 @@ final class create_team_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
         // Verify required fields.
         $this->assertArrayHasKey('nudgeid', $context);
@@ -229,7 +228,6 @@ final class create_team_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging();
 
         $this->assertArrayHasKey('is_small_group', $context);
         $this->assertTrue($context['is_small_group']);
@@ -273,7 +271,6 @@ final class create_team_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging();
 
         $this->assertArrayHasKey('is_small_group', $context);
         $this->assertFalse($context['is_small_group']);
@@ -316,7 +313,6 @@ final class create_team_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging();
 
         $this->assertFalse($context['is_small_group']);
         $this->assertArrayHasKey('course_url', $context);
@@ -362,7 +358,6 @@ final class create_team_test extends \advanced_testcase {
 
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
         $context = create_team::get_template_data($nudgerecord);
-        $this->resetDebugging(); // Clear expected debugging about missing user fields.
 
         // Members should be an array with correct structure.
         $this->assertIsArray($context['members']);

@@ -42,7 +42,7 @@ findings, see:
 
 - **Automatic triggering**: Nudges appear based on user behaviour, timing, and semester weeks
 - **Prioritisation**: At most 2 nudges at a time, sorted by urgency (critical > high > normal)
-- **Personal team notes**: Private documentation of group meetings and notes (visible only to the user)
+- **Team notes**: Documentation of group meetings and notes (visible to all group members)
 - **Settings modal**: Toggles to enable/disable nudge types and manage hidden nudges
 - **Transparency**: An info button on every nudge explains the data used and its purpose
 - **Anti-spam**: Frequency limits prevent overly frequent display (forum cooldown: 48h, global cooldown: 72h after dismissal)

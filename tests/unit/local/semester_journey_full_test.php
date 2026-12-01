@@ -435,7 +435,6 @@ final class semester_journey_full_test extends \advanced_testcase {
             $this->forum->id,
             $postcreated
         );
-        $this->resetDebugging();
 
         $this->assertGreaterThanOrEqual(
             1,
@@ -529,7 +528,6 @@ final class semester_journey_full_test extends \advanced_testcase {
 
         // Trigger group_member_added event directly (as the API would).
         groups_add_member($kaigroup->id, $kai->id);
-        $this->resetDebugging();
 
         $this->assertGreaterThanOrEqual(
             1,

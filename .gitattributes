@@ -1,0 +1,17 @@
+# Paths that are part of the repository but not of the release package (git archive).
+
+# Repository and CI infrastructure.
+/.github                  export-ignore
+/.gitattributes           export-ignore
+/.gitignore               export-ignore
+/.moodle-plugin-ci.yml    export-ignore
+/.phpmd.xml               export-ignore
+/Overview-Nudges.png      export-ignore
+
+# Developer tools and their tests.
+/cli                      export-ignore
+/classes/cli              export-ignore
+/tests/unit/cli           export-ignore
+
+# Translations other than English are maintained outside the package.
+/lang/de                  export-ignore

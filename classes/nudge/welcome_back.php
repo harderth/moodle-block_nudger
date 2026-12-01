@@ -380,29 +380,74 @@ class welcome_back extends nudge {
      * @return int Number of new forum posts
      */
     public static function calculate_new_forum_posts_count(int $userid, int $courseid, ?int $sincetime = null): int {
-        global $DB;
+        return \count(self::get_visible_new_forum_posts($userid, $courseid, $sincetime));
+    }
+
+    /**
+     * Get the new forum posts of other users which the user is allowed to see,
+     * newest first. Visibility follows forum_user_can_see_post(), which covers
+     * access restrictions, groups, private replies, timed and deleted posts and
+     * question and answer forums.
+     *
+     * The user must be the current user, because parts of the forum checks
+     * refer to the global user.
+     *
+     * @param int $userid User ID
+     * @param int $courseid Course ID
+     * @param int|null $sincetime Reference time, or null to use user_lastaccess
+     * @return stdClass[] Post records including discussion and author fields
+     */
+    private static function get_visible_new_forum_posts(int $userid, int $courseid, ?int $sincetime = null): array {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/mod/forum/lib.php');
 
         $reference = self::resolve_reference_time($userid, $courseid, $sincetime);
         if ($reference === null) {
-            return 0;
+            return [];
         }
 
-        $sql = "SELECT COUNT(DISTINCT fp.id)
+        $sql = "SELECT fp.id, fp.discussion, fp.parent, fp.subject, fp.created, fp.userid,
+                       fp.deleted, fp.privatereplyto,
+                       fd.forum, fd.groupid, fd.firstpost, fd.timestart, fd.timeend,
+                       u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic,
+                       u.middlename, u.alternatename, u.picture, u.email, u.imagealt
                 FROM {forum_posts} fp
                 JOIN {forum_discussions} fd ON fp.discussion = fd.id
                 JOIN {forum} f ON fd.forum = f.id
-                JOIN {course_modules} cm ON cm.instance = f.id
-                  AND cm.module = (SELECT id FROM {modules} WHERE name = 'forum')
+                JOIN {user} u ON fp.userid = u.id
                 WHERE f.course = :courseid
-                  AND cm.deletioninprogress = 0
                   AND fp.created > :sincetime
-                  AND fp.userid != :userid2";
+                  AND fp.userid != :userid
+                ORDER BY fp.created DESC, fp.id DESC";
 
-        return (int)$DB->count_records_sql($sql, [
+        $posts = $DB->get_records_sql($sql, [
             'courseid' => $courseid,
             'sincetime' => $reference,
-            'userid2' => $userid,
+            'userid' => $userid,
         ]);
+        if (empty($posts)) {
+            return [];
+        }
+
+        $forums = $DB->get_records('forum', ['course' => $courseid]);
+        $cms = get_fast_modinfo($courseid, $userid)->get_instances_of('forum');
+        $user = (object)['id' => $userid];
+
+        return array_filter($posts, static function ($post) use ($forums, $cms, $user): bool {
+            $cm = $cms[$post->forum] ?? null;
+            if (!$cm || $cm->deletioninprogress) {
+                return false;
+            }
+            $discussion = (object)[
+                'id' => $post->discussion,
+                'forum' => $post->forum,
+                'groupid' => $post->groupid,
+                'firstpost' => $post->firstpost,
+                'timestart' => $post->timestart,
+                'timeend' => $post->timeend,
+            ];
+            return forum_user_can_see_post($forums[$post->forum], $discussion, $post, $user, $cm);
+        });
     }
 
     /**
@@ -489,37 +534,12 @@ class welcome_back extends nudge {
      * @return array Array of forum post objects
      */
     private static function get_forum_posts_list(int $userid, int $courseid, ?int $sincetime = null): array {
-        global $DB;
-
-        $reference = self::resolve_reference_time($userid, $courseid, $sincetime);
-        if ($reference === null) {
-            return [];
-        }
-
-        $sql = "SELECT fp.id, fp.subject, fp.message, fp.created,
-                       fp.userid as authorid, fd.id as discussionid,
-                       u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic,
-                       u.middlename, u.alternatename, u.picture, u.email, u.imagealt
-                FROM {forum_posts} fp
-                JOIN {forum_discussions} fd ON fp.discussion = fd.id
-                JOIN {forum} f ON fd.forum = f.id
-                JOIN {course_modules} cm ON cm.instance = f.id
-                    AND cm.module = (SELECT id FROM {modules} WHERE name = 'forum')
-                JOIN {user} u ON fp.userid = u.id
-                WHERE f.course = :courseid
-                  AND cm.visible = 1
-                  AND cm.deletioninprogress = 0
-                  AND fp.created > :sincetime
-                  AND fp.userid != :userid2
-                ORDER BY fp.created DESC";
-
-        $params = ['courseid' => $courseid, 'sincetime' => $reference, 'userid2' => $userid];
-        $records = $DB->get_records_sql($sql, $params);
+        $records = self::get_visible_new_forum_posts($userid, $courseid, $sincetime);
 
         $posts = [];
         foreach ($records as $record) {
             $user = (object)[
-                'id' => $record->authorid,
+                'id' => $record->userid,
                 'firstname' => $record->firstname,
                 'lastname' => $record->lastname,
                 'firstnamephonetic' => $record->firstnamephonetic,
@@ -534,11 +554,6 @@ class welcome_back extends nudge {
             $userpicture = new \user_picture($user);
             $userpicture->size = 40;
 
-            $messagepreview = strip_tags($record->message);
-            if (strlen($messagepreview) > 150) {
-                $messagepreview = substr($messagepreview, 0, 150) . '...';
-            }
-
             global $OUTPUT;
             $posts[] = (object)[
                 'id' => $record->id,
@@ -549,7 +564,7 @@ class welcome_back extends nudge {
                 'authorpicture' => $OUTPUT->user_picture($user, ['size' => 40, 'link' => false]),
                 'url' => (new \moodle_url(
                     '/mod/forum/discuss.php',
-                    ['d' => $record->discussionid, '#' => 'p' . $record->id]
+                    ['d' => $record->discussion, '#' => 'p' . $record->id]
                 ))->out(false),
                 'isforum' => true,
             ];
@@ -626,7 +641,6 @@ class welcome_back extends nudge {
             // No upcoming assignments - show positive fallback.
             return [
                 'icon' => '✅',
-                'label' => 'STATUS',
                 'text' => get_string('welcome_back_no_deadlines', 'block_nudger'),
             ];
         }

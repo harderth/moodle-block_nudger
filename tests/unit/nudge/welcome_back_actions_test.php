@@ -345,8 +345,6 @@ final class welcome_back_actions_test extends \advanced_testcase {
 
         // Get template data via public method.
         // The get_template_data is in the base class and calls get_t_data.
-        // The debugging() calls are expected (test log, assignment_progress).
-        $this->resetDebugging();
         $templatedata = nudge::get_template_data($env['nudgerecord']);
         $this->resetDebugging(); // Ignore debugging messages.
 
@@ -370,7 +368,10 @@ final class welcome_back_actions_test extends \advanced_testcase {
         // Check recommendation.
         $this->assertArrayHasKey('recommendation', $templatedata);
         $this->assertArrayHasKey('icon', $templatedata['recommendation']);
-        $this->assertArrayHasKey('label', $templatedata['recommendation']);
+        $this->assertSame(
+            get_string('welcome_back_no_deadlines', 'block_nudger'),
+            $templatedata['recommendation']['text']
+        );
 
         // Check list items (materials and forum).
         $this->assertArrayHasKey('list_items', $templatedata);

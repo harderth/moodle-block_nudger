@@ -109,6 +109,36 @@ final class provider_test extends \advanced_testcase {
     }
 
     /**
+     * Every column of the tables holding personal data is declared with an existing language string.
+     */
+    public function test_get_metadata_declares_all_personal_data_columns(): void {
+        global $DB;
+
+        $declared = [];
+        foreach (provider::get_metadata(new collection('block_nudger'))->get_collection() as $item) {
+            if ($item instanceof \core_privacy\local\metadata\types\database_table) {
+                $declared[$item->get_name()] = $item->get_privacy_fields();
+            }
+        }
+
+        $tables = ['block_nudger_nudges', 'block_nudger_exam_settings', 'block_nudger_team_agreements'];
+        foreach ($tables as $table) {
+            $columns = array_values(array_diff(array_keys($DB->get_columns($table)), ['id']));
+            $fields = array_keys($declared[$table]);
+            sort($columns);
+            sort($fields);
+            $this->assertSame($columns, $fields, "Declared fields of {$table}");
+
+            foreach ($declared[$table] as $field => $stringid) {
+                $this->assertTrue(
+                    get_string_manager()->string_exists($stringid, 'block_nudger'),
+                    "Missing language string for {$table}.{$field}"
+                );
+            }
+        }
+    }
+
+    /**
      * Course contexts of a user's stored data must be discoverable.
      */
     public function test_get_contexts_for_userid(): void {
@@ -199,6 +229,78 @@ final class provider_test extends \advanced_testcase {
 
         $agreements = $writer->get_data([get_string('privacy:path:teamagreements', 'block_nudger')]);
         $this->assertCount(1, $agreements->teamagreements);
+    }
+
+    /**
+     * Course exports contain all stored values; other users appear only as a yes/no statement.
+     */
+    public function test_export_user_data_contains_all_stored_values(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $other = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+        $group = $this->getDataGenerator()->create_group(['courseid' => $course->id]);
+        $context = \context_course::instance($course->id);
+        $referencetime = time() - WEEKSECS;
+
+        $nudge = $this->create_nudge($user->id, $course->id);
+        $DB->update_record('block_nudger_nudges', [
+            'id' => $nudge->id,
+            'groupid' => $group->id,
+            'referencetime' => $referencetime,
+            'priority' => 30,
+            'queueposition' => 2,
+            'usermodified' => $other->id,
+        ]);
+        $exam = $this->create_exam($user->id, $course->id);
+        $DB->set_field('block_nudger_exam_settings', 'usermodified', $user->id, ['id' => $exam->id]);
+        $agreement = $this->create_team_agreement($course->id, $group->id, $user->id);
+        $DB->set_field('block_nudger_team_agreements', 'usermodified', $other->id, ['id' => $agreement->id]);
+
+        provider::export_user_data(new approved_contextlist($user, 'block_nudger', [$context->id]));
+        $writer = writer::with_context($context);
+
+        $exported = (array) $writer->get_data([get_string('privacy:path:nudges', 'block_nudger')])->nudges[0];
+        $this->assertEquals($group->id, $exported['groupid']);
+        $this->assertEquals(\core_privacy\local\request\transform::datetime($referencetime), $exported['referencetime']);
+        $this->assertEquals(30, $exported['priority']);
+        $this->assertEquals(2, $exported['queueposition']);
+        $this->assertSame(get_string('no'), $exported['modifiedbyyou']);
+        $this->assertArrayNotHasKey('usermodified', $exported);
+
+        $exams = $writer->get_data([get_string('privacy:path:examsettings', 'block_nudger')])->examsettings;
+        $this->assertSame(get_string('yes'), $exams[0]->modifiedbyyou);
+
+        $path = [get_string('privacy:path:teamagreements', 'block_nudger')];
+        $exportedagreement = (array) $writer->get_data($path)->teamagreements[0];
+        $this->assertEquals($group->id, $exportedagreement['groupid']);
+        $this->assertSame(get_string('yes'), $exportedagreement['lasteditedbyyou']);
+        $this->assertSame(get_string('no'), $exportedagreement['modifiedbyyou']);
+        $this->assertArrayNotHasKey('usermodified', $exportedagreement);
+        $this->assertArrayNotHasKey('last_edited_by', $exportedagreement);
+    }
+
+    /**
+     * Nudges without a course are exported with the same values as course nudges.
+     */
+    public function test_export_user_data_without_course_contains_all_stored_values(): void {
+        $this->resetAfterTest();
+        $user = $this->getDataGenerator()->create_user();
+        $course = $this->getDataGenerator()->create_course();
+        $this->create_nudge($user->id, $course->id);
+        $this->create_nudge($user->id, null);
+        $coursecontext = \context_course::instance($course->id);
+        $systemcontext = \context_system::instance();
+
+        provider::export_user_data(
+            new approved_contextlist($user, 'block_nudger', [$coursecontext->id, $systemcontext->id])
+        );
+
+        $path = [get_string('privacy:path:nudges', 'block_nudger')];
+        $incourse = (array) writer::with_context($coursecontext)->get_data($path)->nudges[0];
+        $nocourse = (array) writer::with_context($systemcontext)->get_data($path)->nudges[0];
+        $this->assertSame(array_keys($incourse), array_keys($nocourse));
     }
 
     /**

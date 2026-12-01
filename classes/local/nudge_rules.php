@@ -401,21 +401,23 @@ class nudge_rules {
 
         if ($queuedcount > self::MAX_QUEUE_SIZE) {
             // Delete oldest queued nudge (lowest timecreated).
-            $oldest = $DB->get_record_sql(
+            $records = $DB->get_records_sql(
                 "SELECT id
                  FROM {block_nudger_nudges}
                  WHERE userid = :userid
                    AND courseid = :courseid
                    AND state = :state
                    AND queueposition > 0
-                 ORDER BY timecreated ASC, id ASC
-                 LIMIT 1",
+                 ORDER BY timecreated ASC, id ASC",
                 [
                     'userid' => $userid,
                     'courseid' => $courseid,
                     'state' => nudge::STATE_ACTIVE,
-                ]
+                ],
+                0,
+                1
             );
+            $oldest = reset($records);
 
             if ($oldest) {
                 $DB->delete_records('block_nudger_nudges', ['id' => $oldest->id]);

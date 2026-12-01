@@ -312,6 +312,10 @@ class create_team extends nudge {
                 'id' => $record->id,
                 'firstname' => $record->firstname,
                 'lastname' => $record->lastname,
+                'firstnamephonetic' => '',
+                'lastnamephonetic' => '',
+                'middlename' => '',
+                'alternatename' => '',
                 'picture' => $record->picture,
                 'email' => $record->email,
             ];

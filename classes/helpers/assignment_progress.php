@@ -82,15 +82,16 @@ class assignment_progress {
 
     /**
      * Fetch all visible assignments and quizzes (with timeclose) in a course,
-     * ordered by deadline.
+     * ordered by deadline. The records are keyed by course module ID, because
+     * assignment and quiz instance IDs can be equal.
      *
      * @param int $courseid Course ID
-     * @return array Records with id, name, deadline, cmid, modtype ('assign'|'quiz')
+     * @return array Records with cmid, id (instance), name, deadline, modtype ('assign'|'quiz')
      */
     private static function fetch_course_items(int $courseid): array {
         global $DB;
 
-        $sql = "SELECT a.id, a.name, a.duedate as deadline, cm.id as cmid, 'assign' as modtype
+        $sql = "SELECT cm.id AS cmid, a.id, a.name, a.duedate AS deadline, 'assign' AS modtype
                 FROM {assign} a
                 JOIN {course_modules} cm ON cm.instance = a.id AND cm.course = a.course
                 JOIN {modules} m ON cm.module = m.id
@@ -101,7 +102,7 @@ class assignment_progress {
 
                 UNION ALL
 
-                SELECT q.id, q.name, q.timeclose as deadline, cm.id as cmid, 'quiz' as modtype
+                SELECT cm.id AS cmid, q.id, q.name, q.timeclose AS deadline, 'quiz' AS modtype
                 FROM {quiz} q
                 JOIN {course_modules} cm ON cm.instance = q.id AND cm.course = q.course
                 JOIN {modules} m ON cm.module = m.id
@@ -128,24 +129,24 @@ class assignment_progress {
 
         $completed = ['assign' => [], 'quiz' => []];
 
-        $assignids = array_keys(array_filter($items, fn($i) => $i->modtype === 'assign'));
+        $assignids = array_column(array_filter($items, fn($i) => $i->modtype === 'assign'), 'id');
         if (!empty($assignids)) {
             [$insql, $inparams] = $DB->get_in_or_equal($assignids, SQL_PARAMS_NAMED);
             $inparams['userid'] = $userid;
             $completed['assign'] = $DB->get_records_sql(
-                "SELECT assignment
+                "SELECT DISTINCT assignment
                  FROM {assign_submission}
                  WHERE assignment $insql AND userid = :userid AND status = 'submitted'",
                 $inparams
             );
         }
 
-        $quizids = array_keys(array_filter($items, fn($i) => $i->modtype === 'quiz'));
+        $quizids = array_column(array_filter($items, fn($i) => $i->modtype === 'quiz'), 'id');
         if (!empty($quizids)) {
             [$insql2, $inparams2] = $DB->get_in_or_equal($quizids, SQL_PARAMS_NAMED);
             $inparams2['userid2'] = $userid;
             $completed['quiz'] = $DB->get_records_sql(
-                "SELECT quiz
+                "SELECT DISTINCT quiz
                  FROM {quiz_attempts}
                  WHERE quiz $insql2 AND userid = :userid2 AND state = 'finished'",
                 $inparams2

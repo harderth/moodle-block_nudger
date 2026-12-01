@@ -235,8 +235,6 @@ final class nudge_exam_personal_test extends \advanced_testcase {
         $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
 
         // Get template data via public method.
-        // Ignore debugging() messages from assignment_progress helper.
-        $this->resetDebugging();
         $templatedata = nudge::get_template_data($nudgerecord);
         $this->resetDebugging();
 

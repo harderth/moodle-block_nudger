@@ -105,7 +105,7 @@ class exam_personal extends nudge {
             return [
                 'title' => get_string('exam_personal_title', 'block_nudger'),
                 'icon' => "\xF0\x9F\x93\x9A", // Books emoji.
-                'error' => 'Exam settings not found',
+                'error' => true,
             ];
         }
 

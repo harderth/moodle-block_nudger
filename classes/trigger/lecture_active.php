@@ -299,7 +299,11 @@ class lecture_active extends trigger {
         }
 
         // Get teacher info.
-        $teacher = $DB->get_record('user', ['id' => $teacherid], 'id, firstname, lastname');
+        $teacher = $DB->get_record(
+            'user',
+            ['id' => $teacherid],
+            'id,' . implode(',', \core_user\fields::get_name_fields())
+        );
         if (!$teacher) {
             return 0;
         }

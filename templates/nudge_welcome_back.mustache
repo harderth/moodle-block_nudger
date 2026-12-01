@@ -1,0 +1,129 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/nudge_welcome_back
+
+    Welcome Back nudge template showing what changed since last visit.
+
+    Context variables required for this template:
+    * uniqid - Unique identifier for this nudge instance
+    * nudgeid - The nudge ID from database
+    * absence_text - Vague absence description string
+    * recommendation - Object for recommendation box (optional)
+    * list_items - Array of list items with type, icon, title, subtitle
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "absence_text": "You were last here a few days ago.",
+        "list_items": [
+            {
+                "type": "materials",
+                "icon": "📄",
+                "title": "3 new materials",
+                "subtitle": "Go to overview >"
+            }
+        ],
+        "infocontext_json": "{}"
+    }
+}}
+
+<div id="block_nudger_welcome_back-{{uniqid}}" class="block_nudger_nudge block_nudger_nudge--welcome_back" data-nudger-type="nudge" data-nudgeid="{{nudgeid}}">
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        {{! Summary View }}
+        <div id="block_nudger_summary-{{uniqid}}" class="block_nudger_view">
+            {{! Absence Info Section }}
+            <div class="block_nudger_nudge_intro">
+                {{{absence_text}}}
+            </div>
+
+            {{! Recommended Action (F2 Segmented Bar Style) }}
+            {{#recommendation}}
+            <div class="block_nudger_nudge_recommendation">
+                <div class="block_nudger_rec_box">
+                    {{#title}}
+                    <div class="block_nudger_rec_title_row">
+                        <div class="block_nudger_rec_title">{{title}}</div>
+                        {{#url}}
+                        <a href="{{url}}" class="block_nudger_rec_open_btn">
+                            {{open_label}}
+                        </a>
+                        {{/url}}
+                    </div>
+                    {{#deadline_info}}
+                    <div class="block_nudger_rec_deadline_row">
+                        <span class="block_nudger_rec_deadline_label">{{deadline_info}}</span>
+                        <span class="block_nudger_rec_deadline_remaining{{#is_urgent}} block_nudger_rec_deadline_remaining--urgent{{/is_urgent}}">{{deadline_remaining}}</span>
+                    </div>
+                    {{/deadline_info}}
+                    {{#segments}}
+                    <div class="block_nudger_rec_segments">
+                        {{#items}}
+                        <div class="block_nudger_rec_segment{{#elapsed}} block_nudger_rec_segment--elapsed{{/elapsed}}{{#is_urgent}} block_nudger_rec_segment--urgent{{/is_urgent}}"></div>
+                        {{/items}}
+                    </div>
+                    {{/segments}}
+                    {{/title}}
+                    {{^title}}
+                    <div class="block_nudger_rec_fallback">{{text}}</div>
+                    {{/title}}
+                </div>
+            </div>
+            {{/recommendation}}
+
+            {{! List Items Section }}
+            <div class="block_nudger_listitem_container">
+                {{#list_items}}
+                <div class="block_nudger_listitem block_nudger_listitem--clickable" data-type="{{type}}">
+                    <div class="block_nudger_listitem_icon">{{icon}}</div>
+                    <div class="block_nudger_listitem_content">
+                        <div class="block_nudger_listitem_title">{{title}}</div>
+                    </div>
+                    <div class="block_nudger_listitem_meta">
+                        <span class="block_nudger_action_link block_nudger_listitem_open">
+                            {{#str}}welcome_back_view, block_nudger{{/str}}
+                        </span>
+                    </div>
+                </div>
+                {{/list_items}}
+            </div>
+        </div>
+
+        {{! Detail View (hidden by default) }}
+        <div id="block_nudger_detail-{{uniqid}}" class="block_nudger_view block_nudger_detail" style="display: none;">
+            <button id="block_nudger_back-{{uniqid}}" class="block_nudger_back_button">
+                <i class="fa fa-arrow-left"></i>
+                {{#str}}welcome_back_detail_back, block_nudger{{/str}}
+            </button>
+            <h4 id="block_nudger_detail_title-{{uniqid}}" class="block_nudger_detail_title">{{#str}}welcome_back_detail_title, block_nudger{{/str}}</h4>
+            <div id="block_nudger_detail_items-{{uniqid}}" class="block_nudger_listitem_container"></div>
+            <div id="block_nudger_detail_empty-{{uniqid}}" class="block_nudger_wrapper_empty" style="display: none;">
+                <div class="block_nudger_wrapper_empty_icon">📭</div>
+                <p id="block_nudger_detail_empty_text-{{uniqid}}"></p>
+            </div>
+        </div>
+    </div>
+
+</div>
+{{#js}}
+    require(['block_nudger/nudge/welcome_back'], function(module) {
+    module.init("{{uniqid}}", {{nudgeid}}, {{{infocontext_json}}});
+    });
+{{/js}}

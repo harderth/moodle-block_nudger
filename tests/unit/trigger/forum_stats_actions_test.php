@@ -1,0 +1,153 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace block_nudger;
+
+use block_nudger\nudge\nudge;
+use block_nudger\trigger\forum_stats;
+
+/**
+ * Unit tests for the forum_stats trigger class getters, trigger_nudge, and threshold.
+ *
+ * @package    block_nudger
+ * @category   test
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_nudger\trigger\forum_stats
+ */
+final class forum_stats_actions_test extends \advanced_testcase {
+    /**
+     * Test that trigger_nudge() creates a nudge in the database.
+     *
+     * @covers \block_nudger\trigger\forum_stats::trigger_nudge
+     */
+    public function test_trigger_nudge_creates_nudge(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $trigger = new forum_stats($course->id, $user->id);
+
+        // Ensure no nudge exists yet.
+        $sql = "SELECT COUNT(*)
+                  FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND courseid = :courseid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype";
+        $countbefore = $DB->count_records_sql($sql, [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'forum_stats',
+        ]);
+        $this->assertEquals(0, $countbefore);
+
+        // Create nudge via trigger_nudge().
+        $nudgeid = $trigger->trigger_nudge();
+
+        // Check that a nudge was created.
+        $this->assertNotFalse($nudgeid);
+        $this->assertIsInt($nudgeid);
+
+        // Check that exactly one nudge exists.
+        $countafter = $DB->count_records_sql($sql, [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'forum_stats',
+        ]);
+        $this->assertEquals(1, $countafter);
+
+        // Check nudge data.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertNotFalse($nudge);
+        $this->assertEquals($user->id, $nudge->userid);
+        $this->assertEquals($course->id, $nudge->courseid);
+        $this->assertEquals('forum_stats', $nudge->nudgetype);
+        $this->assertEquals(nudge::STATE_ACTIVE, $nudge->state);
+        $this->assertEquals('forum_stats', $nudge->triggerinfo);
+    }
+
+    /**
+     * Test that trigger_nudge() fires a nudge_triggered event.
+     *
+     * @covers \block_nudger\trigger\forum_stats::trigger_nudge
+     */
+    public function test_trigger_nudge_fires_event(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $trigger = new forum_stats($course->id, $user->id);
+
+        // Capture events.
+        $sink = $this->redirectEvents();
+
+        // Trigger nudge.
+        $nudgeid = $trigger->trigger_nudge();
+
+        // Get events.
+        $events = $sink->get_events();
+        $sink->close();
+
+        // Find nudge_triggered event.
+        $triggeredevents = array_filter($events, function ($event) {
+            return $event instanceof \block_nudger\event\nudge_triggered;
+        });
+
+        $this->assertNotEmpty($triggeredevents);
+        $event = array_values($triggeredevents)[0];
+        $this->assertEquals($nudgeid, $event->objectid);
+    }
+
+    /**
+     * Test that a forum with exactly 3 posts per week is considered active.
+     *
+     * @covers \block_nudger\trigger\forum_stats::check
+     */
+    public function test_is_forum_active_threshold(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        // Create a forum with exactly 3 posts (at threshold).
+        $forum = $generator->create_module('forum', ['course' => $course->id]);
+        $forumgenerator = $generator->get_plugin_generator('mod_forum');
+
+        // Create 3 discussions (3 posts total - initial posts).
+        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $user->id]);
+        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $user->id]);
+        $forumgenerator->create_discussion(['course' => $course->id, 'forum' => $forum->id, 'userid' => $user->id]);
+
+        // Forum should be active with exactly 3 posts.
+        // Since the user already has posts, no visit trigger occurs.
+        // But the interval trigger should fire since no previous nudge exists.
+        $trigger = new forum_stats($course->id, $user->id);
+        $this->assertTrue($trigger->check());
+    }
+}

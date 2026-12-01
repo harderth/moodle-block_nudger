@@ -1,0 +1,81 @@
+<?xml version="1.0"?>
+<ruleset name="PHPMD rules for block_nudger"
+        xmlns="http://pmd.sf.net/ruleset/1.0.0"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://pmd.sf.net/ruleset/1.0.0 http://pmd.sf.net/ruleset_xml_schema.xsd"
+        xsi:noNamespaceSchemaLocation="http://pmd.sf.net/ruleset_xml_schema.xsd">
+
+    <description>
+        PHPMD rule set for block_nudger, based on moodle-plugin-ci's default
+        rule set (codesize, unusedcode, naming without ShortVariable, design,
+        BooleanArgumentFlag) with documented, deliberate deviations for
+        structural false positives. Method-level rules (CyclomaticComplexity,
+        NPathComplexity, ExcessiveMethodLength) keep their defaults everywhere.
+    </description>
+
+    <!-- PHPUnit/Behat test classes have many public methods by design;
+         db/upgrade.php is Moodle's conventional long if-chain; the two CLI
+         helpers are developer-only tools. All findings there are accepted.
+         NOTE: moodle-plugin-ci ignores these exclude-patterns (it passes an
+         explicit file list); there they are enforced via filter-phpmd in
+         .moodle-plugin-ci.yml. Keep BOTH lists in sync. -->
+    <exclude-pattern>*/tests/*</exclude-pattern>
+    <exclude-pattern>*/db/upgrade.php</exclude-pattern>
+    <exclude-pattern>*/cli/trigger_nudge.php</exclude-pattern>
+    <exclude-pattern>*/classes/cli/test_data_generator.php</exclude-pattern>
+
+    <rule ref="rulesets/codesize.xml">
+        <exclude name="ExcessiveClassComplexity"/>
+        <exclude name="TooManyPublicMethods"/>
+    </rule>
+    <!-- event_observer bundles every event handler wired in db/events.php in
+         one class (Moodle observer convention): WMC 107, 11 public methods.
+         Thresholds sit just above the status quo so further growth still
+         gets flagged. -->
+    <rule ref="rulesets/codesize.xml/ExcessiveClassComplexity">
+        <properties>
+            <property name="maximum" value="115"/>
+        </properties>
+    </rule>
+    <rule ref="rulesets/codesize.xml/TooManyPublicMethods">
+        <properties>
+            <property name="maxmethods" value="13"/>
+        </properties>
+    </rule>
+
+    <rule ref="rulesets/unusedcode.xml"/>
+
+    <rule ref="rulesets/naming.xml">
+        <!-- This rule throws out a problem on var names less than three chars, Moodle has $DB, $rs, etc -->
+        <exclude name="ShortVariable"/>
+        <exclude name="LongVariable"/>
+    </rule>
+    <!-- event_observer::$nudgerblockcoursecache (23 chars) is read by tests
+         via ReflectionProperty and cannot be renamed without changing tests. -->
+    <rule ref="rulesets/naming.xml/LongVariable">
+        <properties>
+            <property name="maximum" value="25"/>
+        </properties>
+    </rule>
+
+    <rule ref="rulesets/design.xml">
+        <exclude name="NumberOfChildren"/>
+        <exclude name="CouplingBetweenObjects"/>
+    </rule>
+    <!-- Every nudge trigger extends trigger (currently 25 children) - one
+         subclass per nudge type is the plugin's architecture. -->
+    <rule ref="rulesets/design.xml/NumberOfChildren">
+        <properties>
+            <property name="minimum" value="30"/>
+        </properties>
+    </rule>
+    <!-- event_observer coordinates all triggers and nudges (coupling 30). -->
+    <rule ref="rulesets/design.xml/CouplingBetweenObjects">
+        <properties>
+            <property name="maximum" value="32"/>
+        </properties>
+    </rule>
+
+    <rule ref="rulesets/cleancode.xml/BooleanArgumentFlag"/>
+
+</ruleset>

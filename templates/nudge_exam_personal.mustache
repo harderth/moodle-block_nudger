@@ -1,0 +1,142 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/nudge_exam_personal
+
+    Exam Personal Nudge (5.1) - Personalized exam preparation support.
+
+    Context variables:
+    * nudgeid - Nudge database ID
+    * uniqid - Unique identifier for this nudge instance
+    * courseid - Course ID
+    * title - Nudge title
+    * icon - Nudge icon (emoji)
+    * days_left - Days until exam
+    * countdown_text - Formatted countdown text
+    * countdown_variant - Banner color variant ('orange' or 'red')
+    * progress - Progress object with completed, total, percentage
+    * recommended_steps - Array of recommended step strings
+    * pending_items - Array of pending assignment objects
+    * has_pending_items - Boolean flag for pending items existence
+    * tip_box - Object with title and content
+
+    Example context (json):
+    {
+        "nudgeid": 1,
+        "uniqid": "abc123",
+        "courseid": 2,
+        "title": "Exam in 14 days",
+        "icon": "📚",
+        "days_left": 14,
+        "countdown_text": "14 days left until the exam",
+        "countdown_variant": "orange",
+        "progress": {
+            "completed": 5,
+            "total": 10,
+            "percentage": 50
+        },
+        "recommended_steps": ["Create a summary", "Work through past exams"],
+        "has_pending_items": false,
+        "pending_items": [],
+        "tip_box": {
+            "header": "Tip",
+            "content": "Schedule regular study breaks."
+        },
+        "infocontext_json": "{}"
+    }
+}}
+<div class="block_nudger_nudge block_nudger_nudge--exam_personal" data-nudger-type="nudge" data-nudgeid="{{nudgeid}}" id="block-nudger-nudge-{{uniqid}}">
+
+    {{! Header with title, info button, dismiss button }}
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+
+        {{! Countdown Banner (orange for T-14, red for T-3) }}
+        <div class="block_nudger_countdown_banner block_nudger_countdown_banner--{{countdown_variant}}">
+            <span class="block_nudger_countdown_icon">📅</span>
+            <span class="block_nudger_countdown_text">{{{countdown_text}}}</span>
+        </div>
+
+        {{! Progress Bar }}
+        <div class="block_nudger_progress_section">
+            <h4>{{#str}}exam_personal_progress_title, block_nudger{{/str}}</h4>
+            <div class="block_nudger_progress_bar">
+                <div class="block_nudger_progress_fill" style="width: {{progress.percentage}}%"></div>
+            </div>
+            <p class="block_nudger_progress_text">
+                {{progress_text}}
+            </p>
+            {{#motivation_t3}}
+            <p class="block_nudger_motivation_text">{{motivation_t3}}</p>
+            {{/motivation_t3}}
+        </div>
+
+        {{! Recommended Steps }}
+        <div class="block_nudger_recommended_steps">
+            <h4>{{#str}}exam_personal_steps_title, block_nudger{{/str}}</h4>
+            <ul class="block_nudger_checklist">
+                {{#recommended_steps}}
+                <li>{{.}}</li>
+                {{/recommended_steps}}
+            </ul>
+        </div>
+
+        {{! Pending Items List }}
+        {{#has_pending_items}}
+        <div class="block_nudger_pending_section">
+            <h4>{{#str}}exam_personal_pending_title, block_nudger{{/str}}</h4>
+            <p class="block_nudger_pending_sorted_hint">{{#str}}exam_pending_sorted, block_nudger{{/str}}</p>
+            {{#pending_items}}
+            <div class="block_nudger_item">
+                <a href="{{url}}" class="block_nudger_item_link">
+                    <div class="block_nudger_item_left">
+                        <span class="block_nudger_item_icon">📄</span>
+                        <div class="block_nudger_item_details">
+                            <span class="block_nudger_item_title">{{title}}</span>
+                            {{#deadline}}
+                            <span class="block_nudger_item_box_badge {{badge_class}}">{{deadline}}</span>
+                            {{/deadline}}
+                        </div>
+                    </div>
+                    <span class="block_nudger_item_open">{{#str}}exam_pending_open, block_nudger{{/str}}</span>
+                </a>
+            </div>
+            {{/pending_items}}
+        </div>
+        {{/has_pending_items}}
+
+        {{! Exam-type-specific Tip Box (collapsible) }}
+        <details class="block_nudger_accordion">
+            <summary class="block_nudger_accordion_summary">
+                <span>💡 {{#str}}exam_tips_collapsible_title, block_nudger{{/str}}</span>
+            </summary>
+            <div class="block_nudger_accordion_content block_nudger_accordion_content--exam">
+                {{#tip_box.content}}
+                <div class="block_nudger_tip_text">{{{tip_box.content}}}</div>
+                {{/tip_box.content}}
+            </div>
+        </details>
+
+    </div>
+</div>
+
+{{#js}}
+require(['block_nudger/nudge/exam_personal'], function(module) {
+    module.init('{{uniqid}}', {{nudgeid}}, {{courseid}}, {{{infocontext_json}}});
+});
+{{/js}}

@@ -1,0 +1,262 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace block_nudger;
+
+use block_nudger\nudge\nudge;
+use block_nudger\trigger\group_member_added;
+
+/**
+ * Unit tests for the group_member_added trigger class — getters, trigger_nudge, and isolation.
+ *
+ * @package    block_nudger
+ * @category   test
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_nudger\trigger\group_member_added
+ */
+final class group_member_added_actions_test extends \advanced_testcase {
+    /**
+     * Add a user to a group without triggering the event observer.
+     *
+     * This bypasses the event system to avoid the observer creating nudges automatically.
+     *
+     * @param int $groupid The group ID
+     * @param int $userid The user ID
+     * @param int|null $timeadded Optional join time (defaults to now); controls preferred-group ordering
+     * @return void
+     */
+    private function add_group_member_silent(int $groupid, int $userid, ?int $timeadded = null): void {
+        global $DB;
+        $record = new \stdClass();
+        $record->groupid = $groupid;
+        $record->userid = $userid;
+        $record->timeadded = $timeadded ?? time();
+        $record->component = '';
+        $record->itemid = 0;
+        $DB->insert_record('groups_members', $record);
+    }
+
+    /**
+     * Test that check() returns true for a valid new group member with no existing nudge or agreement.
+     *
+     * @covers \block_nudger\trigger\group_member_added::check
+     */
+    public function test_check_returns_true_for_valid_new_member(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id]);
+
+        // Add user to the group silently to avoid event observer.
+        $this->add_group_member_silent($group->id, $user->id);
+
+        $trigger = new group_member_added($group->id, $user->id, $course->id);
+        $this->assertTrue($trigger->check());
+    }
+
+    /**
+     * Test that trigger_nudge() creates a create_team nudge in the database.
+     *
+     * @covers \block_nudger\trigger\group_member_added::trigger_nudge
+     */
+    public function test_trigger_nudge_creates_nudge(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id]);
+
+        // Add user to the group silently.
+        $this->add_group_member_silent($group->id, $user->id);
+
+        $this->setUser($user);
+
+        $trigger = new group_member_added($group->id, $user->id, $course->id);
+
+        // Ensure no nudge exists yet.
+        $sql = "SELECT COUNT(*)
+                  FROM {block_nudger_nudges}
+                 WHERE userid = :userid
+                   AND groupid = :groupid
+                   AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype";
+        $countbefore = $DB->count_records_sql($sql, [
+            'userid' => $user->id,
+            'groupid' => $group->id,
+            'nudgetype' => 'create_team',
+        ]);
+        $this->assertEquals(0, $countbefore);
+
+        // Create nudge via trigger_nudge().
+        $nudgeid = $trigger->trigger_nudge();
+
+        // Verify a nudge was created.
+        $this->assertNotFalse($nudgeid);
+        $this->assertIsInt($nudgeid);
+
+        // Verify exactly one nudge exists.
+        $countafter = $DB->count_records_sql($sql, [
+            'userid' => $user->id,
+            'groupid' => $group->id,
+            'nudgetype' => 'create_team',
+        ]);
+        $this->assertEquals(1, $countafter);
+
+        // Verify nudge data.
+        $nudge = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertNotFalse($nudge);
+        $this->assertEquals($user->id, $nudge->userid);
+        $this->assertEquals($course->id, $nudge->courseid);
+        $this->assertEquals($group->id, $nudge->groupid);
+        $this->assertEquals('create_team', $nudge->nudgetype);
+        $this->assertEquals(nudge::STATE_ACTIVE, $nudge->state);
+        $this->assertEquals('group_member_added', $nudge->triggerinfo);
+    }
+
+    /**
+     * Test that trigger_nudge() fires a nudge_triggered event.
+     *
+     * @covers \block_nudger\trigger\group_member_added::trigger_nudge
+     */
+    public function test_trigger_nudge_fires_event(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id]);
+
+        // Add user to the group silently.
+        $this->add_group_member_silent($group->id, $user->id);
+
+        $this->setUser($user);
+
+        $trigger = new group_member_added($group->id, $user->id, $course->id);
+
+        // Capture events.
+        $sink = $this->redirectEvents();
+
+        // Trigger nudge.
+        $nudgeid = $trigger->trigger_nudge();
+
+        // Get events.
+        $events = $sink->get_events();
+        $sink->close();
+
+        // Find nudge_triggered event.
+        $triggeredevents = array_filter($events, function ($event) {
+            return $event instanceof \block_nudger\event\nudge_triggered;
+        });
+
+        $this->assertNotEmpty($triggeredevents);
+        $event = array_values($triggeredevents)[0];
+        $this->assertEquals($nudgeid, $event->objectid);
+    }
+
+    /**
+     * Test check() with different user having agreement.
+     *
+     * Group agreement blocks trigger for all members in that group.
+     *
+     * @covers \block_nudger\trigger\group_member_added::check
+     */
+    public function test_check_blocked_by_group_agreement(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $usera = $generator->create_user();
+        $userb = $generator->create_user();
+        $course = $generator->create_course();
+        $group = $generator->create_group(['courseid' => $course->id]);
+
+        // Add users to the group silently.
+        $this->add_group_member_silent($group->id, $usera->id);
+        $this->add_group_member_silent($group->id, $userb->id);
+
+        // Group has a team agreement (agreements are per-group, not per-user).
+        $DB->insert_record('block_nudger_team_agreements', [
+            'groupid' => $group->id,
+            'courseid' => $course->id,
+            'notes' => 'Test notes',
+            'nextmeeting' => '',
+            'status' => 'saved',
+            'last_edited_by' => $usera->id,
+            'usermodified' => $usera->id,
+            'timecreated' => time(),
+            'timemodified' => time(),
+        ]);
+
+        // Trigger for User A should return false (group has agreement).
+        $triggera = new group_member_added($group->id, $usera->id, $course->id);
+        $this->assertFalse($triggera->check());
+
+        // Trigger for User B should also return false (same group agreement).
+        $triggerb = new group_member_added($group->id, $userb->id, $course->id);
+        $this->assertFalse($triggerb->check());
+    }
+
+    /**
+     * Test check()'s group-specific nudge lookup for the preferred small group.
+     *
+     * A user in several small groups only gets the create_team nudge for their
+     * preferred (most recently joined) small group. An existing nudge for a
+     * different group must not block the check for the preferred group.
+     *
+     * @covers \block_nudger\trigger\group_member_added::check
+     */
+    public function test_check_not_affected_by_other_group_nudge(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $groupa = $generator->create_group(['courseid' => $course->id]);
+        $groupb = $generator->create_group(['courseid' => $course->id]);
+
+        // Add user to both small groups. Group B is joined later, so group_resolver
+        // (ORDER BY timeadded DESC) treats it as the preferred small group.
+        $this->add_group_member_silent($groupa->id, $user->id, time() - HOURSECS);
+        $this->add_group_member_silent($groupb->id, $user->id, time());
+
+        // Create nudge for Group A (the non-preferred group).
+        $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'groupid' => $groupa->id,
+            'nudgetype' => 'create_team',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'group_member_added',
+            'timecreated' => time(),
+            'timemodified' => time(),
+            'usermodified' => $user->id,
+        ]);
+
+        // Group A is not the preferred small group, so check() returns false.
+        $triggera = new group_member_added($groupa->id, $user->id, $course->id);
+        $this->assertFalse($triggera->check());
+
+        // Group B is the preferred small group and has no nudge of its own; the
+        // nudge attached to Group A must not block it.
+        $triggerb = new group_member_added($groupb->id, $user->id, $course->id);
+        $this->assertTrue($triggerb->check());
+    }
+}

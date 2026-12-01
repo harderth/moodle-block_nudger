@@ -1,0 +1,95 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/nudge_lecture_active
+
+    Nudge 10: Lecture Active - notify students when teacher is active in forum.
+
+    Context variables:
+    * uniqid - Unique identifier
+    * nudgeid - Database ID
+    * courseid - Course ID
+    * nudgetype - "lecture_active"
+    * title - "New replies in the forum"
+    * icon - Speech bubble emoji
+    * triggerdate - "X minutes/hours/days"
+    * teachername - Name of active teacher
+    * hourssince - Hours since teacher activity (number)
+    * lastupdated - "Last activity: X hrs ago"
+    * intro - "Your instructor has recently answered questions in the forum."
+    * question_prompt - "Do you also have a question? Now is a good time."
+    * forumurl - URL to forum overview
+    * button_forum - "Go to forum →"
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "courseid": 2,
+        "nudgetype": "lecture_active",
+        "title": "New replies in the forum",
+        "icon": "💬",
+        "triggerdate": "10 minutes",
+        "teachername": "Prof. Smith",
+        "hourssince": 2,
+        "lastupdated": "Last activity: 2 hrs ago",
+        "intro": "Your instructor has recently answered questions in the forum.",
+        "question_prompt": "Do you also have a question? Now is a good time.",
+        "forumurl": "/mod/forum/view.php?id=123",
+        "button_forum": "Go to forum →",
+        "infocontext_json": "{}"
+    }
+}}
+
+<div id="block_nudger_lecture_active-{{uniqid}}"
+     class="block_nudger_nudge block_nudger_nudge--lecture_active"
+     data-nudger-type="nudge"
+     data-nudgeid="{{nudgeid}}">
+
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        <div class="block_nudger_notification_card">
+            <div class="block_nudger_notification_card_badge">
+                <span class="block_nudger_team_activity_dot"></span>
+                <span class="block_nudger_notification_card_badge_text">{{#str}}lecture_active_status_badge, block_nudger{{/str}}</span>
+            </div>
+            <div class="block_nudger_notification_card_subtitle">
+                {{intro}}
+            </div>
+        </div>
+
+        <div class="block_nudger_nudge_question_prompt">
+            {{question_prompt}}
+        </div>
+
+        <div class="block_nudger_button_row">
+            <a href="{{forumurl}}"
+               class="block_nudger_btn block_nudger_btn--primary"
+               target="_blank"
+               rel="noopener">
+                {{button_forum}}
+            </a>
+        </div>
+    </div>
+</div>
+
+{{#js}}
+    require(['block_nudger/nudge/lecture_active'], function(module) {
+        module.init('{{uniqid}}', {{nudgeid}}, {{courseid}}, {{{infocontext_json}}});
+    });
+{{/js}}

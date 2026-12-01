@@ -1,0 +1,110 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/components/info_modal
+
+    Reusable information modal for displaying nudge transparency information.
+
+    Context variables:
+    * modal_id - Unique ID for this modal instance (e.g., "info_modal_welcome_back_123")
+    * title - Modal title (default: from language string)
+    * data_section - Object with title and items array
+    * purpose_section - Object with title and content string
+    * notice_section - Object with title and content string
+    * footer_text - Footer privacy text (default: from language string)
+    * has_data_section - Boolean flag
+    * has_purpose_section - Boolean flag
+    * has_notice_section - Boolean flag
+
+    Example context (json):
+    {
+        "modal_id": "info_modal_abc123",
+        "title": "Information about this nudge",
+        "has_data_section": true,
+        "data_section": {
+            "title": "Data used",
+            "items": ["Last login", "Course activity"]
+        },
+        "has_purpose_section": true,
+        "purpose_section": {
+            "title": "Purpose",
+            "content": "This nudge helps you stay up to date."
+        },
+        "has_notice_section": false,
+        "footer_text": "Your data is treated confidentially."
+    }
+}}
+
+{{#modal_id}}
+<div id="{{modal_id}}" class="block_nudger_info_modal block_nudger_modal" role="dialog" aria-modal="true" aria-labelledby="{{modal_id}}_title" style="display: none;">
+{{/modal_id}}
+{{^modal_id}}
+<div class="block_nudger_info_modal block_nudger_modal" role="dialog" aria-modal="true" style="display: none;">
+{{/modal_id}}
+    <div class="block_nudger_modal_overlay" data-action="close-modal"></div>
+    <div class="block_nudger_modal_container">
+        <div class="block_nudger_modal_header">
+            <h3 id="{{modal_id}}_title" class="block_nudger_info_modal_title">
+                🔒 {{title}}
+            </h3>
+            <button class="block_nudger_btn block_nudger_btn--icon block_nudger_modal_close"
+                    data-action="close-modal"
+                    aria-label="{{#str}}close, core{{/str}}"
+                    type="button">
+                <i class="fa fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="block_nudger_modal_body">
+            {{#has_data_section}}
+            <div class="block_nudger_info_modal_section">
+                <h4 class="block_nudger_info_modal_section_title">{{data_section.title}}</h4>
+                <ul class="block_nudger_info_modal_list">
+                    {{#data_section.items}}
+                    <li>{{.}}</li>
+                    {{/data_section.items}}
+                </ul>
+            </div>
+            {{/has_data_section}}
+
+            {{#has_purpose_section}}
+            <div class="block_nudger_info_modal_section">
+                <h4 class="block_nudger_info_modal_section_title">{{purpose_section.title}}</h4>
+                <p class="block_nudger_info_modal_text">{{purpose_section.content}}</p>
+            </div>
+            {{/has_purpose_section}}
+
+            {{#has_notice_section}}
+            <div class="block_nudger_info_modal_section block_nudger_info_modal_section--notice">
+                <h4 class="block_nudger_info_modal_section_title">{{notice_section.title}}</h4>
+                <p class="block_nudger_info_modal_text">{{notice_section.content}}</p>
+            </div>
+            {{/has_notice_section}}
+
+            {{#sections}}
+            <div class="block_nudger_info_modal_section">
+                <h4 class="block_nudger_info_modal_section_title">{{title}}</h4>
+                <p class="block_nudger_info_modal_text">{{content}}</p>
+            </div>
+            {{/sections}}
+        </div>
+
+        <div class="block_nudger_modal_footer block_nudger_info_modal_footer">
+            🔒 {{footer_text}}
+        </div>
+    </div>
+</div>

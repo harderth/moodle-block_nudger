@@ -1,0 +1,150 @@
+<?php
+// This file is part of Moodle - http://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+
+namespace block_nudger\trigger;
+
+use block_nudger\nudge\nudge;
+use block_nudger\nudge\exam_generic as exam_generic_nudge;
+
+/**
+ * Exam Generic Trigger (5.2) - Triggers generic exam preparation nudge.
+ *
+ * Triggers from week 12+ when no exam settings exist.
+ *
+ * @package    block_nudger
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class exam_generic extends trigger {
+    /**
+     * User who viewed the course.
+     *
+     * @var int
+     */
+    private int $userid;
+
+    /**
+     * Create a trigger instance for a specific course and user.
+     *
+     * @param int $courseid
+     * @param int $userid
+     */
+    public function __construct(int $courseid, int $userid) {
+        $this->courseid = $courseid;
+        $this->userid = $userid;
+    }
+
+    /**
+     * Checks if the trigger conditions are met.
+     *
+     * Conditions:
+     * - Phase must be 0 (week 12+)
+     * - User does NOT have exam_settings
+     * - No active exam_generic nudge already exists
+     *
+     * @return bool True if trigger should fire
+     */
+    public function check(): bool {
+        global $DB;
+
+        // 1. Valid IDs.
+        if ($this->courseid <= 0 || $this->userid <= 0) {
+            return false;
+        }
+
+        // 2. Phase must be 0 (week 12+).
+        $phase = \block_nudger\nudge\exam_prep_activate::get_current_phase();
+        if ($phase !== 0) {
+            return false;
+        }
+
+        // 3. Exam-Settings must NOT exist.
+        $settings = $DB->get_record('block_nudger_exam_settings', [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+        ]);
+
+        if ($settings) {
+            return false;
+        }
+
+        // 4. Check if an active nudge already exists.
+        $sql = "SELECT id FROM {block_nudger_nudges}
+                WHERE userid = :userid
+                  AND courseid = :courseid
+                  AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                  AND state = :state";
+        $existing = $DB->get_record_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'exam_generic',
+            'state' => nudge::STATE_ACTIVE,
+        ], IGNORE_MULTIPLE);
+
+        if ($existing) {
+            return false;
+        }
+
+        // 5. Check if a dismissed or inactive nudge exists that hasn't expired yet.
+        // This prevents immediate re-triggering after dismiss.
+        // Only block if dateexpires exists AND hasn't been reached yet.
+        $now = time();
+        $sql = "SELECT id, dateexpires FROM {block_nudger_nudges}
+                WHERE userid = :userid
+                  AND courseid = :courseid
+                  AND " . $DB->sql_compare_text('nudgetype') . " = :nudgetype
+                  AND state = :state
+                  AND dateexpires IS NOT NULL
+                  AND dateexpires > :now";
+        $dismissed = $DB->get_record_sql($sql, [
+            'userid' => $this->userid,
+            'courseid' => $this->courseid,
+            'nudgetype' => 'exam_generic',
+            'state' => nudge::STATE_INACTIVE,
+            'now' => $now,
+        ], IGNORE_MULTIPLE);
+
+        if ($dismissed) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Triggers the exam_generic nudge.
+     *
+     * Creates a new exam_generic nudge and stores it in the database.
+     *
+     * @return int|false Nudge ID or false on failure
+     */
+    public function trigger_nudge(): int|false {
+        $id = exam_generic_nudge::from_trigger($this)->write_to_db();
+        if ($id) {
+            \block_nudger\event\nudge_triggered::create_from_nudge($id)->trigger();
+        }
+        return $id;
+    }
+
+    /**
+     * Returns the user ID for this trigger.
+     *
+     * @return int User ID
+     */
+    public function get_userid(): int {
+        return $this->userid;
+    }
+}

@@ -1,0 +1,80 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/components/settings_modal
+
+    Settings modal for enabling/disabling nudges per course.
+
+    Context variables:
+    * uniqid - Unique ID for this modal instance
+    * title - Modal title
+    * subtitle - Modal subtitle
+    * explanation - Explanation text
+    * toggle_label - Label for the toggle
+    * toggle_hint - Hint text below toggle label
+    * save_text - Save button text
+    * enabled - Boolean: true if nudges are currently enabled
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "title": "Settings",
+        "subtitle": "Configure nudges",
+        "explanation": "Here you can enable or disable nudges for this course.",
+        "toggle_label": "Enable nudges",
+        "toggle_hint": "Receive personalized hints",
+        "save_text": "Save",
+        "enabled": true
+    }
+}}
+
+<div class="block_nudger_settings_modal block_nudger_modal" id="block_nudger_settings_modal_{{uniqid}}" role="dialog" aria-modal="true" aria-labelledby="block_nudger_settings_modal_title_{{uniqid}}" style="display: none;">
+    <div class="block_nudger_modal_overlay" data-action="close-modal"></div>
+    <div class="block_nudger_modal_container block_nudger_settings_modal_container">
+        <div class="block_nudger_modal_header">
+            <h3 id="block_nudger_settings_modal_title_{{uniqid}}">
+                💡 {{title}}
+            </h3>
+            <button class="block_nudger_btn block_nudger_btn--icon block_nudger_modal_close"
+                    data-action="close-modal"
+                    aria-label="{{#str}}close, core{{/str}}"
+                    type="button">
+                <i class="fa fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="block_nudger_modal_body">
+            <p class="block_nudger_settings_description">{{explanation}}</p>
+
+            <div class="block_nudger_toggle_row {{#enabled}}block_nudger_toggle_row--active{{/enabled}}" id="block_nudger_toggle_row_{{uniqid}}">
+                <input type="checkbox" id="block_nudger_enable_toggle_{{uniqid}}" {{#enabled}}checked{{/enabled}} class="block_nudger_toggle_input">
+                <div class="block_nudger_toggle_row_content">
+                    <span class="block_nudger_toggle_row_label">{{toggle_label}}</span>
+                    <span class="block_nudger_toggle_row_hint">{{toggle_hint}}</span>
+                </div>
+                <div class="block_nudger_toggle_track">
+                    <div class="block_nudger_toggle_thumb"></div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="block_nudger_modal_footer block_nudger_settings_modal_footer">
+            <button class="block_nudger_btn" data-action="save-settings">{{save_text}}</button>
+        </div>
+    </div>
+</div>

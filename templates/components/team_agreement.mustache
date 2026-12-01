@@ -1,0 +1,175 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/components/team_agreement
+
+    Persistent team agreement summary for the current group.
+
+    Context variables required for this template:
+    * uniqid - Unique identifier for this agreement instance
+    * groupid - Group ID
+    * groupname - Group name
+    * members - Array of member avatars (fullname, initials, avatarurl)
+    * notes - Team notes text
+    * next_meeting_display - Next meeting display text
+    * next_meeting_value - Next meeting input value (datetime-local)
+    * next_meeting_suggestion - Suggested next meeting display text
+    * team_activity_text - "[Groupname] was last active X ago"
+    * collapsed - Whether to render collapsed state
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "groupid": 10,
+        "groupname": "Group A",
+        "loginmarker": "marker123",
+        "members": [
+            {"fullname": "John Doe", "initials": "JD", "avatarurl": ""}
+        ],
+        "notes": "Successfully complete the project",
+        "next_meeting_display": "Friday, 2:00 PM",
+        "next_meeting_value": "2025-02-01T14:00",
+        "next_meeting_suggestion": "Friday, 2:00 PM",
+        "team_activity_text": "Group A was last active 2 days ago",
+        "collapsed": false,
+        "infocontext_json": "{}"
+    }
+}}
+
+<div id="block_nudger_team_agreement-{{uniqid}}"
+     class="block_nudger_team_agreement {{#collapsed}}block_nudger_team_agreement--collapsed{{/collapsed}}"
+     data-groupid="{{groupid}}"
+     data-loginmarker="{{loginmarker}}">
+    <div class="block_nudger_team_agreement_header">
+        <div class="block_nudger_team_agreement_icon">
+            <i class="fa fa-users"></i>
+        </div>
+        <div class="block_nudger_team_agreement_title">
+            {{#str}}create_team_saved_title, block_nudger{{/str}}
+        </div>
+        <div class="block_nudger_team_agreement_header_actions">
+            <div class="block_nudger_team_agreement_avatars">
+                <div class="block_nudger_avatar_group">
+                    {{#members}}
+                        <div class="block_nudger_avatar">
+                            {{#avatarurl}}
+                                <img src="{{avatarurl}}" alt="{{fullname}}">
+                            {{/avatarurl}}
+                            {{^avatarurl}}
+                                {{initials}}
+                            {{/avatarurl}}
+                        </div>
+                    {{/members}}
+                </div>
+            </div>
+            <div class="block_nudger_team_agreement_menu">
+                <button class="block_nudger_btn block_nudger_btn--icon" type="button" data-action="menu" aria-label="{{#str}}create_team_actions_label, block_nudger{{/str}}">
+                    <i class="fa fa-ellipsis-v"></i>
+                </button>
+                <div class="block_nudger_team_agreement_menu_panel" role="menu">
+                    <button class="block_nudger_team_agreement_menu_item" type="button" data-action="info" role="menuitem">
+                        <i class="fa fa-circle-info"></i>
+                        <span>{{#str}}create_team_action_info, block_nudger{{/str}}</span>
+                    </button>
+                    <button class="block_nudger_team_agreement_menu_item" type="button" data-action="dismiss" role="menuitem">
+                        <i class="fa fa-x"></i>
+                        <span>{{#str}}create_team_action_dismiss, block_nudger{{/str}}</span>
+                    </button>
+                </div>
+            </div>
+            <button class="block_nudger_btn block_nudger_btn--icon block_nudger_team_agreement_toggle" type="button" data-action="toggle" aria-label="{{#str}}create_team_collapse, block_nudger{{/str}}">
+                <i class="fa fa-chevron-down"></i>
+            </button>
+        </div>
+    </div>
+
+    <div class="block_nudger_team_agreement_meta">
+        <div class="block_nudger_team_activity">
+            <span class="block_nudger_team_activity_dot"></span>
+            <span class="block_nudger_team_activity_text">{{team_activity_text}}</span>
+        </div>
+    </div>
+
+    <div class="block_nudger_team_agreement_body">
+        <div class="block_nudger_team_section">
+            <div class="block_nudger_team_section_icon">
+                <i class="fa fa-calendar"></i>
+            </div>
+            <div class="block_nudger_team_section_content">
+                <div class="block_nudger_team_section_label">{{#str}}create_team_next_meeting_heading, block_nudger{{/str}}</div>
+                <div class="block_nudger_team_section_text">{{next_meeting_display}}</div>
+            </div>
+        </div>
+        <div class="block_nudger_team_section">
+            <div class="block_nudger_team_section_icon">
+                <i class="fa fa-sticky-note"></i>
+            </div>
+            <div class="block_nudger_team_section_content">
+                <div class="block_nudger_team_section_label">{{#str}}create_team_notes_heading, block_nudger{{/str}}</div>
+                <div class="block_nudger_team_section_text">{{notes}}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="block_nudger_team_agreement_actions">
+        <button class="block_nudger_btn block_nudger_btn--primary" type="button" data-action="edit">
+            <i class="fa fa-pencil"></i>
+            {{#str}}create_team_edit, block_nudger{{/str}}
+        </button>
+    </div>
+
+    <form class="block_nudger_team_agreement_form">
+        <div class="block_nudger_form_group">
+            <label class="block_nudger_form_label" for="block_nudger_next_meeting_edit_{{uniqid}}">
+                {{#str}}create_team_next_meeting_label, block_nudger{{/str}}
+            </label>
+            <input id="block_nudger_next_meeting_edit_{{uniqid}}" name="next_meeting" class="block_nudger_form_input" type="datetime-local" value="{{next_meeting_value}}">
+            <div class="block_nudger_form_hint">
+                {{#str}}create_team_next_meeting_example_dynamic, block_nudger, {{next_meeting_suggestion}} {{/str}}
+            </div>
+        </div>
+        <div class="block_nudger_form_group">
+            <label class="block_nudger_form_label" for="block_nudger_notes_edit_{{uniqid}}">
+                {{#str}}create_team_notes_label, block_nudger{{/str}}
+            </label>
+            <textarea id="block_nudger_notes_edit_{{uniqid}}" name="notes" class="block_nudger_form_textarea">{{notes}}</textarea>
+            <div class="block_nudger_form_hint">
+                {{#str}}create_team_notes_example, block_nudger{{/str}}
+            </div>
+        </div>
+
+        <div class="block_nudger_button_row block_nudger_button_row--stack">
+            <button class="block_nudger_btn" type="button" data-action="save">
+                {{#str}}create_team_save, block_nudger{{/str}}
+            </button>
+            <button class="block_nudger_btn block_nudger_btn--secondary" type="button" data-action="cancel">
+                {{#str}}create_team_cancel, block_nudger{{/str}}
+            </button>
+        </div>
+        {{#last_edited_text}}
+        <div class="block_nudger_last_edited_text">{{last_edited_text}}</div>
+        {{/last_edited_text}}
+        <div class="block_nudger_visible_hint">
+            {{#str}}create_team_visible_hint, block_nudger{{/str}}
+        </div>
+    </form>
+</div>
+{{#js}}
+    require(['block_nudger/team_agreement'], function(module) {
+        module.init("{{uniqid}}", {{{infocontext_json}}});
+    });
+{{/js}}

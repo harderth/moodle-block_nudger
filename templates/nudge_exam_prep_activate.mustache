@@ -1,0 +1,127 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_nudger/nudge_exam_prep_activate
+
+    Nudge 5.0: Exam Preparation Activation template.
+    Prompts students to enter their exam date and type.
+    Displays Phase 1 (blue, friendly) or Phase 2 (orange, urgent) based on semester week.
+
+    Context variables required for this template:
+    * uniqid - Unique identifier for this nudge instance
+    * nudgeid - The nudge ID from database
+    * nudgetype - The nudge type (exam_prep_activate)
+    * courseid - The course ID
+    * snoozekey - Value used to snooze until next login
+    * triggerdate - Human readable time since trigger
+    * title - Phase-specific title
+    * icon - Wrench (phase1) or Warning (phase2)
+    * phase - 1 or 2
+    * is_phase1, is_phase2 - Boolean flags for phase-specific rendering
+    * info_box_text - Phase-specific info message
+
+    Example context (json):
+    {
+        "uniqid": "abc123",
+        "nudgeid": 1,
+        "nudgetype": "exam_prep_activate",
+        "courseid": 2,
+        "snoozekey": "exam_prep_2",
+        "triggerdate": "5 minutes",
+        "title": "Activate exam preparation",
+        "icon": "🔧",
+        "phase": 1,
+        "is_phase1": true,
+        "is_phase2": false,
+        "info_box_text": "Enter your exam date to receive personalized tips.",
+        "infocontext_json": "{}"
+    }
+}}
+
+<div id="block_nudger_exam_prep_activate-{{uniqid}}"
+     class="block_nudger_nudge block_nudger_nudge--exam_prep_activate {{#is_phase2}}block_nudger_nudge--warning{{/is_phase2}}"
+     data-nudger-type="nudge"
+     data-nudgeid="{{nudgeid}}"
+     data-courseid="{{courseid}}"
+     data-snoozekey="{{snoozekey}}"
+     data-snoozeuntil="{{snoozeuntil}}">
+
+    {{>block_nudger/components/nudge_header}}
+
+    <div class="block_nudger_nudge_content">
+        {{! Info text }}
+        <div class="block_nudger_nudge_intro">
+            {{{info_box_text}}}
+        </div>
+
+        {{! Form Section }}
+        <form class="block_nudger_form">
+            {{! Date Input }}
+            <div class="block_nudger_form_group">
+                <label class="block_nudger_form_label" for="block_nudger_exam_date_{{uniqid}}">
+                    {{#str}}exam_prep_activate_date_label, block_nudger{{/str}}
+                </label>
+                <input id="block_nudger_exam_date_{{uniqid}}"
+                       name="exam_date"
+                       class="block_nudger_form_input"
+                       type="date"
+                       required>
+                <div class="block_nudger_form_hint">
+                    {{#str}}exam_prep_activate_date_example, block_nudger{{/str}}
+                </div>
+            </div>
+
+            {{! Exam Type Radio Buttons }}
+            <div class="block_nudger_form_group">
+                <label class="block_nudger_form_label">
+                    {{#str}}exam_prep_activate_type_label, block_nudger{{/str}}
+                </label>
+                <div class="block_nudger_radio_group">
+                    <label class="block_nudger_radio">
+                        <input type="radio" name="exam_type" value="klausur" required>
+                        <span>{{#str}}exam_prep_activate_type_klausur, block_nudger{{/str}}</span>
+                    </label>
+                    <label class="block_nudger_radio">
+                        <input type="radio" name="exam_type" value="portfolio">
+                        <span>{{#str}}exam_prep_activate_type_portfolio, block_nudger{{/str}}</span>
+                    </label>
+                </div>
+            </div>
+        </form>
+
+        {{! Hint }}
+        <div class="block_nudger_nudge_note">
+            {{#str}}exam_prep_activate_hint, block_nudger{{/str}}
+        </div>
+
+        {{! Buttons }}
+        <div class="block_nudger_button_row block_nudger_button_row--stack">
+            <button class="block_nudger_btn block_nudger_btn--primary" type="button" data-action="save">
+                {{#str}}exam_prep_activate_save, block_nudger{{/str}}
+            </button>
+            <button class="block_nudger_btn block_nudger_btn--secondary" type="button" data-action="later">
+                {{#str}}exam_prep_activate_later, block_nudger{{/str}}
+            </button>
+        </div>
+    </div>
+</div>
+
+{{#js}}
+require(['block_nudger/nudge/exam_prep_activate'], function(module) {
+    module.init("{{uniqid}}", {{nudgeid}}, {{courseid}}, {{{infocontext_json}}});
+});
+{{/js}}

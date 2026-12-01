@@ -1,0 +1,275 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+/**
+ * Unit tests for the early_questions nudge class.
+ *
+ * @package    block_nudger
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+namespace block_nudger;
+
+use block_nudger\nudge\early_questions;
+use block_nudger\nudge\nudge;
+use block_nudger\trigger\trigger;
+
+// phpcs:disable moodle.Files.MoodleInternal.MoodleInternalGlobalState
+// Load the mock trigger class.
+require_once(__DIR__ . '/../../fixtures/mock_early_questions_trigger.php');
+// phpcs:enable moodle.Files.MoodleInternal.MoodleInternalGlobalState
+
+use block_nudger\tests\fixtures\mock_early_questions_trigger;
+
+/**
+ * Unit tests for the early_questions nudge class.
+ *
+ * @package    block_nudger
+ * @category   test
+ * @copyright  2025 Thorleif Harder <thorleif.harder@th-luebeck.de>
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ * @covers     \block_nudger\nudge\early_questions
+ */
+final class nudge_early_questions_test extends \advanced_testcase {
+    /**
+     * Test that get_priority returns PRIORITY_NORMAL.
+     *
+     * @covers \block_nudger\nudge\early_questions::get_priority
+     */
+    public function test_get_priority_returns_normal(): void {
+        $priority = early_questions::get_priority();
+
+        $this->assertEquals(nudge::PRIORITY_NORMAL, $priority);
+        $this->assertEquals(50, $priority);
+    }
+
+    /**
+     * Test that from_trigger creates nudge correctly.
+     *
+     * @covers \block_nudger\nudge\early_questions::from_trigger
+     */
+    public function test_from_trigger_creates_nudge_correctly(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $trigger = new mock_early_questions_trigger($user->id, $course->id);
+        $nudge = early_questions::from_trigger($trigger);
+
+        $this->assertInstanceOf(early_questions::class, $nudge);
+
+        // Persist and verify.
+        $nudgeid = $nudge->write_to_db();
+        $this->assertGreaterThan(0, $nudgeid);
+
+        $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $this->assertEquals($user->id, $record->userid);
+        $this->assertEquals($course->id, $record->courseid);
+        $this->assertEquals('early_questions', $record->nudgetype);
+        $this->assertEquals(nudge::STATE_ACTIVE, $record->state);
+
+        // Verify dateexpires is set to ~7 days from now.
+        $this->assertNotNull($record->dateexpires);
+        $this->assertEqualsWithDelta(
+            time() + (7 * DAYSECS),
+            (int)$record->dateexpires,
+            5,
+            'early_questions dateexpires should be ~7 days from now'
+        );
+    }
+
+    /**
+     * Test that from_trigger stores week in checkeditems.
+     *
+     * @covers \block_nudger\nudge\early_questions::from_trigger
+     */
+    public function test_from_trigger_stores_week_in_checkeditems(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        $trigger = new mock_early_questions_trigger($user->id, $course->id);
+        $nudge = early_questions::from_trigger($trigger);
+
+        // Persist and verify checkeditems.
+        $nudgeid = $nudge->write_to_db();
+        $record = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+
+        $this->assertNotEmpty($record->checkeditems);
+        $checkeditems = json_decode($record->checkeditems, true);
+        $this->assertIsArray($checkeditems);
+        $this->assertArrayHasKey('week', $checkeditems);
+        $this->assertIsInt($checkeditems['week']);
+    }
+
+    /**
+     * Test that is_cancelled returns false initially.
+     *
+     * @covers \block_nudger\nudge\early_questions::is_cancelled
+     */
+    public function test_is_cancelled_returns_false_initially(): void {
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $this->setUser($user);
+
+        $cancelled = early_questions::is_cancelled();
+
+        $this->assertFalse($cancelled);
+    }
+
+    /**
+     * Test that is_cancelled returns true after MAX_TRIGGERED (2) triggers per semester.
+     *
+     * @covers \block_nudger\nudge\early_questions::is_cancelled
+     */
+    public function test_is_cancelled_after_two_triggers(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+
+        $this->setUser($user);
+
+        // Insert 2 trigger log entries (MAX_TRIGGERED = 2).
+        for ($i = 0; $i < 2; $i++) {
+            $DB->insert_record('logstore_standard_log', [
+                'eventname' => '\block_nudger\event\nudge_triggered',
+                'component' => 'block_nudger',
+                'action' => 'triggered',
+                'target' => 'nudge',
+                'objecttable' => 'block_nudger_nudges',
+                'objectid' => $i + 1,
+                'crud' => 'c',
+                'edulevel' => 0,
+                'contextid' => 1,
+                'contextlevel' => 50,
+                'contextinstanceid' => $course->id,
+                'userid' => $user->id,
+                'courseid' => $course->id,
+                'relateduserid' => null,
+                'anonymous' => 0,
+                'other' => json_encode(['nudgetype' => 'early_questions']),
+                'timecreated' => time() - DAYSECS,
+                'origin' => 'cli',
+                'ip' => '127.0.0.1',
+                'realuserid' => null,
+            ]);
+        }
+
+        $cancelled = early_questions::is_cancelled();
+
+        $this->assertTrue($cancelled);
+    }
+
+    /**
+     * Test that get_info_context returns correct structure.
+     *
+     * @covers \block_nudger\nudge\early_questions::get_info_context
+     */
+    public function test_get_info_context_structure(): void {
+        $context = early_questions::get_info_context();
+
+        $this->assertIsArray($context);
+        $this->assertArrayHasKey('data_section', $context);
+        $this->assertArrayHasKey('purpose_section', $context);
+        $this->assertArrayHasKey('notice_section', $context);
+
+        // Data section should have title and items.
+        $this->assertArrayHasKey('title', $context['data_section']);
+        $this->assertArrayHasKey('items', $context['data_section']);
+        $this->assertIsArray($context['data_section']['items']);
+        $this->assertCount(2, $context['data_section']['items']); // 2 data items.
+
+        // Purpose section should have title and content.
+        $this->assertArrayHasKey('title', $context['purpose_section']);
+        $this->assertArrayHasKey('content', $context['purpose_section']);
+
+        // Notice section should have title and content.
+        $this->assertArrayHasKey('title', $context['notice_section']);
+        $this->assertArrayHasKey('content', $context['notice_section']);
+    }
+
+    /**
+     * Test that get_template_data returns complete context.
+     *
+     * @covers \block_nudger\nudge\early_questions::get_template_data
+     */
+    public function test_get_template_data_returns_complete_context(): void {
+        global $DB;
+        $this->resetAfterTest(true);
+
+        $generator = $this->getDataGenerator();
+        $user = $generator->create_user();
+        $course = $generator->create_course();
+        $generator->enrol_user($user->id, $course->id, 'student');
+
+        $this->setUser($user);
+
+        // Create an early_questions nudge.
+        $nudgeid = $DB->insert_record('block_nudger_nudges', [
+            'userid' => $user->id,
+            'courseid' => $course->id,
+            'nudgetype' => 'early_questions',
+            'state' => nudge::STATE_ACTIVE,
+            'triggerinfo' => 'test_trigger',
+            'timecreated' => time() - HOURSECS,
+            'timemodified' => time() - HOURSECS,
+            'usermodified' => $user->id,
+        ]);
+
+        $nudgerecord = $DB->get_record('block_nudger_nudges', ['id' => $nudgeid]);
+        $context = early_questions::get_template_data($nudgerecord);
+
+        // Verify required fields.
+        $this->assertArrayHasKey('nudgeid', $context);
+        $this->assertArrayHasKey('courseid', $context);
+        $this->assertArrayHasKey('userid', $context);
+        $this->assertArrayHasKey('nudgetype', $context);
+        $this->assertArrayHasKey('icon', $context);
+        $this->assertArrayHasKey('title', $context);
+        $this->assertArrayHasKey('triggerdate', $context);
+        $this->assertArrayHasKey('info_text', $context);
+        $this->assertArrayHasKey('intro_text', $context);
+        $this->assertArrayHasKey('advantages_title', $context);
+        $this->assertArrayHasKey('advantages', $context);
+        $this->assertArrayHasKey('motivation', $context);
+        $this->assertArrayHasKey('forum_url', $context);
+        $this->assertArrayHasKey('teacher_profile_url', $context);
+        $this->assertArrayHasKey('has_teacher', $context);
+        $this->assertArrayHasKey('infocontext_json', $context);
+
+        $this->assertEquals($nudgeid, $context['nudgeid']);
+        $this->assertEquals($course->id, $context['courseid']);
+        $this->assertEquals('early_questions', $context['nudgetype']);
+    }
+}

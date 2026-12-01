@@ -1,0 +1,16 @@
+# Configuration for moodle-plugin-ci (https://moodlehq.github.io/moodle-plugin-ci/).
+#
+# The filter below applies ONLY to the phpmd command (file discovery for all
+# other commands, incl. phpunit/phpcs, is unaffected). Excluded from phpmd:
+# - tests: PHPUnit/Behat classes have many public methods and long journey
+#   scenarios by design (false positives for codesize rules).
+# - db/upgrade.php: Moodle's conventional long upgrade if-chain.
+# - cli/trigger_nudge.php, classes/cli/test_data_generator.php:
+#   developer-only CLI tools.
+# Threshold deviations for the remaining files live in .phpmd.xml.
+filter-phpmd:
+  notPaths:
+    - tests
+    - db/upgrade.php
+    - cli/trigger_nudge.php
+    - classes/cli/test_data_generator.php

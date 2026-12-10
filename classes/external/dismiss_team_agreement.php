@@ -74,7 +74,7 @@ class dismiss_team_agreement extends external_api {
         // Reject large groups — team agreements are only for small groups (<=6 members).
         $membercount = (int)$DB->count_records('groups_members', ['groupid' => $groupid]);
         if ($membercount > self::MAX_SMALL_GROUP) {
-            throw new moodle_exception('error:group_too_large', 'block_nudger');
+            throw new moodle_exception('error:group_too_large', 'block_nudger', '', self::MAX_SMALL_GROUP);
         }
 
         $existing = $DB->get_record('block_nudger_team_agreements', ['groupid' => $groupid]);

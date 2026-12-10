@@ -74,6 +74,7 @@ $string['early_questions_profile_button'] = 'Kontakt per E-Mail';
 $string['early_questions_title'] = 'Frühzeitige Fragen stellen lohnt sich!';
 $string['error:cannotdismissnudge'] = 'Sie können nur Ihre eigenen Hinweise entfernen.';
 $string['error:group_not_found'] = 'Diese Gruppe existiert nicht mehr.';
+$string['error:group_too_large'] = 'Team-Absprachen sind nur für Gruppen mit bis zu {$a} Mitgliedern verfügbar.';
 $string['event_nudge_action_taken'] = 'Nudge-Aktion ausgeführt';
 $string['event_nudge_created'] = 'Nudge erstellt';
 $string['event_nudge_dismissed'] = 'Nudge verworfen';

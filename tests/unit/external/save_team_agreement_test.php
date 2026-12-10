@@ -570,6 +570,7 @@ final class save_team_agreement_test extends \advanced_testcase {
         $this->setUser($users[0]);
 
         $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage('Team agreements are only available for groups with up to 6 members.');
         save_team_agreement::execute($group->id, 'notes', '');
     }
 

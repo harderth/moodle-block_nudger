@@ -74,6 +74,7 @@ $string['early_questions_profile_button'] = 'Contact via email';
 $string['early_questions_title'] = 'Asking questions early pays off!';
 $string['error:cannotdismissnudge'] = 'You can only dismiss your own nudges.';
 $string['error:group_not_found'] = 'This group no longer exists.';
+$string['error:group_too_large'] = 'Team agreements are only available for groups with up to {$a} members.';
 $string['event_nudge_action_taken'] = 'Nudge action taken';
 $string['event_nudge_created'] = "nudge created";
 $string['event_nudge_dismissed'] = "nudge dismissed";

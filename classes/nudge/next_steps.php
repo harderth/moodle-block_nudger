@@ -133,7 +133,7 @@ class next_steps extends nudge {
             'action' => "triggered",
             'oneweekago' => $oneweekago,
         ];
-        $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
+        $logs = $DB->get_records_select('logstore_standard_log', $where, $params, '', 'id, other');
         $logs = array_filter(
             $logs,
             fn($log) => ($decoded = json_decode($log->other)) && $decoded->nudgetype == self::get_nudgetype()
@@ -303,6 +303,7 @@ class next_steps extends nudge {
                         AND lsl.contextinstanceid = cm.id
                         AND lsl.target = 'course_module'
                         AND lsl.action = 'viewed'
+                        AND lsl.timecreated > :twodaysago2
                   )
                 ORDER BY COALESCE(bv.timevisible, cm.added) DESC";
 
@@ -311,6 +312,7 @@ class next_steps extends nudge {
             'courseid2' => $courseid,
             'userid' => $userid,
             'twodaysago' => $twodaysago,
+            'twodaysago2' => $twodaysago,
         ], IGNORE_MULTIPLE);
 
         if (!$module) {
@@ -485,8 +487,8 @@ class next_steps extends nudge {
                 continue;
             }
 
-            // Check 2: Fallback - count course views since nudge was created.
-            $sqlcount = "SELECT COUNT(*)
+            // Check 2: Fallback - course views since nudge was created, fetched only up to the threshold.
+            $sqlviews = "SELECT id
                           FROM {logstore_standard_log}
                           WHERE userid = :userid
                             AND courseid = :courseid
@@ -494,11 +496,11 @@ class next_steps extends nudge {
                             AND action = 'viewed'
                             AND timecreated > :nudge_created";
 
-            $viewcount = $DB->count_records_sql($sqlcount, [
+            $viewcount = count($DB->get_records_sql($sqlviews, [
                 'userid' => $userid,
                 'courseid' => $courseid,
                 'nudge_created' => $record->timecreated,
-            ]);
+            ], 0, self::MIN_PAGE_VIEWS_FALLBACK));
 
             // Deactivate if 5 or more page views (fallback).
             if ($viewcount >= self::MIN_PAGE_VIEWS_FALLBACK) {

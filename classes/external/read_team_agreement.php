@@ -19,6 +19,7 @@ namespace block_nudger\external;
 defined('MOODLE_INTERNAL') || die();
 
 use block_nudger\local\group_resolver;
+use block_nudger\nudge\nudge;
 use context_course;
 use external_api;
 use external_function_parameters;
@@ -361,6 +362,8 @@ class read_team_agreement extends external_api {
     /**
      * Get the latest logstore activity timestamp for group members in the course.
      *
+     * Only activity within the configured semester length is considered.
+     *
      * @param int $courseid
      * @param int $groupid
      * @return int|null
@@ -370,12 +373,15 @@ class read_team_agreement extends external_api {
 
         $sql = "SELECT MAX(l.timecreated)
                   FROM {logstore_standard_log} l
-                  JOIN {groups_members} gm ON gm.userid = l.userid
                  WHERE l.courseid = :courseid
-                   AND gm.groupid = :groupid";
+                   AND l.timecreated >= :since
+                   AND l.userid IN (
+                       SELECT gm.userid FROM {groups_members} gm WHERE gm.groupid = :groupid
+                   )";
 
         $lastactivity = $DB->get_field_sql($sql, [
             'courseid' => $courseid,
+            'since' => time() - (nudge::get_semester_weeks() * WEEKSECS),
             'groupid' => $groupid,
         ]);
         return $lastactivity ? (int)$lastactivity : null;

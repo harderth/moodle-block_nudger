@@ -221,8 +221,8 @@ class forum_stats extends trigger {
             $since = max($since, (int)$lastnudge);
         }
 
-        $visitcount = (int)$DB->count_records_sql(
-            "SELECT COUNT(*)
+        $visitcount = count($DB->get_records_sql(
+            "SELECT id
                FROM {logstore_standard_log}
               WHERE userid = :userid
                 AND courseid = :courseid
@@ -235,8 +235,10 @@ class forum_stats extends trigger {
                 'component' => 'mod_forum',
                 'action' => 'viewed',
                 'since' => $since,
-            ]
-        );
+            ],
+            0,
+            self::VISIT_TRIGGER_COUNT
+        ));
 
         if ($visitcount < self::VISIT_TRIGGER_COUNT) {
             return false;

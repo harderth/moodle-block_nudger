@@ -177,8 +177,11 @@ class forum_reaction extends trigger {
     private function find_candidate_discussion(): ?array {
         global $DB;
 
+        $windowstart = time() - (self::VIEW_WINDOW_HOURS * HOURSECS);
+
         $sql = "SELECT objectid AS discussionid,
-                       COUNT(*) AS views
+                       COUNT(*) AS views,
+                       MAX(timecreated) AS lastview
                   FROM {logstore_standard_log}
                  WHERE userid = :userid
                    AND courseid = :courseid
@@ -186,6 +189,7 @@ class forum_reaction extends trigger {
                    AND action = :action
                    AND target = :target
                    AND objectid > 0
+                   AND timecreated >= :windowstart
               GROUP BY objectid
                 HAVING COUNT(*) >= :minviews";
 
@@ -195,6 +199,7 @@ class forum_reaction extends trigger {
             'component' => 'mod_forum',
             'action' => 'viewed',
             'target' => 'discussion',
+            'windowstart' => $windowstart,
             'minviews' => self::MIN_VIEWS,
         ]);
 
@@ -217,15 +222,11 @@ class forum_reaction extends trigger {
                 continue;
             }
 
-            if (!$this->views_within_window($discussionid)) {
-                continue;
-            }
-
             if (!$this->has_no_own_reply($discussionid)) {
                 continue;
             }
 
-            $lastview = $this->get_last_view_time($discussionid);
+            $lastview = (int)$record->lastview;
             if ($candidate === null || $lastview > $candidatelastview) {
                 $candidate = [
                     'discussionid' => $discussionid,
@@ -237,40 +238,6 @@ class forum_reaction extends trigger {
         }
 
         return $candidate;
-    }
-
-    /**
-     * Check if discussion has been viewed >=MIN_VIEWS times within the last VIEW_WINDOW_HOURS.
-     *
-     * @param int $discussionid
-     * @return bool True if enough views within the time window
-     */
-    private function views_within_window(int $discussionid): bool {
-        global $DB;
-
-        $windowstart = time() - (self::VIEW_WINDOW_HOURS * HOURSECS);
-
-        $sql = "SELECT COUNT(*)
-                  FROM {logstore_standard_log}
-                 WHERE userid = :userid
-                   AND courseid = :courseid
-                   AND component = :component
-                   AND action = :action
-                   AND target = :target
-                   AND objectid = :discussionid
-                   AND timecreated >= :windowstart";
-
-        $viewcount = $DB->count_records_sql($sql, [
-            'userid' => $this->userid,
-            'courseid' => $this->courseid,
-            'component' => 'mod_forum',
-            'action' => 'viewed',
-            'target' => 'discussion',
-            'discussionid' => $discussionid,
-            'windowstart' => $windowstart,
-        ]);
-
-        return $viewcount >= self::MIN_VIEWS;
     }
 
     /**
@@ -302,36 +269,6 @@ class forum_reaction extends trigger {
         ]);
 
         return $replycount === 0;
-    }
-
-    /**
-     * Get the timestamp of the most recent view of a discussion.
-     *
-     * @param int $discussionid
-     * @return int Timestamp of last view, or 0 if none found
-     */
-    private function get_last_view_time(int $discussionid): int {
-        global $DB;
-
-        $sql = "SELECT MAX(timecreated) AS lastview
-                  FROM {logstore_standard_log}
-                 WHERE userid = :userid
-                   AND courseid = :courseid
-                   AND component = :component
-                   AND action = :action
-                   AND target = :target
-                   AND objectid = :discussionid";
-
-        $result = $DB->get_field_sql($sql, [
-            'userid' => $this->userid,
-            'courseid' => $this->courseid,
-            'component' => 'mod_forum',
-            'action' => 'viewed',
-            'target' => 'discussion',
-            'discussionid' => $discussionid,
-        ]);
-
-        return $result ? (int)$result : 0;
     }
 
     /**

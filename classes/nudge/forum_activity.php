@@ -89,7 +89,7 @@ class forum_activity extends nudge {
             'semesterago' => $semesterago,
         ];
 
-        $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
+        $logs = $DB->get_records_select('logstore_standard_log', $where, $params, '', 'id, other');
         $logs = array_filter($logs, function ($log) {
             if (empty($log->other)) {
                 return false;

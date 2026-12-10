@@ -179,13 +179,12 @@ class group_inactivity extends trigger {
     private function check_group_inactivity(): bool {
         global $DB;
 
-        // Query logstore for last relevant activity by any group member in this course.
+        // Look for any relevant activity by a group member in this course within the inactivity window.
         // Only count forum posts and file uploads (e.g., assignments, resources).
-        // Subquery on groups_members first (small table) so the DB can use the
-        // logstore index on (courseid, userid) instead of joining the full logstore.
-        $sql = "SELECT MAX(l.timecreated)
+        $sql = "SELECT 1
                   FROM {logstore_standard_log} l
                  WHERE l.courseid = :courseid
+                   AND l.timecreated >= :since
                    AND l.userid IN (
                        SELECT gm.userid FROM {groups_members} gm WHERE gm.groupid = :groupid
                    )
@@ -194,8 +193,9 @@ class group_inactivity extends trigger {
                        OR (l.target = :cmtarget AND l.action = :created AND l.component LIKE :modcomponent)
                    )";
 
-        $lastactivity = $DB->get_field_sql($sql, [
+        $hasactivity = $DB->record_exists_sql($sql, [
             'courseid' => $this->courseid,
+            'since' => time() - (self::INACTIVITY_DAYS * DAYSECS),
             'groupid' => $this->groupid,
             'forumpost' => '\mod_forum\event\post_created',
             'cmtarget' => 'course_module',
@@ -203,13 +203,7 @@ class group_inactivity extends trigger {
             'modcomponent' => 'mod_%',
         ]);
 
-        if (!$lastactivity) {
-            // No relevant activity ever - treat as inactive.
-            return true;
-        }
-
-        $daysinactive = (time() - $lastactivity) / DAYSECS;
-        return $daysinactive > self::INACTIVITY_DAYS;
+        return !$hasactivity;
     }
 
     /**

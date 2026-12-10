@@ -102,7 +102,7 @@ class forum_reaction extends nudge {
             'weekago' => $weekago,
         ];
 
-        $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
+        $logs = $DB->get_records_select('logstore_standard_log', $where, $params, '', 'id, other');
         $logs = array_filter($logs, function ($log) {
             if (empty($log->other)) {
                 return false;
@@ -127,14 +127,7 @@ class forum_reaction extends nudge {
         $userid = (int)($nudgerecord->userid ?? 0);
         $checkeditems = self::get_checkeditems($nudgerecord);
         $discussionid = (int)($checkeditems['discussionid'] ?? 0);
-        $viewcount = 0;
-        if ($discussionid > 0) {
-            $viewcount = self::count_discussion_views($courseid, $userid, $discussionid);
-        }
-        if ($viewcount <= 0) {
-            $viewcount = (int)($checkeditems['viewcount'] ?? 0);
-        }
-        $viewcount = max(self::MIN_VIEW_COUNT, $viewcount);
+        $viewcount = max(self::MIN_VIEW_COUNT, (int)($checkeditems['viewcount'] ?? 0));
 
         $links = self::get_discussion_links($courseid, $discussionid);
         $preview = self::get_discussion_preview($discussionid);
@@ -206,36 +199,6 @@ class forum_reaction extends nudge {
         }
 
         return $checkeditems;
-    }
-
-    /**
-     * Count how often a discussion has been viewed by the user in this course.
-     *
-     * @param int $courseid
-     * @param int $userid
-     * @param int $discussionid
-     * @return int
-     */
-    private static function count_discussion_views(int $courseid, int $userid, int $discussionid): int {
-        global $DB;
-
-        $sql = "SELECT COUNT(*)
-                  FROM {logstore_standard_log}
-                 WHERE userid = :userid
-                   AND courseid = :courseid
-                   AND component = :component
-                   AND action = :action
-                   AND target = :target
-                   AND objectid = :discussionid";
-
-        return (int)$DB->count_records_sql($sql, [
-            'userid' => $userid,
-            'courseid' => $courseid,
-            'component' => 'mod_forum',
-            'action' => 'viewed',
-            'target' => 'discussion',
-            'discussionid' => $discussionid,
-        ]);
     }
 
     /**

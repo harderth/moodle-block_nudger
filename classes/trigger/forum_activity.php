@@ -172,6 +172,7 @@ class forum_activity extends trigger {
         $params['courseid'] = $this->courseid;
         $params['component'] = 'mod_forum';
         $params['action'] = 'viewed';
+        $params['since'] = time() - (nudge::get_semester_weeks() * WEEKSECS);
 
         $sql = "SELECT userid, COUNT(*) as viewcount
                   FROM {logstore_standard_log}
@@ -179,6 +180,7 @@ class forum_activity extends trigger {
                    AND courseid = :courseid
                    AND component = :component
                    AND action = :action
+                   AND timecreated >= :since
               GROUP BY userid
               ORDER BY viewcount DESC";
 
@@ -275,41 +277,22 @@ class forum_activity extends trigger {
      * @return bool True if user viewed forum recently
      */
     private function has_recent_view(): bool {
-        $lastview = $this->get_last_forum_visit_time();
-        if (!$lastview) {
-            return false;
-        }
-
-        $since = time() - (self::MIN_DAYS_SINCE_LAST_VIEW * DAYSECS);
-        return $lastview >= $since;
-    }
-
-    /**
-     * Get the timestamp of the last forum visit by the user in this course.
-     *
-     * @return int|null
-     */
-    private function get_last_forum_visit_time(): ?int {
         global $DB;
 
-        $sql = "SELECT MAX(timecreated)
+        $sql = "SELECT 1
                   FROM {logstore_standard_log}
                  WHERE userid = :userid
                    AND courseid = :courseid
                    AND component = :component
-                   AND action = :action";
+                   AND action = :action
+                   AND timecreated >= :since";
 
-        $lastvisit = $DB->get_field_sql($sql, [
+        return $DB->record_exists_sql($sql, [
             'userid' => $this->userid,
             'courseid' => $this->courseid,
             'component' => 'mod_forum',
             'action' => 'viewed',
+            'since' => time() - (self::MIN_DAYS_SINCE_LAST_VIEW * DAYSECS),
         ]);
-
-        if (!$lastvisit) {
-            return null;
-        }
-
-        return (int)$lastvisit;
     }
 }

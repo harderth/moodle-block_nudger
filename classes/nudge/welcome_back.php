@@ -141,7 +141,7 @@ class welcome_back extends nudge {
             'action' => "triggered",
             'oneweekago' => $oneweekago,
         ];
-        $logs = $DB->get_records_select('logstore_standard_log', $where, $params);
+        $logs = $DB->get_records_select('logstore_standard_log', $where, $params, '', 'id, other');
         $logs = array_filter(
             $logs,
             fn($log) => ($decoded = json_decode($log->other)) && $decoded->nudgetype == self::get_nudgetype()
@@ -360,6 +360,7 @@ class welcome_back extends nudge {
                         AND lsl.contextinstanceid = cm.id
                         AND lsl.target = 'course_module'
                         AND lsl.action = 'viewed'
+                        AND lsl.timecreated >= :hours48ago2
                   )";
 
         return (int)$DB->count_records_sql($sql, [
@@ -368,6 +369,7 @@ class welcome_back extends nudge {
             'sincetime' => $reference,
             'userid2' => $userid,
             'hours48ago' => $hours48ago,
+            'hours48ago2' => $hours48ago,
         ]);
     }
 
@@ -490,6 +492,7 @@ class welcome_back extends nudge {
                         AND lsl.contextinstanceid = cm.id
                         AND lsl.target = 'course_module'
                         AND lsl.action = 'viewed'
+                        AND lsl.timecreated >= :hours48ago2
                   )
                 ORDER BY COALESCE(bv.timevisible, r.timemodified) DESC";
 
@@ -499,6 +502,7 @@ class welcome_back extends nudge {
             'sincetime' => $reference,
             'userid2' => $userid,
             'hours48ago' => $hours48ago,
+            'hours48ago2' => $hours48ago,
         ];
 
         $records = $DB->get_records_sql($sql, $params);

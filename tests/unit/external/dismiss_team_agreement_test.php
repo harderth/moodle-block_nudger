@@ -511,6 +511,7 @@ final class dismiss_team_agreement_test extends \advanced_testcase {
         accesslib_clear_all_caches_for_unit_testing();
 
         $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage('Team agreements are only available for groups with up to 6 members.');
         dismiss_team_agreement::execute($group->id);
     }
 

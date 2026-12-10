@@ -1,4 +1,4 @@
-[![Moodle](https://img.shields.io/badge/Moodle-4.1+-orange)](https://moodle.org)
+[![Moodle](https://img.shields.io/badge/Moodle-4.5-orange)](https://moodle.org)
 [![PHP](https://img.shields.io/badge/PHP-8.1+-blue)](https://php.net)
 [![License](https://img.shields.io/badge/License-GPL%20v3-green)](https://www.gnu.org/licenses/gpl-3.0)
 [![Release](https://img.shields.io/badge/Release-0.0.34-blue)]()
@@ -121,7 +121,7 @@ Signals when the lecturer has recently been active in the forum and encourages a
 
 ### Requirements
 
-- Moodle 4.1+
+- Moodle 4.5
 - PHP 8.1+
 
 ### Via ZIP upload
@@ -236,7 +236,7 @@ All 12 nudge types are supported. For details, see `cli/trigger_nudge.php --help
 
 ## Privacy
 
-`Block_rudger` implements the Moodle Privacy API. It stores per-user nudges, per-user exam settings, shared team agreements (recording the user who last edited them), and a set of per-course user preferences. All stored personal data can be exported and deleted through Moodle's privacy (GDPR) tools. Shared team agreements are group-owned: on user deletion the record is preserved but the user reference is anonymised.
+`block_nudger` implements the Moodle Privacy API. It stores per-user nudges, per-user exam settings, shared team agreements (recording the user who last edited them), and a set of per-course user preferences. All stored personal data can be exported and deleted through Moodle's privacy (GDPR) tools. Shared team agreements are group-owned: on user deletion the record is preserved but the user reference is anonymised. Course backups include this data only when user data is included in the backup.
 
 ---
 

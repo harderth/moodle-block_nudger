@@ -604,7 +604,6 @@ class nudge_rules {
     private static function revalidate_queued_nudge(\stdClass $nudge, int $userid, int $courseid): bool {
         global $DB;
 
-        require_once(__DIR__ . '/../trigger/trigger.php');
         $triggermap = [
             'group_activity_reminder' => 'group_inactivity',
             'create_team' => 'group_member_added',
